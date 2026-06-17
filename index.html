@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pig Simulator Z - DIINET</title>
+<title>Pig Simulator Z - DIMINET</title>
 
 <style>
 body{
@@ -11,13 +11,18 @@ body{
     font-family:Comic Sans MS, cursive;
     color:yellow;
     text-align:center;
-    background-image:url("https://i.imgur.com/3ZQ3Z4B.gif");
+    background-image:url("https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExNXE2aGVjYjJibXdueXMzM2hyeWt3ZzZ2ZzlqaGVxNXFzOWNtMGtsdSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/a6OnFHzHgCU1O/giphy.gif");
 }
 
 h1{
-    font-size:70px;
+    font-size:80px;
     color:red;
     text-shadow:5px 5px lime;
+    animation:shake 0.2s infinite;
+}
+
+@keyframes shake{
+    50%{transform:translateX(5px);}
 }
 
 marquee{
@@ -31,132 +36,182 @@ marquee{
     background:rgba(0,0,0,0.75);
     margin:20px auto;
     padding:20px;
-    width:80%;
+    width:85%;
     border:10px dashed yellow;
 }
 
 .download{
-    font-size:40px;
+    font-size:45px;
     background:red;
     color:white;
     padding:20px;
     text-decoration:none;
     display:inline-block;
-    animation:flash 0.3s infinite;
-    margin-top:10px;
+    animation:flash 0.25s infinite;
 }
 
 @keyframes flash{
-    50%{
-        background:yellow;
-        color:black;
-    }
+    50%{background:yellow;color:black;}
 }
 
 .counter{
-    font-size:50px;
+    font-size:60px;
     color:lime;
 }
 
 img{
-    border:8px solid cyan;
-    width:300px;
+    border:10px solid cyan;
+    width:320px;
+    transform:rotate(2deg);
 }
 
-table{
-    margin:auto;
-    background:yellow;
-    color:black;
+.popup{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.9);
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+}
+
+.popup-content{
+    background:black;
+    border:5px solid red;
+    padding:30px;
+    width:70%;
     font-size:20px;
 }
 
-footer{
-    margin-top:50px;
-    font-size:24px;
+button{
+    font-size:20px;
+    padding:10px;
+    margin:10px;
+    cursor:pointer;
+}
+
+.epilepsy{
+    background:red;
+    color:white;
+    font-size:30px;
+    animation:flash 0.1s infinite;
 }
 </style>
 </head>
 
-<body>
+<body onload="openPopups()">
 
-<marquee scrollamount="15">
-🔥 OFFICIAL DIMINET WEBSITE 🔥 PIG SIMULATOR Z OUT NOW 🔥 DOWNLOAD BEFORE IT CRASHES 🔥
+<marquee scrollamount="20">
+🔥 DIMINET OFFICIAL SITE 🔥 PIG SIMULATOR Z 🔥 DOWNLOAD BEFORE FBI ARRIVES 🔥
 </marquee>
+
+<div class="epilepsy">
+⚠ WARNING: EPILEPSY HAZARD ⚠ FLASHING LIGHTS, GOOD DESIGN, EXISTENTIAL DAMAGE ⚠
+</div>
 
 <h1>PIG SIMULATOR Z</h1>
 
-<img src="pig.png" alt="pig">
+<img src="pig.png">
 
 <div class="box">
-<h2>WELCOME</h2>
-
+<h2>WELCOME TO REAL GAMING EXPERIENCE</h2>
 <p>
-Pig Simulator Z is ultra realistic pig survival experience.
-Be Pig.
-Eat potatoes.
-Question reality.
+Pig Simulator Z is ultra realistic survival pig simulator RPG shooter horror crafting battle royale.
+
 </p>
 
-<p>⭐⭐⭐⭐⭐ “best game i ever seen” - random guy on internet</p>
-<p>⭐⭐⭐⭐⭐ “better than real life” - pig probably</p>
+<p>⭐⭐⭐⭐⭐ "Sorry I dont understand english" - Emilo8234765</p>
+<p>⭐⭐⭐⭐⭐ "Wery good simulator" - Pro Sigma Dog</p>
 </div>
 
 <div class="box">
-<h2>DOWNLOAD GAME</h2>
+<h2>DOWNLOAD SECTION</h2>
 
 <a href="PigSimulatorZ.zip" download class="download">
-⬇ DOWNLOAD NOW ⬇
+⬇ DOWNLOAD GAME ⬇
 </a>
 
-<p>Version: 1.0.0</p>
+<p>NO VIRUS (trust me bro)</p>
 <p>Size: IDK</p>
-<p>Platform: Android probably</p>
-</div>
-
-<div class="box">
-<h2>ALT DOWNLOAD SECTION (LEGACY)</h2>
-
-<table border="5">
-<tr>
-<th>FILE</th>
-<th>SIZE</th>
-<th>LINK</th>
-</tr>
-
-<tr>
-<td>Pig Simulator Z</td>
-<td>4.8 MB</td>
-<td><a href="PigSimulatorZ.zip" download>DOWNLOAD</a></td>
-</tr>
-</table>
-
 </div>
 
 <div class="box">
 <h2>FEATURES</h2>
-
-<ul style="text-align:left;font-size:24px;">
-<li>🐷 playable pig</li>
-<li>🌍 open world (small village)</li>
-<li>💥 physics (questionable)</li>
-<li>🥔 potato lore</li>
+<ul style="text-align:left;font-size:22px;">
+<li>🐷 pig physics (illegal in 12 countries)</li>
+<li>🧟 WERY ADDICTING</li>
+<li>🌍 open world </li>
+<li>💥 ultra graphics </li>
+<li>🥔 good economy system</li>
 </ul>
 </div>
 
 <div class="box">
-<h2>VISITORS COUNTER</h2>
-
+<h2>SITE VISITORS</h2>
 <div class="counter">69420</div>
-<p>real humans (definitely not bots)</p>
+<p>100% real humans no bots (lie)</p>
 </div>
 
 <footer>
 <hr>
 DIMINET © 2026<br>
-ALL RIGHTS RESERVED (or not idk)<br><br>
-
-<img src="https://media.tenor.com/x8v1oNUOmg4AAAAd/pig.gif">
+ALL RIGHTS RESERVED / NO RIGHTS RESERVED / WHO CARES<br>
 </footer>
+
+<!-- COOKIE POPUP -->
+<div class="popup" id="cookie">
+<div class="popup-content">
+<h2>COOKIES WARNING</h2>
+<p>This site triggers epilepsy and uses cookies, tracking, black magic, and probably CIA too.</p>
+<button onclick="closeCookie()">ACCEPT ALL (no choice)</button>
+<button onclick="closeCookie()">DECLINE (does nothing)</button>
+</div>
+</div>
+
+<!-- RULES POPUP -->
+<div class="popup" id="rules" style="display:none;">
+<div class="popup-content">
+<h2>REGULAMIN</h2>
+<p>Akceptujesz, że:
+- your soul belongs to DIMINET
+- you can die maybe
+- good fps</p>
+<button onclick="closeRules()">I ACCEPT EVERYTHING</button>
+</div>
+</div>
+
+<!-- EPILEPSY POPUP -->
+<div class="popup" id="epilepsy" style="display:none;">
+<div class="popup-content epilepsy">
+<h2>⚠ EPILEPSY WARNING ⚠</h2>
+<p>LIGHTING, CHAOS, PIG SIMULATOR Z EXPERIENCE</p>
+<button onclick="closeEpilepsy()">OK I WILL SURVIVE</button>
+</div>
+</div>
+
+<script>
+function openPopups(){
+    setTimeout(()=>document.getElementById("cookie").style.display="flex", 500);
+    setTimeout(()=>document.getElementById("rules").style.display="flex", 3000);
+    setTimeout(()=>document.getElementById("epilepsy").style.display="flex", 6000);
+}
+
+function closeCookie(){
+    document.getElementById("cookie").style.display="none";
+}
+
+function closeRules(){
+    document.getElementById("rules").style.display="none";
+}
+
+function closeEpilepsy(){
+    document.getElementById("epilepsy").style.display="none";
+}
+</script>
 
 </body>
 </html>
