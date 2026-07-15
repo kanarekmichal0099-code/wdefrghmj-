@@ -33,7 +33,8 @@
                 <h2>Z Crypt</h2>
             </div>
             <ul class="menu-list">
-                <li><button class="menu-btn active" data-target="panel-main">Nowy projekt</button></li>
+                <li><button class="menu-btn active" data-target="panel-main">Tekst</button></li>
+                <li><button class="menu-btn" data-target="panel-images">Obrazy</button></li>
                 <li><button class="menu-btn" data-target="panel-history">Historia</button></li>
                 <li><button class="menu-btn" data-target="panel-settings">Ustawienia</button></li>
                 <li><button class="menu-btn" data-target="panel-info">Informacje</button></li>
@@ -74,6 +75,38 @@
                         <label for="output-text">Wynik operacji:</label>
                         <textarea id="output-text" readonly placeholder="Tutaj pojawi się wynik..."></textarea>
                     </div>
+
+                </div>
+            </section>
+
+            <section id="panel-images" class="panel glass-panel hidden">
+                <h2>Szyfrowanie obrazów</h2>
+                <div class="image-section">
+                    <p>Wgraj zdjęcie, a każdy piksel zostanie przetworzony osobno za pomocą klucza, tworząc losowe, rozproszone kolory.</p>
+                    <div class="input-group key-group-container">
+                        <label for="image-key-input">Klucz obrazu:</label>
+                        <div class="key-input-wrapper">
+                            <input type="text" id="image-key-input" placeholder="Wprowadź klucz dla obrazu...">
+                            <button id="btn-copy-image-key" class="btn-action" type="button" title="Kopiuj klucz obrazu">Kopiuj klucz</button>
+                        </div>
+                    </div>
+                    <div class="toolbar image-toolbar">
+                        <button id="btn-image-load" class="btn-action" type="button">Wybierz obraz</button>
+                        <button id="btn-image-encrypt" class="btn-action" type="button">Szyfruj obraz</button>
+                        <button id="btn-image-decrypt" class="btn-action" type="button">Odszyfruj obraz</button>
+                        <button id="btn-image-download" class="btn-action" type="button">Pobierz obraz</button>
+                        <input type="file" id="image-file-input" class="hidden" accept=".png,.jpg,.jpeg,.gif,.bmp,.webp,.tiff,.ico,image/png,image/jpeg,image/gif,image/bmp,image/webp,image/tiff,image/x-icon">
+                    </div>
+                    <div class="image-preview-box">
+                        <canvas id="image-canvas"></canvas>
+                    </div>
+                    <div id="image-progress-wrapper" class="image-progress-wrapper hidden">
+                        <div class="image-progress-bar-container">
+                            <div id="image-progress-bar" class="image-progress-bar"></div>
+                        </div>
+                        <p id="image-progress-percent" class="image-progress-percent">0%</p>
+                    </div>
+                    <p id="image-status" class="image-status">Brak obrazu. Wybierz plik, aby rozpocząć.</p>
                 </div>
             </section>
 
@@ -152,6 +185,7 @@
         </ul>
     </div>
 
+    <script src="image-crypto.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

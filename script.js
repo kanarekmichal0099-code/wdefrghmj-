@@ -36,10 +36,20 @@ class ZCryptApp {
             progressPercent: document.getElementById('progress-percent'),
             contextMenu: document.getElementById('context-menu'),
             fileInput: document.getElementById('file-input'),
+            imageFileInput: document.getElementById('image-file-input'),
+            imageCanvas: document.getElementById('image-canvas'),
+            imageStatus: document.getElementById('image-status'),
+            imageKeyInput: document.getElementById('image-key-input'),
+            imageProgressWrapper: document.getElementById('image-progress-wrapper'),
+            imageProgressBar: document.getElementById('image-progress-bar'),
+            imageProgressPercent: document.getElementById('image-progress-percent'),
             themeSelect: document.getElementById('theme-select'),
             dropZone: document.getElementById('drop-zone'),
             copyKeyBtn: document.getElementById('btn-copy-key')
         };
+
+        this.currentImageData = null;
+        this.currentImageName = '';
 
         this.init();
     }
@@ -49,15 +59,25 @@ class ZCryptApp {
         this.logEvent("Start programu");
         
         // Ekran startowy
-        this.dom.startBtn.addEventListener('click', () => {
-            this.dom.splash.style.opacity = '0';
-            setTimeout(() => {
-                this.dom.splash.classList.add('hidden');
-                this.dom.appContainer.classList.remove('hidden');
-                this.dom.statusBar.classList.remove('hidden');
-                this.logEvent("Uruchomiono interfejs główny");
-            }, 500);
-        });
+        if (this.dom.startBtn) {
+            this.dom.startBtn.addEventListener('click', () => {
+                if (this.dom.splash) {
+                    this.dom.splash.style.opacity = '0';
+                }
+                setTimeout(() => {
+                    if (this.dom.splash) {
+                        this.dom.splash.classList.add('hidden');
+                    }
+                    if (this.dom.appContainer) {
+                        this.dom.appContainer.classList.remove('hidden');
+                    }
+                    if (this.dom.statusBar) {
+                        this.dom.statusBar.classList.remove('hidden');
+                    }
+                    this.logEvent("Uruchomiono interfejs główny");
+                }, 500);
+            });
+        }
 
         // Nawigacja
         this.dom.menuBtns.forEach(btn => {
@@ -85,6 +105,7 @@ class ZCryptApp {
         // Pliki - Drag & Drop
         this.setupDragAndDrop();
         this.dom.fileInput.addEventListener('change', (e) => this.handleFileUpload(e.target.files[0]));
+        this.setupImageControls();
 
         // Inputy - Aktualizacja statusu
         this.dom.inputText.addEventListener('input', () => {
@@ -104,11 +125,23 @@ class ZCryptApp {
 
     /** Przełączanie paneli roboczych */
     switchPanel(targetId) {
-        this.dom.panels.forEach(p => p.classList.remove('active'));
+        this.dom.panels.forEach(p => {
+            p.classList.remove('active');
+            p.classList.add('hidden');
+        });
         this.dom.menuBtns.forEach(b => b.classList.remove('active'));
-        
-        document.getElementById(targetId).classList.add('active');
-        document.querySelector(`[data-target="${targetId}"]`).classList.add('active');
+
+        const targetPanel = document.getElementById(targetId);
+        const targetButton = document.querySelector(`[data-target="${targetId}"]`);
+
+        if (targetPanel) {
+            targetPanel.classList.remove('hidden');
+            targetPanel.classList.add('active');
+        }
+        if (targetButton) {
+            targetButton.classList.add('active');
+        }
+
         this.logEvent(`Przełączono widok: ${targetId}`);
     }
 
@@ -423,6 +456,154 @@ class ZCryptApp {
             this.logEvent('Błąd odczytu pliku');
         };
         reader.readAsText(file);
+    }
+
+    setupImageControls() {
+        document.getElementById('btn-image-load').addEventListener('click', () => this.dom.imageFileInput.click());
+        document.getElementById('btn-image-encrypt').addEventListener('click', () => this.processImage('encrypt'));
+        document.getElementById('btn-image-decrypt').addEventListener('click', () => this.processImage('decrypt'));
+        document.getElementById('btn-image-download').addEventListener('click', () => this.downloadCurrentImage());
+        document.getElementById('btn-copy-image-key').addEventListener('click', () => this.copyToClipboard(this.dom.imageKeyInput.value, 'Klucz obrazu skopiowany!'));
+        this.dom.imageFileInput.addEventListener('change', (e) => this.handleImageFileUpload(e.target.files[0]));
+    }
+
+    handleImageFileUpload(file) {
+        if (!file) {
+            this.showToast('Wybierz prawidłowy plik obrazu!', 'error');
+            return;
+        }
+
+        const supportedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/bmp', 'image/webp', 'image/tiff', 'image/x-icon'];
+        const isSupported = supportedTypes.includes(file.type) || /\.(png|jpe?g|gif|bmp|webp|tiff|ico)$/i.test(file.name);
+
+        if (!isSupported) {
+            this.showToast('Nieobsługiwany format obrazu. Wybierz PNG, JPG, GIF, BMP, WebP lub TIFF.', 'error');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = this.dom.imageCanvas;
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                this.currentImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                this.currentImageName = file.name;
+                this.updateImageStatus(`Wczytano obraz: ${file.name}`);
+                this.showToast(`Wczytano obraz: ${file.name}`);
+                this.logEvent(`Wczytano obraz: ${file.name}`);
+            };
+            img.src = e.target.result;
+        };
+        reader.onerror = () => {
+            this.showToast('Błąd odczytu obrazu', 'error');
+            this.logEvent('Błąd odczytu obrazu');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async processImage(mode) {
+        if (!this.currentImageData) {
+            this.showToast('Najpierw wybierz obraz!', 'error');
+            return;
+        }
+
+        const imageModule = window.ZCryptImageCrypto;
+        if (!imageModule || typeof imageModule.transformImageData !== 'function') {
+            this.showToast('Błąd ładowania modułu obrazów', 'error');
+            return;
+        }
+
+        let key = this.dom.imageKeyInput.value.trim();
+        if (!key) {
+            if (mode === 'encrypt') {
+                key = imageModule.generateRandomImageKey();
+                this.dom.imageKeyInput.value = key;
+                this.showToast('Wygenerowano bardzo długi losowy klucz obrazu!', 'info');
+            } else {
+                this.showToast('Podaj klucz obrazu do odszyfrowania!', 'error');
+                return;
+            }
+        }
+
+        if (key.length < 100) {
+            this.showToast('Uwaga: zbyt krótki klucz obrazu może dawać słabszy efekt szyfrowania. Zalecane są klucze o długości 100 znaków.', 'warning');
+        }
+
+        this.dom.imageProgressWrapper.classList.remove('hidden');
+        this.dom.imageProgressBar.style.width = '0%';
+        this.dom.imageProgressPercent.textContent = '0%';
+        this.updateImageStatus(`Przetwarzanie obrazu...`);
+
+        const steps = 50;
+        const canvas = this.dom.imageCanvas;
+        const ctx = canvas.getContext('2d');
+
+        try {
+            const transformed = await new Promise((resolve) => {
+                const startTime = performance.now();
+                const interval = setInterval(() => {
+                    const progress = Math.min(100, Math.round(((performance.now() - startTime) / 1600) * 100));
+                    this.dom.imageProgressBar.style.width = `${progress}%`;
+                    this.dom.imageProgressPercent.textContent = `${progress}%`;
+                    if (progress >= 100) {
+                        clearInterval(interval);
+                        resolve(imageModule.transformImageData(this.currentImageData, key, mode, steps));
+                    }
+                }, 50);
+            });
+
+            ctx.putImageData(transformed, 0, 0);
+            this.currentImageData = transformed;
+            this.dom.imageProgressBar.style.width = '100%';
+            this.dom.imageProgressPercent.textContent = '100%';
+            this.updateImageStatus(`Obraz ${mode === 'encrypt' ? 'zaszyfrowany' : 'odszyfrowany'} za pomocą klucza.`);
+            this.showToast(`Obraz ${mode === 'encrypt' ? 'zaszyfrowany' : 'odszyfrowany'}!`);
+            this.logEvent(`Operacja obrazu: ${mode === 'encrypt' ? 'szyfrowanie' : 'odszyfrowywanie'}`);
+        } finally {
+            setTimeout(() => {
+                this.dom.imageProgressWrapper.classList.add('hidden');
+                this.dom.imageProgressBar.style.width = '0%';
+                this.dom.imageProgressPercent.textContent = '0%';
+            }, 500);
+        }
+    }
+
+    updateImageStatus(message) {
+        if (this.dom.imageStatus) {
+            this.dom.imageStatus.textContent = message;
+        }
+    }
+
+    downloadCurrentImage() {
+        if (!this.currentImageData) {
+            this.showToast('Brak obrazu do pobrania!', 'error');
+            return;
+        }
+
+        const canvas = this.dom.imageCanvas;
+        const filename = this.currentImageName ? this.currentImageName.replace(/\.[^.]+$/, '') : 'zcrypt-image';
+        canvas.toBlob((blob) => {
+            if (!blob) {
+                this.showToast('Nie udało się utworzyć pliku obrazu', 'error');
+                return;
+            }
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${filename}_${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            this.showToast('Pobrano obraz');
+            this.logEvent('Pobrano obraz z aplikacji');
+        }, 'image/png');
     }
 
     /** Pasek Statusu i Zegary */
