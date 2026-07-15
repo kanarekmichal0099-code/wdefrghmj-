@@ -1,219 +1,157 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pig Simulator Z - DIMINET</title>
-
-<style>
-    body{
-    color:yellow;
-    text-align:center;
-    background:rgb(255, 120, 190);
-}
-
-h1{
-    font-size:80px;
-    color:red;
-    text-shadow:5px 5px lime;
-    animation:shake 0.2s infinite;
-}
-
-@keyframes shake{
-    50%{transform:translateX(5px);}
-}
-
-marquee{
-    background:black;
-    color:white;
-    padding:10px;
-    font-size:30px;
-}
-
-.box{
-    background:rgba(0,0,0,0.75);
-    margin:20px auto;
-    padding:20px;
-    width:85%;
-    border:10px dashed yellow;
-}
-
-.download{
-    font-size:45px;
-    background:red;
-    color:white;
-    padding:20px;
-    text-decoration:none;
-    display:inline-block;
-    animation:flash 0.25s infinite;
-}
-
-@keyframes flash{
-    50%{background:yellow;color:black;}
-}
-
-.counter{
-    font-size:60px;
-    color:lime;
-}
-
-img{
-    border:10px solid cyan;
-    width:320px;
-    transform:rotate(2deg);
-}
-
-.popup{
-    position:fixed;
-    top:0;
-    left:0;
-    width:100%;
-    height:100%;
-    background:rgba(0,0,0,0.9);
-    color:white;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    z-index:9999;
-}
-
-.popup-content{
-    background:black;
-    border:5px solid red;
-    padding:30px;
-    width:70%;
-    font-size:20px;
-}
-
-button{
-    font-size:20px;
-    padding:10px;
-    margin:10px;
-    cursor:pointer;
-}
-
-.epilepsy{
-    background:red;
-    color:white;
-    font-size:30px;
-    animation:flash 0.1s infinite;
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Z Crypt - Secure Message Encryption</title>
+    <link rel="stylesheet" href="style.css">
 </head>
+<body class="theme-cyber">
 
-<body onload="openPopups()">
+    <div id="splash-screen" class="splash">
+        <div class="splash-content">
+            <div class="logo-icon">🔐</div>
+            <h1 class="splash-title">Z Crypt</h1>
+            <p class="splash-subtitle">Secure Message Encryption</p>
+            <button id="start-btn" class="btn-neon">START</button>
+        </div>
+    </div>
 
-<marquee scrollamount="20">
-🔥 DIMINET OFFICIAL SITE 🔥 PIG SIMULATOR Z 🔥 DOWNLOAD BEFORE FBI ARRIVES 🔥
-</marquee>
+    <div id="loading-screen" class="hidden">
+        <div class="loader"></div>
+        <p id="loading-text">Przetwarzanie...</p>
+        <div class="progress-bar-container">
+            <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <p id="progress-percent">0%</p>
+    </div>
 
-<div class="epilepsy">
-⚠ WARNING: EPILEPSY HAZARD ⚠ FLASHING LIGHTS, GOOD DESIGN, EXISTENTIAL DAMAGE ⚠
-</div>
+    <div id="app-container" class="hidden">
+        
+        <nav id="sidebar" class="glass-panel">
+            <div class="sidebar-header">
+                <h2>Z Crypt</h2>
+            </div>
+            <ul class="menu-list">
+                <li><button class="menu-btn active" data-target="panel-main">Nowy projekt</button></li>
+                <li><button class="menu-btn" data-target="panel-history">Historia</button></li>
+                <li><button class="menu-btn" data-target="panel-settings">Ustawienia</button></li>
+                <li><button class="menu-btn" data-target="panel-info">Informacje</button></li>
+                <li><button class="menu-btn" data-target="panel-help">Pomoc</button></li>
+            </ul>
+        </nav>
 
-<h1>PIG SIMULATOR Z</h1>
+        <main id="main-content">
+            
+            <section id="panel-main" class="panel active glass-panel">
+                <div class="toolbar">
+                    <button id="btn-encrypt" class="btn-action">Szyfruj</button>
+                    <button id="btn-decrypt" class="btn-action">Odszyfruj</button>
+                    <button id="btn-load" class="btn-action">Wczytaj plik</button>
+                    <button id="btn-save" class="btn-action">Zapisz plik</button>
+                    <button id="btn-copy" class="btn-action">Kopiuj wynik</button>
+                    <button id="btn-clear" class="btn-action">Wyczyść</button>
+                    <button id="btn-undo" class="btn-action">Cofnij</button>
+                    <button id="btn-redo" class="btn-action">Ponów</button>
+                    <input type="file" id="file-input" class="hidden" accept=".txt,.zcrypt,.zkey">
+                </div>
 
-<img src="pig.png" alt="Pig Simulator Z" >
+                <div class="work-area" id="drop-zone">
+                    <div class="input-group">
+                        <label for="input-text">Wiadomość wejściowa:</label>
+                        <textarea id="input-text" placeholder="Wpisz tekst lub przeciągnij plik tutaj..."></textarea>
+                    </div>
+                    
+                    <div class="input-group key-group-container">
+                        <label for="key-input">Klucz szyfrujący:</label>
+                        <div class="key-input-wrapper">
+                            <input type="text" id="key-input" placeholder="Wprowadź tajny klucz lub wygeneruj automatycznie...">
+                            <button id="btn-copy-key" class="btn-action" type="button" title="Kopiuj klucz">Kopiuj klucz</button>
+                        </div>
+                    </div>
 
-<div class="box">
-<h2>WELCOME TO REAL GAMING EXPERIENCE</h2>
-<p>
-Pig Simulator Z is ultra realistic survival pig simulator RPG shooter horror crafting battle royale.
+                    <div class="input-group">
+                        <label for="output-text">Wynik operacji:</label>
+                        <textarea id="output-text" readonly placeholder="Tutaj pojawi się wynik..."></textarea>
+                    </div>
+                </div>
+            </section>
 
-</p>
+            <section id="panel-history" class="panel glass-panel hidden">
+                <h2>Historia i Logi</h2>
+                <div class="toolbar">
+                    <button id="btn-export-logs" class="btn-action">Eksportuj logi</button>
+                    <button id="btn-clear-logs" class="btn-action">Wyczyść logi</button>
+                </div>
+                <div id="logs-container" class="logs-area">
+                    </div>
+            </section>
 
-<p>⭐⭐⭐⭐⭐ "Sorry I dont understand english" - Emilo8234765</p>
-<p>⭐⭐⭐⭐⭐ "Wery good simulator" - Pro Sigma Dog</p>
-</div>
+            <section id="panel-settings" class="panel glass-panel hidden">
+                <h2>Ustawienia</h2>
+                <div class="settings-group">
+                    <label>Motyw aplikacji:</label>
+                    <select id="theme-select" class="glass-input">
+                        <option value="theme-cyber">Cyberpunk (Domyślny)</option>
+                        <option value="theme-dark">Dark Mode</option>
+                        <option value="theme-neon">Neon</option>
+                        <option value="theme-light">Light</option>
+                        <option value="theme-classic">Classic</option>
+                    </select>
+                </div>
+                <div class="settings-group">
+                    <label>Czas wyświetlania komunikatów (ms):</label>
+                    <input type="number" id="toast-duration" class="glass-input" value="3000" min="1000" max="10000">
+                </div>
+            </section>
 
-<div class="box">
-<h2>DOWNLOAD SECTION</h2>
+            <section id="panel-info" class="panel glass-panel hidden">
+                <h2>O programie</h2>
+                <div class="info-content">
+                    <h3>Z Crypt</h3>
+                    <p>Wersja: 1.1.0</p>
+                    <p>Autor: AI Full Stack Developer</p>
+                    <p>Opis: W pełni lokalna aplikacja do szyfrowania i deszyfrowania tekstów. Wynik szyfrowania dzielony jest na czytelne, 3-literowe bloki ułatwiające przesyłanie.</p>
+                </div>
+            </section>
 
-<a href="PigSimulatorZ.zip" download class="download">
-⬇ DOWNLOAD GAME ⬇
-</a>
+            <section id="panel-help" class="panel glass-panel hidden">
+                <h2>Pomoc i FAQ</h2>
+                <div class="help-content">
+                    <h3>Jak używać?</h3>
+                    <p>1. Wpisz tekst w polu "Wiadomość wejściowa".<br>2. Kliknij "Szyfruj" – jeśli pole klucza jest puste, program sam wygeneruje bezpieczny klucz.<br>3. Skopiuj wygenerowany klucz za pomocą przycisku "Kopiuj klucz", aby móc go przekazać odbiorcy.<br>4. Skopiuj zaszyfrowany wynik (3-literowe urywki).</p>
+                    <h3>Skróty klawiszowe</h3>
+                    <ul>
+                        <li><strong>Ctrl+N</strong> - Wyczyść (Nowy)</li>
+                        <li><strong>Ctrl+O</strong> - Otwórz plik</li>
+                        <li><strong>Ctrl+S</strong> - Zapisz plik</li>
+                        <li><strong>Ctrl+C</strong> - Kopiuj wynik</li>
+                    </ul>
+                </div>
+            </section>
 
-<p>NO VIRUS (trust me bro)</p>
-<p>Size: IDK</p>
-</div>
+        </main>
+    </div>
 
-<div class="box">
-<h2>FEATURES</h2>
-<ul style="text-align:left;font-size:22px;">
-<li>🐷 pig physics (illegal in 12 countries)</li>
-<li>🧟 WERY ADDICTING</li>
-<li>🌍 open world </li>
-<li>💥 ultra graphics </li>
-<li>🥔 good economy system</li>
-</ul>
-</div>
+    <footer id="status-bar" class="hidden glass-panel">
+        <span id="status-version">Wersja: 1.1.0</span>
+        <span id="status-ready">Status: Gotowość</span>
+        <span id="status-chars">Znaki: 0</span>
+        <span id="status-size">Rozmiar: 0 B</span>
+        <span id="status-time">Czas op.: 0 ms</span>
+        <span id="status-uptime">Czas pracy: 00:00:00</span>
+    </footer>
 
-<div class="box">
-<h2>SITE VISITORS</h2>
-<div class="counter">69420</div>
-<p>100% real humans no bots (lie)</p>
-</div>
+    <div id="toast-container"></div>
 
-<footer>
-<hr>
-DIMINET © 2026<br>
-    <br>Contact: +48 501 848 453 or support@diminet.online
-ALL RIGHTS RESERVED / NO RIGHTS RESERVED / WHO CARES<br>
-<br>
-<img src="https://media4.giphy.com/media/v1.Y2lkPTZjMDliOTUycGk0Nzh1NWlkYWtjbmdxcDZxdHZjc3BpanZ4a3prZXI1ZDJpbDkxdyZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Ju7l5y9osyymQ/giphy.gif" alt="Pig Simulator Z" width="200">
+    <div id="context-menu" class="hidden glass-panel">
+        <ul>
+            <li id="ctx-copy">Kopiuj</li>
+            <li id="ctx-paste">Wklej</li>
+            <li id="ctx-clear">Wyczyść</li>
+        </ul>
+    </div>
 
-</footer>
-
-<!-- COOKIE POPUP -->
-<div class="popup" id="cookie">
-<div class="popup-content">
-<h2>COOKIES WARNING</h2>
-<p>This site triggers epilepsy and uses cookies, tracking, black magic, and probably CIA too.</p>
-<button onclick="closeCookie()">ACCEPT ALL (no choice)</button>
-<button onclick="closeCookie()">DECLINE (does nothing)</button>
-</div>
-</div>
-
-<!-- RULES POPUP -->
-<div class="popup" id="rules" style="display:none;">
-<div class="popup-content">
-<h2>REGULAMIN</h2>
-<p>Akceptujesz, że:
-- your soul belongs to DIMINET
-- you can die maybe
-- good fps</p>
-<button onclick="closeRules()">I ACCEPT EVERYTHING</button>
-</div>
-</div>
-
-<!-- EPILEPSY POPUP -->
-<div class="popup" id="epilepsy" style="display:none;">
-<div class="popup-content epilepsy">
-<h2>⚠ EPILEPSY WARNING ⚠</h2>
-<p>LIGHTING, CHAOS, PIG SIMULATOR Z EXPERIENCE</p>
-<button onclick="closeEpilepsy()">OK I WILL SURVIVE</button>
-</div>
-</div>
-
-<script>
-function openPopups(){
-    setTimeout(()=>document.getElementById("cookie").style.display="flex", 500);
-    setTimeout(()=>document.getElementById("rules").style.display="flex", 3000);
-    setTimeout(()=>document.getElementById("epilepsy").style.display="flex", 6000);
-}
-
-function closeCookie(){
-    document.getElementById("cookie").style.display="none";
-}
-
-function closeRules(){
-    document.getElementById("rules").style.display="none";
-}
-
-function closeEpilepsy(){
-    document.getElementById("epilepsy").style.display="none";
-}
-</script>
-
+    <script src="script.js"></script>
 </body>
 </html>
