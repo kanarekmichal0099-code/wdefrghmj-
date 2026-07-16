@@ -15,13 +15,16 @@ class ZCryptApp {
         this.redoStack = [];
         this.settings = {
             theme: 'theme-cyber',
-            toastDuration: 3000
+            toastDuration: 3000,
+            imageQuality: localStorage.getItem('zcrypt_image_quality') || 'hd'
         };
 
         // Cache elementów DOM
         this.dom = {
             splash: document.getElementById('splash-screen'),
             startBtn: document.getElementById('start-btn'),
+            splashLangSelect: document.getElementById('splash-lang-select'),
+            settingsLangSelect: document.getElementById('settings-lang-select'),
             appContainer: document.getElementById('app-container'),
             statusBar: document.getElementById('status-bar'),
             menuBtns: document.querySelectorAll('.menu-btn'),
@@ -40,10 +43,15 @@ class ZCryptApp {
             imageCanvas: document.getElementById('image-canvas'),
             imageStatus: document.getElementById('image-status'),
             imageKeyInput: document.getElementById('image-key-input'),
+            passwordDemoInput: document.getElementById('password-demo-input'),
+            passwordDemoOutput: document.getElementById('password-demo-output'),
+            showPasswordDemoBtn: document.getElementById('btn-show-password-demo'),
             imageProgressWrapper: document.getElementById('image-progress-wrapper'),
             imageProgressBar: document.getElementById('image-progress-bar'),
             imageProgressPercent: document.getElementById('image-progress-percent'),
             themeSelect: document.getElementById('theme-select'),
+            toastDurationInput: document.getElementById('toast-duration'),
+            imageQualitySelect: document.getElementById('image-quality-select'),
             dropZone: document.getElementById('drop-zone'),
             copyKeyBtn: document.getElementById('btn-copy-key')
         };
@@ -56,7 +64,9 @@ class ZCryptApp {
 
     /** Inicjalizacja nasłuchiwaczy i stanu startowego */
     init() {
-        this.logEvent("Start programu");
+        this.initI18n();
+        this.loadSavedSettings();
+        this.logEvent(t('log_program_start'));
         
         // Ekran startowy
         if (this.dom.startBtn) {
@@ -74,7 +84,7 @@ class ZCryptApp {
                     if (this.dom.statusBar) {
                         this.dom.statusBar.classList.remove('hidden');
                     }
-                    this.logEvent("Uruchomiono interfejs główny");
+                    this.logEvent(t('log_main_ui_started'));
                 }, 500);
             });
         }
@@ -88,19 +98,38 @@ class ZCryptApp {
         document.getElementById('btn-encrypt').addEventListener('click', () => this.processData('encrypt'));
         document.getElementById('btn-decrypt').addEventListener('click', () => this.processData('decrypt'));
         document.getElementById('btn-clear').addEventListener('click', () => this.clearAll());
-        document.getElementById('btn-copy').addEventListener('click', () => this.copyToClipboard(this.dom.outputText.value, 'Wynik skopiowany!'));
-        this.dom.copyKeyBtn.addEventListener('click', () => this.copyToClipboard(this.dom.keyInput.value, 'Klucz skopiowany do schowka!'));
+        document.getElementById('btn-copy').addEventListener('click', () => this.copyToClipboard(this.dom.outputText.value, t('toast_result_copied')));
+        this.dom.copyKeyBtn.addEventListener('click', () => this.copyToClipboard(this.dom.keyInput.value, t('toast_key_copied')));
         document.getElementById('btn-save').addEventListener('click', () => this.saveFile());
         document.getElementById('btn-load').addEventListener('click', () => this.dom.fileInput.click());
         document.getElementById('btn-undo').addEventListener('click', () => this.undo());
         document.getElementById('btn-redo').addEventListener('click', () => this.redo());
+        if (this.dom.showPasswordDemoBtn) {
+            this.dom.showPasswordDemoBtn.addEventListener('click', () => this.showPasswordDemo());
+        }
+        if (this.dom.passwordDemoInput) {
+            this.dom.passwordDemoInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    this.showPasswordDemo();
+                }
+            });
+        }
         
         // Logi
         document.getElementById('btn-export-logs').addEventListener('click', () => this.exportLogs());
         document.getElementById('btn-clear-logs').addEventListener('click', () => this.clearLogs());
 
         // Ustawienia
-        this.dom.themeSelect.addEventListener('change', (e) => this.changeTheme(e.target.value));
+        if (this.dom.themeSelect) {
+            this.dom.themeSelect.addEventListener('change', (e) => this.changeTheme(e.target.value));
+        }
+        if (this.dom.toastDurationInput) {
+            this.dom.toastDurationInput.addEventListener('change', (e) => this.changeToastDuration(e.target.value));
+        }
+        if (this.dom.imageQualitySelect) {
+            this.dom.imageQualitySelect.value = this.settings.imageQuality;
+            this.dom.imageQualitySelect.addEventListener('change', (e) => this.changeImageQuality(e.target.value));
+        }
 
         // Pliki - Drag & Drop
         this.setupDragAndDrop();
@@ -123,6 +152,134 @@ class ZCryptApp {
         this.saveState(); // Inicjalny stan dla Undo
     }
 
+    initI18n() {
+        ZCryptI18n.currentLang = ZCryptI18n.detectLanguage();
+        ZCryptI18n.populateLanguageSelect(this.dom.splashLangSelect);
+        ZCryptI18n.populateLanguageSelect(this.dom.settingsLangSelect);
+        ZCryptI18n.applyToDOM();
+
+        const onLangChange = (lang) => {
+            ZCryptI18n.setLanguage(lang);
+            if (this.dom.splashLangSelect) this.dom.splashLangSelect.value = lang;
+            if (this.dom.settingsLangSelect) this.dom.settingsLangSelect.value = lang;
+            this.refreshImageStatusTranslation();
+            this.updateStatusBar();
+            this.updateUptime();
+        };
+
+        if (this.dom.splashLangSelect) {
+            this.dom.splashLangSelect.addEventListener('change', (e) => onLangChange(e.target.value));
+        }
+        if (this.dom.settingsLangSelect) {
+            this.dom.settingsLangSelect.addEventListener('change', (e) => onLangChange(e.target.value));
+        }
+    }
+
+    loadSavedSettings() {
+        try {
+            const savedTheme = localStorage.getItem('zcrypt_theme');
+            if (savedTheme) this.settings.theme = savedTheme;
+
+            const savedToastDuration = Number(localStorage.getItem('zcrypt_toast_duration'));
+            if (!Number.isNaN(savedToastDuration)) this.settings.toastDuration = savedToastDuration;
+
+            const savedImageQuality = localStorage.getItem('zcrypt_image_quality');
+            if (savedImageQuality === 'hd' || savedImageQuality === 'standard') {
+                this.settings.imageQuality = savedImageQuality;
+            }
+        } catch (e) {
+            // Ignoruj problemy z localStorage
+        }
+
+        if (this.dom.themeSelect) this.dom.themeSelect.value = this.settings.theme;
+        if (this.dom.toastDurationInput) this.dom.toastDurationInput.value = this.settings.toastDuration;
+        if (this.dom.imageQualitySelect) this.dom.imageQualitySelect.value = this.settings.imageQuality;
+
+        document.body.className = this.settings.theme;
+    }
+
+    changeToastDuration(value) {
+        const parsed = Number(value);
+        if (Number.isNaN(parsed)) return;
+
+        this.settings.toastDuration = Math.max(1000, Math.min(10000, parsed));
+        if (this.dom.toastDurationInput) this.dom.toastDurationInput.value = this.settings.toastDuration;
+        localStorage.setItem('zcrypt_toast_duration', String(this.settings.toastDuration));
+    }
+
+    changeImageQuality(quality) {
+        const normalized = quality === 'hd' ? 'hd' : 'standard';
+        this.settings.imageQuality = normalized;
+        localStorage.setItem('zcrypt_image_quality', normalized);
+        this.showToast(t('toast_image_quality_changed', normalized === 'hd' ? t('quality_hd') : t('quality_standard')));
+        this.logEvent(t('log_image_quality_changed', normalized === 'hd' ? t('quality_hd') : t('quality_standard')));
+    }
+
+    getImageQualityScale() {
+        return this.settings.imageQuality === 'hd' ? 2 : 1;
+    }
+
+    refreshImageStatusTranslation() {
+        if (!this.dom.imageStatus) return;
+        const state = this.dom.imageStatus.dataset.state || 'empty';
+        if (state === 'empty') {
+            this.dom.imageStatus.textContent = t('image_status_empty');
+        } else if (state === 'loaded' && this.currentImageName) {
+            this.dom.imageStatus.textContent = t('image_status_loaded', this.currentImageName);
+        } else if (state === 'processing') {
+            this.dom.imageStatus.textContent = t('image_status_processing');
+        } else if (state === 'encrypt') {
+            this.dom.imageStatus.textContent = t('image_status_encrypted');
+        } else if (state === 'decrypt') {
+            this.dom.imageStatus.textContent = t('image_status_decrypted');
+        }
+    }
+
+    getHiddenPassword() {
+        const encoded = 'WmFSb3NqZTEyMyE=';
+        return atob(encoded);
+    }
+
+    showPasswordDemo() {
+        if (!this.dom.passwordDemoOutput || !this.dom.passwordDemoInput) return;
+
+        const entered = this.dom.passwordDemoInput.value.trim();
+        const expected = this.getHiddenPassword();
+
+        if (!entered) {
+            this.dom.passwordDemoOutput.classList.remove('hidden');
+            this.dom.passwordDemoOutput.innerHTML = `<p class="password-demo-error">${t('password_demo_empty')}</p>`;
+            return;
+        }
+
+        if (entered !== expected) {
+            this.dom.passwordDemoOutput.classList.remove('hidden');
+            this.dom.passwordDemoOutput.innerHTML = `<p class="password-demo-error">${t('password_demo_wrong')}</p>`;
+            return;
+        }
+
+        this.dom.passwordDemoOutput.classList.remove('hidden');
+        this.dom.passwordDemoOutput.innerHTML = `
+            <div class="password-demo-success">
+                <h3>${t('password_demo_success_title')}</h3>
+                <p>${t('password_demo_success_intro')}</p>
+                <ol>
+                    <li>${t('password_demo_step1')}</li>
+                    <li>${t('password_demo_step2')}</li>
+                    <li>${t('password_demo_step3')}</li>
+                    <li>${t('password_demo_step4')}</li>
+                </ol>
+                <div class="password-demo-example">
+                    <strong>${t('password_demo_example_title')}</strong>
+                    <p>${t('password_demo_example_text')}</p>
+                    <p>${t('password_demo_example_result')}</p>
+                    <p>${t('password_demo_example_decode')}</p>
+                </div>
+                <p class="password-demo-note">${t('password_demo_outro')}</p>
+            </div>
+        `;
+    }
+
     /** Przełączanie paneli roboczych */
     switchPanel(targetId) {
         this.dom.panels.forEach(p => {
@@ -142,15 +299,70 @@ class ZCryptApp {
             targetButton.classList.add('active');
         }
 
-        this.logEvent(`Przełączono widok: ${targetId}`);
+        this.logEvent(t('log_view_switched', targetId));
     }
 
     /** Zmiana motywu CSS */
     changeTheme(newTheme) {
         document.body.className = newTheme;
         this.settings.theme = newTheme;
-        this.showToast(`Zmieniono motyw na: ${newTheme}`);
-        this.logEvent(`Zmiana motywu: ${newTheme}`);
+        localStorage.setItem('zcrypt_theme', newTheme);
+        this.showToast(t('toast_theme_changed', newTheme));
+        this.logEvent(t('log_theme_changed', newTheme));
+    }
+
+    /** Zmiana jakości obrazu */
+    changeImageQuality(newQuality) {
+        const normalized = ['4k', 'fhd', 'hd', '720p', '480p'].includes(newQuality) ? newQuality : 'hd';
+        this.settings.imageQuality = normalized;
+        localStorage.setItem('zcrypt_image_quality', normalized);
+        if (this.dom.imageQualitySelect) {
+            this.dom.imageQualitySelect.value = normalized;
+        }
+        this.showToast(t('toast_image_quality_changed', t(`image_quality_${normalized}`)));
+        this.logEvent(t('log_image_quality_changed', t(`image_quality_${normalized}`)));
+    }
+
+    getImageQualityPreset() {
+        switch (this.settings.imageQuality) {
+            case '4k':
+                return { scale: 1 };
+            case 'fhd':
+                return { scale: 0.9 };
+            case 'hd':
+                return { scale: 0.8 };
+            case '720p':
+                return { scale: 0.7 };
+            case '480p':
+                return { scale: 0.55 };
+            default:
+                return { scale: 1 };
+        }
+    }
+
+    applyImageQualityToCanvas(canvas, imageData, forceFullResolution = false) {
+        const preset = forceFullResolution ? { scale: 1 } : this.getImageQualityPreset();
+        const ctx = canvas.getContext('2d');
+
+        if (preset.scale === 1) {
+            canvas.width = imageData.width;
+            canvas.height = imageData.height;
+            ctx.putImageData(imageData, 0, 0);
+            return;
+        }
+
+        const sourceCanvas = document.createElement('canvas');
+        sourceCanvas.width = imageData.width;
+        sourceCanvas.height = imageData.height;
+        const sourceCtx = sourceCanvas.getContext('2d');
+        sourceCtx.putImageData(imageData, 0, 0);
+
+        const targetWidth = Math.max(1, Math.round(imageData.width * preset.scale));
+        const targetHeight = Math.max(1, Math.round(imageData.height * preset.scale));
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(sourceCanvas, 0, 0, targetWidth, targetHeight);
     }
 
     /** System powiadomień typu Toast */
@@ -184,7 +396,7 @@ class ZCryptApp {
     clearLogs() {
         this.logs = [];
         this.dom.logsContainer.innerHTML = '';
-        this.showToast('Logi wyczyszczone');
+        this.showToast(t('toast_logs_cleared'));
     }
 
     exportLogs() {
@@ -210,7 +422,7 @@ class ZCryptApp {
             this.redoStack.push(this.undoStack.pop());
             const previousState = this.undoStack[this.undoStack.length - 1];
             this.restoreState(previousState);
-            this.showToast('Cofnięto operację');
+            this.showToast(t('toast_undo'));
         }
     }
 
@@ -219,7 +431,7 @@ class ZCryptApp {
             const nextState = this.redoStack.pop();
             this.undoStack.push(nextState);
             this.restoreState(nextState);
-            this.showToast('Ponowiono operację');
+            this.showToast(t('toast_redo'));
         }
     }
 
@@ -232,13 +444,13 @@ class ZCryptApp {
 
     /** Kopiowanie do schowka */
     async copyToClipboard(text, successMessage) {
-        if (!text) return this.showToast('Brak tekstu do skopiowania!', 'error');
+        if (!text) return this.showToast(t('toast_no_text_copy'), 'error');
         try {
             await navigator.clipboard.writeText(text);
             this.showToast(successMessage);
-            this.logEvent(`Skopiowano: ${text.substring(0, 15)}...`);
+            this.logEvent(t('log_copied', text.substring(0, 15)));
         } catch (err) {
-            this.showToast('Błąd kopiowania', 'error');
+            this.showToast(t('toast_copy_error'), 'error');
         }
     }
 
@@ -249,8 +461,8 @@ class ZCryptApp {
         this.dom.keyInput.value = '';
         this.updateStatusBar();
         this.saveState();
-        this.showToast('Oczyszczono pola robocze');
-        this.logEvent('Wyczyszczono formularze');
+        this.showToast(t('toast_fields_cleared'));
+        this.logEvent(t('log_fields_cleared'));
     }
 
     /** Generuje losowy, silny klucz alfanumeryczny o długości 16 znaków */
@@ -272,7 +484,7 @@ class ZCryptApp {
 
         // Walidacja
         if (!text) {
-            this.showToast('Błąd: Pusty tekst wejściowy!', 'error');
+            this.showToast(t('toast_empty_input'), 'error');
             return;
         }
 
@@ -280,17 +492,19 @@ class ZCryptApp {
         if (mode === 'encrypt' && !key) {
             key = this.generateRandomKey();
             this.dom.keyInput.value = key;
-            this.showToast('Wygenerowano automatyczny klucz!', 'info');
-            this.logEvent(`Generowanie klucza: ${key}`);
+            this.showToast(t('toast_key_generated'), 'info');
+            this.logEvent(t('log_key_generated', key));
         }
 
         if (mode === 'decrypt' && !key) {
-            this.showToast('Błąd: Wymagany klucz do deszyfrowania!', 'error');
+            this.showToast(t('toast_key_required'), 'error');
             return;
         }
 
-        this.logEvent(`Rozpoczęto ${mode === 'encrypt' ? 'szyfrowanie' : 'deszyfrowanie'}`);
-        document.getElementById('status-ready').innerText = 'Status: Przetwarzanie...';
+        this.logEvent(mode === 'encrypt' ? t('log_started_encrypt') : t('log_started_decrypt'));
+        const statusReady = document.getElementById('status-ready');
+        statusReady.dataset.processing = 'true';
+        statusReady.innerText = t('status_processing');
         
         // Wyświetlanie ekranu ładowania
         this.dom.loadingScreen.classList.remove('hidden');
@@ -321,14 +535,14 @@ class ZCryptApp {
             this.saveState();
             
             const timeTaken = Math.round(performance.now() - startTime);
-            document.getElementById('status-time').innerText = `Czas op.: ${timeTaken} ms`;
+            document.getElementById('status-time').innerText = t('status_time', timeTaken);
             this.operationCount++;
-            this.showToast(`Operacja zakończona sukcesem!`);
-            this.logEvent(`Zakończono ${mode}. Czas: ${timeTaken}ms`);
+            this.showToast(t('toast_operation_success'));
+            this.logEvent(mode === 'encrypt' ? t('log_completed_encrypt', timeTaken) : t('log_completed_decrypt', timeTaken));
 
         } catch (error) {
-            this.showToast('Błąd operacji: ' + error.message, 'error');
-            this.logEvent(`BŁĄD: ${error.message}`);
+            this.showToast(t('toast_operation_error', error.message), 'error');
+            this.logEvent(t('log_error_prefix', error.message));
         } finally {
             clearInterval(interval);
             this.dom.progressBar.style.width = `100%`;
@@ -337,7 +551,9 @@ class ZCryptApp {
             setTimeout(() => {
                 this.dom.loadingScreen.classList.add('hidden');
                 this.dom.progressBar.style.width = `0%`;
-                document.getElementById('status-ready').innerText = 'Status: Gotowość';
+                const statusReady = document.getElementById('status-ready');
+                delete statusReady.dataset.processing;
+                statusReady.innerText = t('status_ready');
                 this.updateStatusBar();
             }, 300);
         }
@@ -387,17 +603,17 @@ class ZCryptApp {
             
             return result;
         } catch (e) {
-            throw new Error("Błędny klucz lub uszkodzone segmenty tekstu");
+            throw new Error(t('error_bad_key'));
         }
     }
 
     /** Pobieranie wyniku jako plik */
     saveFile() {
         const content = this.dom.outputText.value;
-        if (!content) return this.showToast('Brak danych do zapisania!', 'error');
+        if (!content) return this.showToast(t('toast_no_data_save'), 'error');
 
         this.downloadFile(`ZCrypt_${Date.now()}.zcrypt`, content);
-        this.logEvent(`Zapisano plik na dysku`);
+        this.logEvent(t('log_file_saved'));
     }
 
     downloadFile(filename, text) {
@@ -431,15 +647,15 @@ class ZCryptApp {
 
     handleFileUpload(file) {
         if (!file) return;
-        this.logEvent(`Próba wczytania pliku: ${file.name}`);
+        this.logEvent(t('log_file_load_attempt', file.name));
         
         // Walidacja rozszerzenia
         const validExtensions = ['.txt', '.zcrypt', '.zkey'];
         const isValid = validExtensions.some(ext => file.name.endsWith(ext));
         
         if (!isValid) {
-            this.showToast('Nieobsługiwany format pliku!', 'error');
-            this.logEvent(`Błąd: Zły format pliku (${file.name})`);
+            this.showToast(t('toast_unsupported_format'), 'error');
+            this.logEvent(t('log_wrong_format', file.name));
             return;
         }
 
@@ -448,12 +664,12 @@ class ZCryptApp {
             this.dom.inputText.value = e.target.result;
             this.updateStatusBar();
             this.saveState();
-            this.showToast(`Pomyślnie wczytano plik: ${file.name}`);
-            this.logEvent(`Wczytano plik. Rozmiar: ${file.size} bajtów`);
+            this.showToast(t('toast_file_loaded', file.name));
+            this.logEvent(t('log_file_loaded', file.size));
         };
         reader.onerror = () => {
-            this.showToast('Błąd podczas odczytu pliku', 'error');
-            this.logEvent('Błąd odczytu pliku');
+            this.showToast(t('toast_file_read_error'), 'error');
+            this.logEvent(t('log_file_read_error'));
         };
         reader.readAsText(file);
     }
@@ -463,13 +679,13 @@ class ZCryptApp {
         document.getElementById('btn-image-encrypt').addEventListener('click', () => this.processImage('encrypt'));
         document.getElementById('btn-image-decrypt').addEventListener('click', () => this.processImage('decrypt'));
         document.getElementById('btn-image-download').addEventListener('click', () => this.downloadCurrentImage());
-        document.getElementById('btn-copy-image-key').addEventListener('click', () => this.copyToClipboard(this.dom.imageKeyInput.value, 'Klucz obrazu skopiowany!'));
+        document.getElementById('btn-copy-image-key').addEventListener('click', () => this.copyToClipboard(this.dom.imageKeyInput.value, t('toast_image_key_copied')));
         this.dom.imageFileInput.addEventListener('change', (e) => this.handleImageFileUpload(e.target.files[0]));
     }
 
     handleImageFileUpload(file) {
         if (!file) {
-            this.showToast('Wybierz prawidłowy plik obrazu!', 'error');
+            this.showToast(t('toast_select_valid_image'), 'error');
             return;
         }
 
@@ -477,7 +693,7 @@ class ZCryptApp {
         const isSupported = supportedTypes.includes(file.type) || /\.(png|jpe?g|gif|bmp|webp|tiff|ico)$/i.test(file.name);
 
         if (!isSupported) {
-            this.showToast('Nieobsługiwany format obrazu. Wybierz PNG, JPG, GIF, BMP, WebP lub TIFF.', 'error');
+            this.showToast(t('toast_unsupported_image'), 'error');
             return;
         }
 
@@ -486,35 +702,38 @@ class ZCryptApp {
             const img = new Image();
             img.onload = () => {
                 const canvas = this.dom.imageCanvas;
-                canvas.width = img.width;
-                canvas.height = img.height;
+                const scale = this.getImageQualityScale();
+                const targetWidth = Math.max(1, Math.round(img.width * scale));
+                const targetHeight = Math.max(1, Math.round(img.height * scale));
+                canvas.width = targetWidth;
+                canvas.height = targetHeight;
                 const ctx = canvas.getContext('2d');
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(img, 0, 0);
+                ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
                 this.currentImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
                 this.currentImageName = file.name;
-                this.updateImageStatus(`Wczytano obraz: ${file.name}`);
-                this.showToast(`Wczytano obraz: ${file.name}`);
-                this.logEvent(`Wczytano obraz: ${file.name}`);
+                this.updateImageStatus(t('image_status_loaded', file.name), 'loaded');
+                this.showToast(t('toast_image_loaded', file.name));
+                this.logEvent(t('log_image_loaded', file.name));
             };
             img.src = e.target.result;
         };
         reader.onerror = () => {
-            this.showToast('Błąd odczytu obrazu', 'error');
-            this.logEvent('Błąd odczytu obrazu');
+            this.showToast(t('toast_image_read_error'), 'error');
+            this.logEvent(t('log_image_read_error'));
         };
         reader.readAsDataURL(file);
     }
 
     async processImage(mode) {
         if (!this.currentImageData) {
-            this.showToast('Najpierw wybierz obraz!', 'error');
+            this.showToast(t('toast_select_image_first'), 'error');
             return;
         }
 
         const imageModule = window.ZCryptImageCrypto;
         if (!imageModule || typeof imageModule.transformImageData !== 'function') {
-            this.showToast('Błąd ładowania modułu obrazów', 'error');
+            this.showToast(t('toast_image_module_error'), 'error');
             return;
         }
 
@@ -523,21 +742,21 @@ class ZCryptApp {
             if (mode === 'encrypt') {
                 key = imageModule.generateRandomImageKey();
                 this.dom.imageKeyInput.value = key;
-                this.showToast('Wygenerowano bardzo długi losowy klucz obrazu!', 'info');
+                this.showToast(t('toast_image_key_generated'), 'info');
             } else {
-                this.showToast('Podaj klucz obrazu do odszyfrowania!', 'error');
+                this.showToast(t('toast_image_key_required'), 'error');
                 return;
             }
         }
 
         if (key.length < 100) {
-            this.showToast('Uwaga: zbyt krótki klucz obrazu może dawać słabszy efekt szyfrowania. Zalecane są klucze o długości 100 znaków.', 'warning');
+            this.showToast(t('toast_short_image_key'), 'warning');
         }
 
         this.dom.imageProgressWrapper.classList.remove('hidden');
         this.dom.imageProgressBar.style.width = '0%';
         this.dom.imageProgressPercent.textContent = '0%';
-        this.updateImageStatus(`Przetwarzanie obrazu...`);
+        this.updateImageStatus(t('image_status_processing'), 'processing');
 
         const steps = 50;
         const canvas = this.dom.imageCanvas;
@@ -557,13 +776,13 @@ class ZCryptApp {
                 }, 50);
             });
 
-            ctx.putImageData(transformed, 0, 0);
+            this.applyImageQualityToCanvas(canvas, transformed, mode === 'decrypt');
             this.currentImageData = transformed;
             this.dom.imageProgressBar.style.width = '100%';
             this.dom.imageProgressPercent.textContent = '100%';
-            this.updateImageStatus(`Obraz ${mode === 'encrypt' ? 'zaszyfrowany' : 'odszyfrowany'} za pomocą klucza.`);
-            this.showToast(`Obraz ${mode === 'encrypt' ? 'zaszyfrowany' : 'odszyfrowany'}!`);
-            this.logEvent(`Operacja obrazu: ${mode === 'encrypt' ? 'szyfrowanie' : 'odszyfrowywanie'}`);
+            this.updateImageStatus(mode === 'encrypt' ? t('image_status_encrypted') : t('image_status_decrypted'), mode);
+            this.showToast(mode === 'encrypt' ? t('toast_image_encrypted') : t('toast_image_decrypted'));
+            this.logEvent(mode === 'encrypt' ? t('log_image_encrypt') : t('log_image_decrypt'));
         } finally {
             setTimeout(() => {
                 this.dom.imageProgressWrapper.classList.add('hidden');
@@ -573,15 +792,16 @@ class ZCryptApp {
         }
     }
 
-    updateImageStatus(message) {
+    updateImageStatus(message, state) {
         if (this.dom.imageStatus) {
             this.dom.imageStatus.textContent = message;
+            if (state) this.dom.imageStatus.dataset.state = state;
         }
     }
 
     downloadCurrentImage() {
         if (!this.currentImageData) {
-            this.showToast('Brak obrazu do pobrania!', 'error');
+            this.showToast(t('toast_no_image_download'), 'error');
             return;
         }
 
@@ -589,7 +809,7 @@ class ZCryptApp {
         const filename = this.currentImageName ? this.currentImageName.replace(/\.[^.]+$/, '') : 'zcrypt-image';
         canvas.toBlob((blob) => {
             if (!blob) {
-                this.showToast('Nie udało się utworzyć pliku obrazu', 'error');
+                this.showToast(t('toast_image_create_error'), 'error');
                 return;
             }
 
@@ -601,17 +821,17 @@ class ZCryptApp {
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            this.showToast('Pobrano obraz');
-            this.logEvent('Pobrano obraz z aplikacji');
+            this.showToast(t('toast_image_downloaded'));
+            this.logEvent(t('log_image_downloaded'));
         }, 'image/png');
     }
 
     /** Pasek Statusu i Zegary */
     updateStatusBar() {
         const text = this.dom.inputText.value;
-        document.getElementById('status-chars').innerText = `Znaki: ${text.length}`;
+        document.getElementById('status-chars').innerText = t('status_chars', text.length);
         const blob = new Blob([text]);
-        document.getElementById('status-size').innerText = `Rozmiar: ${this.formatBytes(blob.size)}`;
+        document.getElementById('status-size').innerText = t('status_size', this.formatBytes(blob.size));
     }
 
     formatBytes(bytes) {
@@ -625,7 +845,7 @@ class ZCryptApp {
         const h = String(Math.floor(diff / 3600)).padStart(2, '0');
         const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
         const s = String(diff % 60).padStart(2, '0');
-        document.getElementById('status-uptime').innerText = `Czas pracy: ${h}:${m}:${s}`;
+        document.getElementById('status-uptime').innerText = t('status_uptime', `${h}:${m}:${s}`);
     }
 
     /** Skróty Klawiszowe */
@@ -665,7 +885,7 @@ class ZCryptApp {
                 const el = document.getElementById(elId);
                 el.select();
                 document.execCommand('copy');
-                this.showToast('Skopiowano zaznaczenie');
+                this.showToast(t('toast_selection_copied'));
             }
         });
 
@@ -678,7 +898,7 @@ class ZCryptApp {
                     el.value += text;
                     this.updateStatusBar();
                 } catch (err) {
-                    this.showToast('Brak uprawnień do schowka', 'error');
+                    this.showToast(t('toast_clipboard_denied'), 'error');
                 }
             }
         });

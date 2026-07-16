@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,14 +12,18 @@
         <div class="splash-content">
             <div class="logo-icon">🔐</div>
             <h1 class="splash-title">Z Crypt</h1>
-            <p class="splash-subtitle">Secure Message Encryption</p>
-            <button id="start-btn" class="btn-neon">START</button>
+            <p class="splash-subtitle" data-i18n="splash_subtitle">Secure Message Encryption</p>
+            <div class="language-selector">
+                <label for="splash-lang-select" data-i18n="select_language">Select language:</label>
+                <select id="splash-lang-select" class="glass-input lang-select"></select>
+            </div>
+            <button id="start-btn" class="btn-neon" data-i18n="start_btn">START</button>
         </div>
     </div>
 
     <div id="loading-screen" class="hidden">
         <div class="loader"></div>
-        <p id="loading-text">Przetwarzanie...</p>
+        <p id="loading-text" data-i18n="loading_text">Processing...</p>
         <div class="progress-bar-container">
             <div id="progress-bar" class="progress-bar"></div>
         </div>
@@ -33,12 +37,13 @@
                 <h2>Z Crypt</h2>
             </div>
             <ul class="menu-list">
-                <li><button class="menu-btn active" data-target="panel-main">Tekst</button></li>
-                <li><button class="menu-btn" data-target="panel-images">Obrazy</button></li>
-                <li><button class="menu-btn" data-target="panel-history">Historia</button></li>
-                <li><button class="menu-btn" data-target="panel-settings">Ustawienia</button></li>
-                <li><button class="menu-btn" data-target="panel-info">Informacje</button></li>
-                <li><button class="menu-btn" data-target="panel-help">Pomoc</button></li>
+                <li><button class="menu-btn active" data-target="panel-main" data-i18n="menu_text">Text</button></li>
+                <li><button class="menu-btn" data-target="panel-password" data-i18n="menu_password_demo">Password demo</button></li>
+                <li><button class="menu-btn" data-target="panel-images" data-i18n="menu_images">Images</button></li>
+                <li><button class="menu-btn" data-target="panel-history" data-i18n="menu_history">History</button></li>
+                <li><button class="menu-btn" data-target="panel-settings" data-i18n="menu_settings">Settings</button></li>
+                <li><button class="menu-btn" data-target="panel-info" data-i18n="menu_info">About</button></li>
+                <li><button class="menu-btn" data-target="panel-help" data-i18n="menu_help">Help</button></li>
             </ul>
         </nav>
 
@@ -46,55 +51,69 @@
             
             <section id="panel-main" class="panel active glass-panel">
                 <div class="toolbar">
-                    <button id="btn-encrypt" class="btn-action">Szyfruj</button>
-                    <button id="btn-decrypt" class="btn-action">Odszyfruj</button>
-                    <button id="btn-load" class="btn-action">Wczytaj plik</button>
-                    <button id="btn-save" class="btn-action">Zapisz plik</button>
-                    <button id="btn-copy" class="btn-action">Kopiuj wynik</button>
-                    <button id="btn-clear" class="btn-action">Wyczyść</button>
-                    <button id="btn-undo" class="btn-action">Cofnij</button>
-                    <button id="btn-redo" class="btn-action">Ponów</button>
+                    <button id="btn-encrypt" class="btn-action" data-i18n="btn_encrypt">Encrypt</button>
+                    <button id="btn-decrypt" class="btn-action" data-i18n="btn_decrypt">Decrypt</button>
+                    <button id="btn-load" class="btn-action" data-i18n="btn_load">Load file</button>
+                    <button id="btn-save" class="btn-action" data-i18n="btn_save">Save file</button>
+                    <button id="btn-copy" class="btn-action" data-i18n="btn_copy">Copy result</button>
+                    <button id="btn-clear" class="btn-action" data-i18n="btn_clear">Clear</button>
+                    <button id="btn-undo" class="btn-action" data-i18n="btn_undo">Undo</button>
+                    <button id="btn-redo" class="btn-action" data-i18n="btn_redo">Redo</button>
                     <input type="file" id="file-input" class="hidden" accept=".txt,.zcrypt,.zkey">
                 </div>
 
                 <div class="work-area" id="drop-zone">
                     <div class="input-group">
-                        <label for="input-text">Wiadomość wejściowa:</label>
-                        <textarea id="input-text" placeholder="Wpisz tekst lub przeciągnij plik tutaj..."></textarea>
+                        <label for="input-text" data-i18n="label_input">Input message:</label>
+                        <textarea id="input-text" data-i18n-placeholder="placeholder_input" placeholder="Type text or drag a file here..."></textarea>
                     </div>
                     
                     <div class="input-group key-group-container">
-                        <label for="key-input">Klucz szyfrujący:</label>
+                        <label for="key-input" data-i18n="label_key">Encryption key:</label>
                         <div class="key-input-wrapper">
-                            <input type="text" id="key-input" placeholder="Wprowadź tajny klucz lub wygeneruj automatycznie...">
-                            <button id="btn-copy-key" class="btn-action" type="button" title="Kopiuj klucz">Kopiuj klucz</button>
+                            <input type="text" id="key-input" data-i18n-placeholder="placeholder_key" placeholder="Enter secret key or generate automatically...">
+                            <button id="btn-copy-key" class="btn-action" type="button" data-i18n="btn_copy_key" data-i18n-title="title_copy_key">Copy key</button>
                         </div>
                     </div>
 
                     <div class="input-group">
-                        <label for="output-text">Wynik operacji:</label>
-                        <textarea id="output-text" readonly placeholder="Tutaj pojawi się wynik..."></textarea>
+                        <label for="output-text" data-i18n="label_output">Operation result:</label>
+                        <textarea id="output-text" readonly data-i18n-placeholder="placeholder_output" placeholder="Result will appear here..."></textarea>
                     </div>
 
                 </div>
             </section>
 
+            <section id="panel-password" class="panel glass-panel hidden">
+                <h2 data-i18n="password_demo_title">Password demo</h2>
+                <div class="password-demo-section">
+                    <p data-i18n="password_demo_intro">Enter the secret password to see how the program works and how the data can be recovered manually.</p>
+                    <p class="password-demo-note" data-i18n="password_demo_note">The password is hidden in the source as an encoded value, so it is not written directly in plain text.</p>
+                    <div class="input-group">
+                        <label for="password-demo-input" data-i18n="password_demo_label">Password:</label>
+                        <input type="password" id="password-demo-input" data-i18n-placeholder="password_demo_placeholder" placeholder="Enter password...">
+                    </div>
+                    <button id="btn-show-password-demo" class="btn-action" type="button" data-i18n="password_demo_btn">Show demo</button>
+                    <div id="password-demo-output" class="password-demo-output hidden"></div>
+                </div>
+            </section>
+
             <section id="panel-images" class="panel glass-panel hidden">
-                <h2>Szyfrowanie obrazów</h2>
+                <h2 data-i18n="images_title">Image encryption</h2>
                 <div class="image-section">
-                    <p>Wgraj zdjęcie, a każdy piksel zostanie przetworzony osobno za pomocą klucza, tworząc losowe, rozproszone kolory.</p>
+                    <p data-i18n="images_desc">Upload a photo and each pixel will be processed separately with a key, creating random, scattered colors.</p>
                     <div class="input-group key-group-container">
-                        <label for="image-key-input">Klucz obrazu:</label>
+                        <label for="image-key-input" data-i18n="label_image_key">Image key:</label>
                         <div class="key-input-wrapper">
-                            <input type="text" id="image-key-input" placeholder="Wprowadź klucz dla obrazu...">
-                            <button id="btn-copy-image-key" class="btn-action" type="button" title="Kopiuj klucz obrazu">Kopiuj klucz</button>
+                            <input type="text" id="image-key-input" data-i18n-placeholder="placeholder_image_key" placeholder="Enter key for the image...">
+                            <button id="btn-copy-image-key" class="btn-action" type="button" data-i18n="btn_copy_image_key" data-i18n-title="title_copy_image_key">Copy key</button>
                         </div>
                     </div>
                     <div class="toolbar image-toolbar">
-                        <button id="btn-image-load" class="btn-action" type="button">Wybierz obraz</button>
-                        <button id="btn-image-encrypt" class="btn-action" type="button">Szyfruj obraz</button>
-                        <button id="btn-image-decrypt" class="btn-action" type="button">Odszyfruj obraz</button>
-                        <button id="btn-image-download" class="btn-action" type="button">Pobierz obraz</button>
+                        <button id="btn-image-load" class="btn-action" type="button" data-i18n="btn_image_load">Select image</button>
+                        <button id="btn-image-encrypt" class="btn-action" type="button" data-i18n="btn_image_encrypt">Encrypt image</button>
+                        <button id="btn-image-decrypt" class="btn-action" type="button" data-i18n="btn_image_decrypt">Decrypt image</button>
+                        <button id="btn-image-download" class="btn-action" type="button" data-i18n="btn_image_download">Download image</button>
                         <input type="file" id="image-file-input" class="hidden" accept=".png,.jpg,.jpeg,.gif,.bmp,.webp,.tiff,.ico,image/png,image/jpeg,image/gif,image/bmp,image/webp,image/tiff,image/x-icon">
                     </div>
                     <div class="image-preview-box">
@@ -106,59 +125,73 @@
                         </div>
                         <p id="image-progress-percent" class="image-progress-percent">0%</p>
                     </div>
-                    <p id="image-status" class="image-status">Brak obrazu. Wybierz plik, aby rozpocząć.</p>
+                    <p id="image-status" class="image-status" data-state="empty" data-i18n="image_status_empty">No image. Select a file to begin.</p>
                 </div>
             </section>
 
             <section id="panel-history" class="panel glass-panel hidden">
-                <h2>Historia i Logi</h2>
+                <h2 data-i18n="history_title">History & Logs</h2>
                 <div class="toolbar">
-                    <button id="btn-export-logs" class="btn-action">Eksportuj logi</button>
-                    <button id="btn-clear-logs" class="btn-action">Wyczyść logi</button>
+                    <button id="btn-export-logs" class="btn-action" data-i18n="btn_export_logs">Export logs</button>
+                    <button id="btn-clear-logs" class="btn-action" data-i18n="btn_clear_logs">Clear logs</button>
                 </div>
                 <div id="logs-container" class="logs-area">
                     </div>
             </section>
 
             <section id="panel-settings" class="panel glass-panel hidden">
-                <h2>Ustawienia</h2>
+                <h2 data-i18n="settings_title">Settings</h2>
                 <div class="settings-group">
-                    <label>Motyw aplikacji:</label>
+                    <label data-i18n="settings_language">Language:</label>
+                    <select id="settings-lang-select" class="glass-input lang-select"></select>
+                </div>
+                <div class="settings-group">
+                    <label data-i18n="settings_theme">App theme:</label>
                     <select id="theme-select" class="glass-input">
-                        <option value="theme-cyber">Cyberpunk (Domyślny)</option>
-                        <option value="theme-dark">Dark Mode</option>
-                        <option value="theme-neon">Neon</option>
-                        <option value="theme-light">Light</option>
-                        <option value="theme-classic">Classic</option>
+                        <option value="theme-cyber" data-i18n="theme_cyber">Cyberpunk (Default)</option>
+                        <option value="theme-dark" data-i18n="theme_dark">Dark Mode</option>
+                        <option value="theme-neon" data-i18n="theme_neon">Neon</option>
+                        <option value="theme-light" data-i18n="theme_light">Light</option>
+                        <option value="theme-classic" data-i18n="theme_classic">Classic</option>
                     </select>
                 </div>
                 <div class="settings-group">
-                    <label>Czas wyświetlania komunikatów (ms):</label>
+                    <label data-i18n="settings_toast_duration">Toast display time (ms):</label>
                     <input type="number" id="toast-duration" class="glass-input" value="3000" min="1000" max="10000">
+                </div>
+                <div class="settings-group">
+                    <label data-i18n="settings_image_quality">Image output quality:</label>
+                    <select id="image-quality-select" class="glass-input">
+                        <option value="4k" data-i18n="image_quality_4k">4K</option>
+                        <option value="fhd" data-i18n="image_quality_fhd">FHD</option>
+                        <option value="hd" data-i18n="image_quality_hd">HD</option>
+                        <option value="720p" data-i18n="image_quality_720p">720p</option>
+                        <option value="480p" data-i18n="image_quality_480p">480p</option>
+                    </select>
                 </div>
             </section>
 
             <section id="panel-info" class="panel glass-panel hidden">
-                <h2>O programie</h2>
+                <h2 data-i18n="info_title">About</h2>
                 <div class="info-content">
                     <h3>Z Crypt</h3>
-                    <p>Wersja: 1.1.0</p>
-                    <p>Autor: AI Full Stack Developer</p>
-                    <p>Opis: W pełni lokalna aplikacja do szyfrowania i deszyfrowania tekstów. Wynik szyfrowania dzielony jest na czytelne, 3-literowe bloki ułatwiające przesyłanie.</p>
+                    <p data-i18n="info_version">Version: 1.1.0</p>
+                    <p>Developer: Diminet Studio</p>
+                    <p data-i18n="info_desc">A fully local application for encrypting and decrypting text.</p>
                 </div>
             </section>
 
             <section id="panel-help" class="panel glass-panel hidden">
-                <h2>Pomoc i FAQ</h2>
+                <h2 data-i18n="help_title">Help & FAQ</h2>
                 <div class="help-content">
-                    <h3>Jak używać?</h3>
-                    <p>1. Wpisz tekst w polu "Wiadomość wejściowa".<br>2. Kliknij "Szyfruj" – jeśli pole klucza jest puste, program sam wygeneruje bezpieczny klucz.<br>3. Skopiuj wygenerowany klucz za pomocą przycisku "Kopiuj klucz", aby móc go przekazać odbiorcy.<br>4. Skopiuj zaszyfrowany wynik (3-literowe urywki).</p>
-                    <h3>Skróty klawiszowe</h3>
+                    <h3 data-i18n="help_usage_title">How to use?</h3>
+                    <p data-i18n-html="help_usage_text">1. Enter text in the "Input message" field.</p>
+                    <h3 data-i18n="help_shortcuts_title">Keyboard shortcuts</h3>
                     <ul>
-                        <li><strong>Ctrl+N</strong> - Wyczyść (Nowy)</li>
-                        <li><strong>Ctrl+O</strong> - Otwórz plik</li>
-                        <li><strong>Ctrl+S</strong> - Zapisz plik</li>
-                        <li><strong>Ctrl+C</strong> - Kopiuj wynik</li>
+                        <li><strong>Ctrl+N</strong> - <span data-i18n="shortcut_clear">Clear (New)</span></li>
+                        <li><strong>Ctrl+O</strong> - <span data-i18n="shortcut_open">Open file</span></li>
+                        <li><strong>Ctrl+S</strong> - <span data-i18n="shortcut_save">Save file</span></li>
+                        <li><strong>Ctrl+C</strong> - <span data-i18n="shortcut_copy">Copy result</span></li>
                     </ul>
                 </div>
             </section>
@@ -167,24 +200,25 @@
     </div>
 
     <footer id="status-bar" class="hidden glass-panel">
-        <span id="status-version">Wersja: 1.1.0</span>
-        <span id="status-ready">Status: Gotowość</span>
-        <span id="status-chars">Znaki: 0</span>
-        <span id="status-size">Rozmiar: 0 B</span>
-        <span id="status-time">Czas op.: 0 ms</span>
-        <span id="status-uptime">Czas pracy: 00:00:00</span>
+        <span id="status-version" data-i18n="status_version">Version: 1.1.0</span>
+        <span id="status-ready" data-i18n="status_ready">Status: Ready</span>
+        <span id="status-chars">Chars: 0</span>
+        <span id="status-size">Size: 0 B</span>
+        <span id="status-time">Op. time: 0 ms</span>
+        <span id="status-uptime">Uptime: 00:00:00</span>
     </footer>
 
     <div id="toast-container"></div>
 
     <div id="context-menu" class="hidden glass-panel">
         <ul>
-            <li id="ctx-copy">Kopiuj</li>
-            <li id="ctx-paste">Wklej</li>
-            <li id="ctx-clear">Wyczyść</li>
+            <li id="ctx-copy" data-i18n="ctx_copy">Copy</li>
+            <li id="ctx-paste" data-i18n="ctx_paste">Paste</li>
+            <li id="ctx-clear" data-i18n="ctx_clear">Clear</li>
         </ul>
     </div>
 
+    <script src="i18n.js"></script>
     <script src="image-crypto.js"></script>
     <script src="script.js"></script>
 </body>

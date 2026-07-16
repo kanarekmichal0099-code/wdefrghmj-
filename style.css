@@ -58,6 +58,7 @@ body {
     display: flex;
     flex-direction: column;
     transition: background-color var(--transition-speed), color var(--transition-speed);
+    background-image: radial-gradient(circle at top left, rgba(0, 255, 204, 0.12), transparent 30%), radial-gradient(circle at bottom right, rgba(64, 224, 208, 0.16), transparent 35%);
 }
 
 /* Klasy pomocnicze */
@@ -69,6 +70,7 @@ body {
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    animation: panelFloat 0.7s ease both;
 }
 
 /* Ekran Startowy */
@@ -85,7 +87,38 @@ body {
 .splash-content { text-align: center; }
 .logo-icon { font-size: 5rem; animation: pulse 2s infinite; }
 .splash-title { font-size: 4rem; color: var(--primary-color); text-shadow: var(--shadow-neon); margin: 10px 0; }
-.splash-subtitle { font-size: 1.5rem; margin-bottom: 30px; }
+.splash-subtitle { font-size: 1.5rem; margin-bottom: 20px; }
+
+.language-selector {
+    margin-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.language-selector label {
+    font-size: 1rem;
+    opacity: 0.85;
+}
+
+.lang-select {
+    min-width: 220px;
+    padding: 10px 16px;
+    font-size: 1rem;
+    color: var(--text-color);
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    outline: none;
+    transition: box-shadow var(--transition-speed);
+}
+
+.lang-select:hover,
+.lang-select:focus {
+    box-shadow: var(--shadow-neon);
+}
 
 /* Przycisk Neonowy */
 .btn-neon {
@@ -169,6 +202,21 @@ body {
 }
 
 /* Toolbar & Przyciski akcji */
+@keyframes panelFloat {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes glowPulse {
+    0%, 100% { box-shadow: 0 0 0 rgba(0, 255, 204, 0.15); }
+    50% { box-shadow: 0 0 18px rgba(0, 255, 204, 0.35); }
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 .toolbar {
     display: flex;
     gap: 10px;
@@ -188,9 +236,64 @@ body {
     background: var(--primary-color);
     color: #000;
     box-shadow: var(--shadow-neon);
+    transform: translateY(-2px) scale(1.01);
+    animation: glowPulse 1.2s ease infinite;
 }
 
 /* Pola tekstowe i formularze */
+.password-demo-section {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    max-width: 680px;
+}
+
+.password-demo-note {
+    opacity: 0.8;
+    line-height: 1.5;
+}
+
+.password-demo-output {
+    margin-top: 10px;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.2);
+    animation: fadeInUp 0.4s ease both;
+}
+
+.password-demo-success {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.password-demo-success, .password-demo-error {
+    animation: fadeInUp 0.4s ease both;
+}
+
+.password-demo-success h3 {
+    color: var(--primary-color);
+}
+
+.password-demo-success ol {
+    margin-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.password-demo-example {
+    padding: 12px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.password-demo-error {
+    color: #ff7b7b;
+    font-weight: 600;
+}
+
 .work-area {
     display: flex;
     flex-direction: column;
