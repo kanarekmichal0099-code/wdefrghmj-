@@ -1,0 +1,58 @@
+```html
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta http-equiv="refresh" content="0; url=../../../../../index.html">
+
+    <title>Przekierowanie...</title>
+
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #222;
+        }
+
+        .message {
+            text-align: center;
+        }
+
+        .message p {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .message a {
+            color: #0066cc;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="message">
+        <p>Przekierowywanie...</p>
+        <p>
+            Jeżeli nie nastąpi automatyczne przekierowanie,
+            <a href="../../../../../index.html">kliknij tutaj</a>.
+        </p>
+    </div>
+
+    <script>
+        window.location.replace("../../../../../index.html");
+    </script>
+</body>
+</html>
+```
