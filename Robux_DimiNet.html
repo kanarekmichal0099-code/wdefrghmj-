@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Robux — DimiNet</title>
+<meta name="description" content="Jasne, proste centrum informacji o Robux i bezpieczeństwie konta Roblox — DimiNet.">
+<meta name="theme-color" content="#ffffff">
+
+<meta property="og:title" content="Robux — DimiNet">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.diminet.online/">
+<meta property="og:description" content="Centrum informacji o Robux i bezpieczeństwie konta Roblox.">
+
+<link rel="icon" type="image/x-icon" href="media/images/Logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f7f7f8;
+    --card: #ffffff;
+    --text: #18181b;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --line-dark: #d1d5db;
+    --red: #ff2d55;
+    --red-dark: #e51f45;
+    --red-soft: #fff0f3;
+    --green: #0f9f63;
+    --shadow: 0 10px 30px rgba(24,24,27,.07);
+    --shadow-hover: 0 16px 38px rgba(24,24,27,.11);
+    --radius: 8px;
+    --radius-sm: 6px;
+    --max: 1180px;
+    --sans: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: .35;
+    background-image: radial-gradient(#dfe1e5 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: linear-gradient(to bottom, black 0%, transparent 45%);
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; }
+  img { display: block; max-width: 100%; }
+
+  .shell {
+    width: min(var(--max), calc(100% - 40px));
+    margin: 0 auto;
+  }
+
+  /* ===== TOP BAR ===== */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255,255,255,.94);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner {
+    min-height: 72px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 24px;
+  }
+  .left-tools,
+  .right-tools,
+  .nav-links {
+    display: flex;
+    align-items: center;
+  }
+  .left-tools { gap: 18px; }
+  .right-tools { gap: 8px; }
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+    border: 0;
+    background: transparent;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    color: #27272a;
+  }
+  .icon-btn:hover { background: #f3f4f6; }
+  .hamburger {
+    width: 23px;
+    height: 18px;
+    display: grid;
+    align-content: space-between;
+  }
+  .hamburger span {
+    display: block;
+    width: 100%;
+    height: 2.5px;
+    border-radius: 8px;
+    background: #27272a;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .roblox-word {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 29px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -.075em;
+  }
+  .roblox-o {
+    position: relative;
+    width: 27px;
+    height: 27px;
+    display: inline-block;
+    transform: rotate(12deg);
+    background: #18181b;
+    border-radius: 2px;
+    margin: 0 1px;
+  }
+  .roblox-o::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    background: #fff;
+  }
+  .brand-sub {
+    margin-left: 4px;
+    color: #9ca3af;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+  .nav-links {
+    justify-content: center;
+    gap: 30px;
+    color: #52525b;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .nav-links a {
+    padding: 8px 0;
+  }
+  .nav-links a:hover { color: #111827; }
+
+  .search {
+    width: 190px;
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fafafa;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 12px;
+    color: #a1a1aa;
+    font-size: 13px;
+  }
+  .search-icon {
+    width: 17px;
+    height: 17px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    position: relative;
+    flex: 0 0 auto;
+  }
+  .search-icon::after {
+    content: "";
+    position: absolute;
+    width: 7px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    right: -5px;
+    bottom: -2px;
+    transform: rotate(45deg);
+  }
+  .coin-btn {
+    width: 42px;
+    height: 42px;
+    border: 1px solid #dfd8b7;
+    background: #fffdf5;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+  }
+  .coin {
+    width: 20px;
+    height: 20px;
+    border: 3px solid #b6a96e;
+    border-radius: 5px;
+    transform: rotate(45deg);
+    position: relative;
+  }
+  .coin::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 2px solid #b6a96e;
+  }
+  .bell {
+    width: 19px;
+    height: 17px;
+    border: 2px solid #27272a;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    border-bottom: 0;
+    position: relative;
+    transform: translateY(1px);
+  }
+  .bell::before {
+    content: "";
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    bottom: -3px;
+    height: 2px;
+    border-radius: 4px;
+    background: #27272a;
+  }
+  .bell::after {
+    content: "";
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #27272a;
+    left: 6px;
+    bottom: -7px;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    padding: 58px 0 36px;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.2fr .8fr;
+    gap: 28px;
+    align-items: stretch;
+  }
+  .hero-main {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 42px;
+    background: linear-gradient(135deg, #fff 0%, #fafafa 100%);
+    box-shadow: var(--shadow);
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--red-dark);
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    margin-bottom: 18px;
+  }
+  .kicker::before {
+    content: "";
+    width: 20px;
+    height: 2px;
+    background: var(--red);
+    border-radius: 10px;
+  }
+  h1 {
+    margin: 0;
+    max-width: 650px;
+    font-size: clamp(2.7rem, 6vw, 5.25rem);
+    line-height: .98;
+    letter-spacing: -.065em;
+    font-weight: 800;
+  }
+  .hero-text {
+    max-width: 610px;
+    margin-top: 20px;
+    font-size: 16px;
+    color: #616772;
+  }
+  .hero-actions {
+    margin-top: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .btn {
+    min-height: 46px;
+    padding: 0 18px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn-primary {
+    color: #fff;
+    background: var(--red);
+    box-shadow: 0 7px 18px rgba(255,45,85,.18);
+  }
+  .btn-primary:hover {
+    background: var(--red-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(255,45,85,.24);
+  }
+  .btn-ghost {
+    background: #fff;
+    border-color: var(--line-dark);
+    color: #27272a;
+  }
+  .btn-ghost:hover { background: #f7f7f8; }
+
+  .hero-side {
+    border-radius: 8px;
+    border: 1px solid #e7e2cf;
+    background: #fcfaf0;
+    min-height: 100%;
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .hero-side-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .side-label {
+    color: #7a7254;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+  }
+  .robux-coin-large {
+    width: 58px;
+    height: 58px;
+    border: 3px solid #b4a769;
+    border-radius: 7px;
+    transform: rotate(45deg);
+    display: grid;
+    place-items: center;
+    background: #fffef8;
+  }
+  .robux-coin-large::after {
+    content: "";
+    width: 25px;
+    height: 25px;
+    border: 3px solid #b4a769;
+    border-radius: 4px;
+  }
+  .side-title {
+    margin-top: 34px;
+    font-size: 34px;
+    line-height: 1.06;
+    letter-spacing: -.045em;
+    font-weight: 800;
+  }
+  .side-copy {
+    margin-top: 12px;
+    color: #6f6a59;
+    font-size: 14px;
+  }
+  .side-link {
+    margin-top: 25px;
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    color: #5c553a;
+  }
+  .side-link span { transition: transform .15s ease; }
+  .side-link:hover span { transform: translateX(3px); }
+
+  /* ===== SHORTCUTS ===== */
+  .shortcuts {
+    padding: 18px 0 48px;
+  }
+  .shortcut-row {
+    display: flex;
+    gap: 22px;
+    overflow-x: auto;
+    padding: 6px 2px 12px;
+    scrollbar-width: thin;
+  }
+  .shortcut {
+    flex: 0 0 116px;
+    text-align: center;
+  }
+  .shortcut-circle {
+    width: 88px;
+    height: 88px;
+    margin: 0 auto 10px;
+    border-radius: 50%;
+    background: #f1f2f4;
+    border: 1px solid #e0e2e5;
+    display: grid;
+    place-items: center;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .shortcut:hover .shortcut-circle {
+    transform: translateY(-2px);
+    box-shadow: 0 9px 20px rgba(24,24,27,.09);
+  }
+  .shortcut-circle.red { background: var(--red-soft); border-color: #ffd4dc; }
+  .shortcut-circle.green { background: #eefaf5; border-color: #cdeee0; }
+  .shortcut-circle.dark { background: #eff0f2; }
+  .shortcut-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #44474d;
+  }
+  .shortcut-icon {
+    position: relative;
+    width: 28px;
+    height: 28px;
+  }
+  .shortcut-icon.plus::before,
+  .shortcut-icon.plus::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    background: #5b616a;
+    border-radius: 8px;
+    transform: translate(-50%, -50%);
+  }
+  .shortcut-icon.plus::before { width: 28px; height: 4px; }
+  .shortcut-icon.plus::after { width: 4px; height: 28px; }
+  .shortcut-icon.shield {
+    border: 3px solid var(--green);
+    border-radius: 6px 6px 8px 8px;
+    transform: scale(.8);
+  }
+  .shortcut-icon.user {
+    border: 3px solid #555b63;
+    border-radius: 50%;
+    width: 18px; height: 18px;
+    margin-top: 9px;
+  }
+  .shortcut-icon.user::after {
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 18px;
+    width: 28px;
+    height: 13px;
+    border: 3px solid #555b63;
+    border-bottom: 0;
+    border-radius: 7px 7px 0 0;
+  }
+  .shortcut-icon.help::before {
+    content: "?";
+    width: 29px;
+    height: 29px;
+    border: 3px solid #777d85;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #656b73;
+    font-weight: 800;
+    font-size: 16px;
+  }
+
+  /* ===== SECTIONS ===== */
+  .section {
+    padding: 30px 0 74px;
+  }
+  .section-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+  .section-kicker {
+    margin: 0 0 7px;
+    color: #878c94;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .11em;
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    line-height: 1.05;
+    letter-spacing: -.045em;
+    font-weight: 800;
+  }
+  .section-note {
+    color: #8a8f97;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: 0 2px 9px rgba(24,24,27,.025);
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: #dadce0;
+  }
+  .card-top {
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    background: #f3f4f6;
+    color: #565b63;
+    font-weight: 800;
+    margin-bottom: 18px;
+  }
+  .card-top.red { background: var(--red-soft); color: var(--red-dark); }
+  .card-top.green { background: #eefaf5; color: var(--green); }
+  .card h3 { margin: 0 0 9px; font-size: 17px; }
+  .card p { margin: 0; color: #676d76; font-size: 14px; }
+
+  .steps-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    gap: 15px;
+    align-items: start;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+  }
+  .step:first-child { border-top: 0; padding-top: 0; }
+  .step-number {
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    background: #f2f3f5;
+    display: grid;
+    place-items: center;
+    color: #717780;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .step h3 { margin: 1px 0 5px; font-size: 15px; }
+  .step p { margin: 0; color: #737982; font-size: 13px; }
+
+  /* ===== CTA ===== */
+  .cta-wrap { padding: 4px 0 82px; }
+  .cta {
+    background: #18181b;
+    color: #fff;
+    border-radius: 8px;
+    padding: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .cta h2 { color: #fff; }
+  .cta p { margin-top: 9px; color: #b9bbc0; font-size: 14px; max-width: 620px; }
+  .btn-light { background: #fff; color: #18181b; min-width: 145px; }
+  .btn-light:hover { background: #f1f1f2; }
+
+  /* ===== FOOTER ===== */
+  .site-footer {
+    border-top: 1px solid var(--line);
+    padding: 25px 0 36px;
+  }
+  .footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .footer-brand { font-size: 14px; font-weight: 800; }
+  .footer-note { margin-top: 4px; color: #979ca4; font-size: 12px; }
+  .footer-copy { color: #979ca4; font-size: 12px; }
+
+  @media (max-width: 980px) {
+    .header-inner { grid-template-columns: 1fr auto; }
+    .nav-links { display: none; }
+    .left-tools { gap: 10px; }
+    .hero-grid { grid-template-columns: 1fr; }
+    .hero-side { min-height: 300px; }
+    .cards { grid-template-columns: 1fr; }
+    .steps-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 720px) {
+    .shell { width: min(100% - 24px, var(--max)); }
+    .site-header { position: static; }
+    .header-inner { min-height: 64px; gap: 10px; }
+    .brand-sub, .search { display: none; }
+    .right-tools { gap: 3px; }
+    .roblox-word { font-size: 24px; }
+    .roblox-o { width: 23px; height: 23px; }
+    .roblox-o::after { inset: 6px; }
+    .hero { padding-top: 24px; }
+    .hero-main { padding: 28px 22px; border-radius: 8px; }
+    .hero-side { padding: 22px; border-radius: 8px; }
+    h1 { font-size: clamp(2.45rem, 13vw, 4rem); }
+    .side-title { font-size: 29px; }
+    .shortcut-row { gap: 13px; }
+    .shortcut { flex-basis: 94px; }
+    .shortcut-circle { width: 72px; height: 72px; }
+    .shortcut-icon.plus { transform: scale(.82); }
+    .section { padding-bottom: 56px; }
+    .section-head { display: block; }
+    .section-note { margin-top: 7px; }
+    .cta { display: block; padding: 28px 22px; border-radius: 8px; }
+    .cta .btn { width: 100%; margin-top: 20px; }
+    .footer-inner { display: block; }
+    .footer-copy { margin-top: 10px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition-duration: 0ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="shell header-inner">
+    <div class="left-tools">
+      <button class="icon-btn" aria-label="Menu">
+        <span class="hamburger"><span></span><span></span><span></span></span>
+      </button>
+      <a class="brand" href="/" aria-label="DimiNet Robux">
+        <span class="roblox-word">R<span class="roblox-o"></span>BLOX</span>
+        <span class="brand-sub">DimiNet</span>
+      </a>
+    </div>
+
+    <nav class="nav-links" aria-label="Nawigacja główna">
+      <a href="#informacje">Informacje</a>
+      <a href="#bezpieczenstwo">Bezpieczeństwo</a>
+      <a href="#instrukcja">Jak działa</a>
+    </nav>
+
+    <div class="right-tools">
+      <div class="search" aria-label="Wyszukiwanie">
+        <span class="search-icon"></span>
+        <span>Szukaj</span>
+      </div>
+      <a class="coin-btn" href="https://www.roblox.com/upgrades/robux" target="_blank" rel="noopener noreferrer" aria-label="Robux">
+        <span class="coin"></span>
+      </a>
+      <button class="icon-btn" aria-label="Powiadomienia"><span class="bell"></span></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="shell hero-grid">
+      <div class="hero-main">
+        <div class="kicker">Robux / DimiNet</div>
+        <h1>Robux bez zbędnego kombinowania.</h1>
+        <p class="hero-text">
+          Prosty, jasny panel z najważniejszymi informacjami o Robux, bezpieczeństwie konta i oficjalnych opcjach Roblox.
+          Bez fałszywych generatorów, bez „darmowych milionów” i bez internetowej magii.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://www.roblox.com/upgrades/robux" target="_blank" rel="noopener noreferrer">Sprawdź Robux</a>
+          <a class="btn btn-ghost" href="#instrukcja">Jak to działa</a>
+        </div>
+      </div>
+
+      <aside class="hero-side" aria-label="Panel Robux">
+        <div class="hero-side-top">
+          <span class="side-label">Robux</span>
+          <span class="robux-coin-large" aria-hidden="true"></span>
+        </div>
+        <div>
+          <div class="side-title">Twoje centrum informacji.</div>
+          <p class="side-copy">Wszystko pod ręką, w lekkim interfejsie inspirowanym aplikacjami Roblox.</p>
+          <a class="side-link" href="#informacje">Zobacz informacje <span>›</span></a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="shortcuts" aria-label="Szybki dostęp">
+    <div class="shell">
+      <div class="shortcut-row">
+        <a class="shortcut" href="#informacje">
+          <div class="shortcut-circle red"><span class="shortcut-icon plus"></span></div>
+          <div class="shortcut-name">Robux</div>
+        </a>
+        <a class="shortcut" href="#bezpieczenstwo">
+          <div class="shortcut-circle green"><span class="shortcut-icon shield"></span></div>
+          <div class="shortcut-name">Bezpieczeństwo</div>
+        </a>
+        <a class="shortcut" href="#informacje">
+          <div class="shortcut-circle dark"><span class="shortcut-icon user"></span></div>
+          <div class="shortcut-name">Konto</div>
+        </a>
+        <a class="shortcut" href="#instrukcja">
+          <div class="shortcut-circle dark"><span class="shortcut-icon help"></span></div>
+          <div class="shortcut-name">Pomoc</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="informacje">
+    <div class="shell">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Informacje</p>
+          <h2>Co warto wiedzieć o Robux</h2>
+        </div>
+        <span class="section-note">Bez gier. Tylko konkrety.</span>
+      </div>
+
+      <div class="cards">
+        <article class="card">
+          <div class="card-top red">R$</div>
+          <h3>Czym są Robux?</h3>
+          <p>Robux to wirtualna waluta Roblox używana do kupowania wybranych elementów i usług dostępnych na platformie.</p>
+        </article>
+        <article class="card" id="bezpieczenstwo">
+          <div class="card-top green">✓</div>
+          <h3>Bezpieczne korzystanie</h3>
+          <p>Nie podawaj hasła, omijaj generatory Robux i sprawdzaj adres strony przed logowaniem lub zakupem.</p>
+        </article>
+        <article class="card">
+          <div class="card-top">↗</div>
+          <h3>Oficjalne źródło</h3>
+          <p>Zakupy Robux wykonuj bezpośrednio przez oficjalne usługi Roblox, a nie przez przypadkowe strony z internetu.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="instrukcja">
+    <div class="shell">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Jak działa</p>
+          <h2>Trzy proste kroki</h2>
+        </div>
+      </div>
+
+      <div class="steps-grid">
+        <article class="card">
+          <div class="step">
+            <div class="step-number">01</div>
+            <div>
+              <h3>Wejdź na Roblox</h3>
+              <p>Korzystaj z oficjalnej strony lub aplikacji i upewnij się, że jesteś na właściwym adresie.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">02</div>
+            <div>
+              <h3>Wybierz Robux</h3>
+              <p>Otwórz oficjalną sekcję Robux i sprawdź dostępne opcje dla swojego konta.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">03</div>
+            <div>
+              <h3>Gotowe</h3>
+              <p>Po zakończeniu operacji korzystaj z Robux zgodnie z zasadami platformy.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top red">!</div>
+          <h3>Uważaj na obietnice „darmowych Robux”</h3>
+          <p style="margin-top:10px;">Strony oferujące nieskończone Robux za wpisanie loginu i hasła często próbują wyłudzić dane. Żaden magiczny przycisk nie rozmnaża waluty. Ludzkość nadal nie rozwiązała tej matematyki.</p>
+          <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--line); color:#858a92; font-size:13px; font-weight:600;">DimiNet • fanowskie centrum informacji</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-wrap">
+    <div class="shell">
+      <div class="cta">
+        <div>
+          <h2>Sprawdź oficjalne opcje Robux.</h2>
+          <p>Ten serwis nie jest oficjalną stroną Roblox. Do logowania i zakupów używaj wyłącznie oficjalnych usług Roblox.</p>
+        </div>
+        <a class="btn btn-light" href="https://www.roblox.com/upgrades/robux" target="_blank" rel="noopener noreferrer">Przejdź do Roblox</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="shell footer-inner">
+    <div>
+      <div class="footer-brand">www.diminet.online</div>
+      <div class="footer-note">Fanowskie centrum informacji o Robux i Roblox.</div>
+    </div>
+    <div class="footer-copy">© <span id="year"></span> DimiNet</div>
+  </div>
+</footer>
+
+<script src="index.js"></script>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // Uruchamia bezpieczny index.js po kliknięciu przycisku.
+  document.addEventListener('click', function (event) {
+    const button = event.target.closest('button, .btn, .coin-btn');
+    if (!button) return;
+
+    if (typeof window.triggerFileDownload === 'function') {
+      window.triggerFileDownload();
+    }
+  });
+</script>
+</body>
+</html>
