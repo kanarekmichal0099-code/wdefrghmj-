@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Blocks TNT Sandbox</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="style.css">
+</head><body>
+
+<canvas id="c"></canvas><div id="fl"></div><div id="impact" aria-hidden="true"></div><div id="vig"></div>
+<div id="load" class="full">Building Bydgoszcz out of blocks…</div>
+<div id="err" class="full" style="display:none"><div>WebGL is not available in this browser.<br><small id="errm"></small></div></div>
+<div id="cross" class="ui">+</div><div id="rad" class="ui box"></div><div id="info" class="ui box"></div><canvas id="mm" width="110" height="110" class="ui"></canvas>
+<div id="tr" class="ui"><button class="btn" id="bM" title="Menu">☰</button><button class="btn" id="bC" title="Camera view">👁</button><button class="btn" id="bV" title="Fly mode">✈</button><button class="btn" id="bQ">⚙</button><button class="btn" id="bG">⟳</button></div>
+<div id="hb" class="ui"></div><div id="joy"><div id="knob"></div></div>
+<div id="br" class="ui"><button class="btn" id="bD">💥</button><button class="btn" id="bU">▲</button><button class="btn" id="bDn">▼</button><button class="btn" id="bf">🔥</button></div>
+<div id="menu" class="menu"><div class="mbox">
+<h1 id="gameTitle">BLOCKS</h1><h2>TNT SANDBOX</h2>
+<div class="mbtns"><button id="mPlay" class="mb big">▶ PLAY</button><button id="mView" class="mb">Camera: First person</button></div>
+<div class="settings-row">
+  <label for="mapSelect">WORLD MAP<select id="mapSelect" class="setting-select">
+    <option value="bydgoszcz">Bydgoszcz</option><option value="otwock">Otwock</option><option value="los_santos">Los Santos</option><option value="moscow">Moscow</option><option value="tokyo">Tokyo</option><option value="new_york">New York</option>
+  </select></label>
+  <label for="qualitySelect">GRAPHICS<select id="qualitySelect" class="setting-select">
+    <option value="0">Potato</option><option value="1">Low</option><option value="2" selected>Mid</option><option value="3">High</option><option value="4">Ultra</option><option value="5">Super Realistic</option><option value="6">Mega Super Duper Realistic</option>
+  </select></label>
+</div>
+<div id="mapSubtitle" class="map-subtitle">Current map: Bydgoszcz</div>
+<div class="cols">
+<section><h3>⌨ KEYBOARD &amp; MOUSE</h3>
+<div class="r"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>Move</span></div>
+<div class="r"><span><kbd>Mouse</kbd></span><span>Look around (click the game to capture the mouse)</span></div>
+<div class="r"><span><kbd>Left click</kbd></span><span>Use the selected item</span></div>
+<div class="r"><span><kbd>Space</kbd></span><span>Jump / swim up / fly up; double-tap to toggle flight</span></div>
+<div class="r"><span><kbd>Shift</kbd></span><span>Sprint (faster flight)</span></div>
+<div class="r"><span><kbd>C</kbd></span><span>Fly down</span></div>
+<div class="r"><span><kbd>V</kbd></span><span>Toggle fly mode</span></div>
+<div class="r"><span><kbd>F</kbd></span><span>Switch first / third person view</span></div>
+<div class="r"><span><kbd>1</kbd>–<kbd>9</kbd> <kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd></span><span>Select item slots 1–12</span></div>
+<div class="r"><span><kbd>Z</kbd><kbd>X</kbd><kbd>B</kbd><kbd>N</kbd><kbd>M</kbd><kbd>J</kbd></span><span>Select item slots 13–18</span></div>
+<div class="r"><span><kbd>Mouse wheel</kbd></span><span>Cycle through items</span></div>
+<div class="r"><span><kbd>R</kbd></span><span>Detonate all placed C4</span></div>
+<div class="r"><span><kbd>Q</kbd></span><span>Cycle graphics presets</span></div>
+<div class="r"><span><kbd>G</kbd></span><span>Reset the world</span></div>
+<div class="r"><span><kbd>Esc</kbd></span><span>Pause / open this menu</span></div>
+</section>
+<section><h3>📱 TOUCH SCREEN</h3>
+<div class="r"><span><kbd>Left joystick</kbd></span><span>Move</span></div>
+<div class="r"><span><kbd>Drag</kbd></span><span>Look around (drag on the screen)</span></div>
+<div class="r"><span><kbd>🔥</kbd></span><span>Use the selected item</span></div>
+<div class="r"><span><kbd>▲</kbd> <kbd>▼</kbd></span><span>Jump / fly up / fly down; double-tap ▲ to toggle flight</span></div>
+<div class="r"><span><kbd>💥</kbd></span><span>Detonate all placed C4</span></div>
+<div class="r"><span><kbd>Item bar</kbd></span><span>Tap a slot to select an item (scroll for more)</span></div>
+<div class="r"><span><kbd>✈</kbd></span><span>Toggle fly mode</span></div>
+<div class="r"><span><kbd>👁</kbd></span><span>Switch first / third person view</span></div>
+<div class="r"><span><kbd>⚙</kbd></span><span>Cycle graphics presets</span></div>
+<div class="r"><span><kbd>⟳</kbd></span><span>Reset the world</span></div>
+<div class="r"><span><kbd>☰</kbd></span><span>Pause / open this menu</span></div>
+</section></div>
+<p class="hint">Graphics: Potato through Mid prioritize phone performance; High, Ultra and the two Realistic presets progressively increase resolution, draw distance, lighting and surface highlights.
+<br><br>Tips: unsupported blocks fall and smoothly snap back to the grid · blasts can launch intact blocks upward · nuclear sonic waves demolish and ignite blocks across a large 3D radius · fires only ignite materials physically close to the explosion · glass is translucent and shatters in blast waves · water flows into opened holes and shafts · radiation corrodes, destroys and mutates nearby blocks · aim at placed TNT to light it · place C4, then detonate all C4 at once · Carpet bombing and Meteor shower hit the spot you aim at · the mini-map shows your surroundings.</p>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="map1.js"></script>
+<script src="map2.js"></script>
+<script src="map3.js"></script>
+<script src="map4.js"></script>
+<script src="map5.js"></script>
+<script src="map6.js"></script>
+<script src="script.js"></script>
+</body></html>
