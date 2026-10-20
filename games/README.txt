@@ -1,17 +1,11 @@
-BLOCKS TNT SANDBOX — modular build
+TNT Sandbox - textured edition
 
-Files
-- index.html: game shell and UI
-- style.css: all styles, including touch UI and impact flash
-- script.js: original TNT sandbox mechanics, performance/graphics presets, impact freeze frames, map generator
-- map1.js: Bydgoszcz (original generated city)
-- map2.js: Otwock
-- map3.js: Los Santos
-- map4.js: Moscow
-- map5.js: Tokyo
-- map6.js: New York
+Open index.html (all textures are embedded, no server needed; three.js/FontAwesome still load from the CDN as before).
 
-Run
-Open index.html in a modern browser with internet access (Three.js r128 is loaded from cdnjs). Keep all files in the same folder.
+textures/blocks        64x64 tile for every block id (NN_name.png)
+textures/blocks_atlas_8x8.png   512x512 atlas used by the game (tile = id%8, id/8)
+textures/items         64x64 hotbar icons in hotbar order
+textures/bombs         64x64 skins for thrown/placed bombs and the RPG rocket
+textures/npc           64x64 skins for people (tinted at runtime), animals and birds
 
-Controls retain the original keyboard/mouse and touchscreen scheme. Use the in-game menu to switch maps and choose one of seven graphics profiles.
+Edited PNGs are not read from disk at runtime: re-run the embed step (or paste new base64 into window.TEX at the top of index.html).
