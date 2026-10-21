@@ -1,13 +1,152 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Radio Player</title>
 </head>
 <body>
-    <audio controls autoplay>
-        <source src="https://radio.diminet.online/api/tray" type="audio/mpeg">
+    <audio id="radio" controls autoplay>
+        <source
+            src="https://radio.diminet.online/api/tray"
+            type="audio/mpeg"
+        >
         Your browser does not support the audio element.
+    </audio>
+
+    <p id="status">Connecting...</p>
+
+    <script>
+        const radio = document.getElementById("radio");
+        const status = document.getElementById("status");
+
+        const STREAM_URL =
+            "https://radio.diminet.online/api/tray";
+
+        const RETRY_DELAY = 3000;
+        const MAX_RETRIES = 10;
+        const STALL_TIMEOUT = 8000;
+
+        let retries = 0;
+        let retryTimer = null;
+        let stallTimer = null;
+        let lastTime = 0;
+        let manuallyPaused = false;
+        let connecting = false;
+
+        function clearTimers() {
+            clearTimeout(retryTimer);
+            clearInterval(stallTimer);
+            retryTimer = null;
+            stallTimer = null;
+        }
+
+        function reconnect() {
+            if (manuallyPaused || connecting) return;
+
+            connecting = true;
+            clearTimers();
+
+            if (retries >= MAX_RETRIES) {
+                status.textContent =
+                    "Connection failed. Retrying in 10 seconds...";
+
+                retryTimer = setTimeout(() => {
+                    retries = 0;
+                    connecting = false;
+                    reconnect();
+                }, 10000);
+
+                return;
+            }
+
+            retries++;
+            status.textContent =
+                `Reconnecting... (${retries}/${MAX_RETRIES})`;
+
+            radio.pause();
+
+            radio.src = STREAM_URL + "?_retry=" + Date.now();
+            radio.load();
+
+            radio.play()
+                .then(() => {
+                    connecting = false;
+                    startStallDetection();
+                })
+                .catch(() => {
+                    connecting = false;
+                    retryTimer = setTimeout(
+                        reconnect,
+                        RETRY_DELAY
+                    );
+                });
+        }
+
+        function startStallDetection() {
+            clearInterval(stallTimer);
+            lastTime = radio.currentTime;
+
+            stallTimer = setInterval(() => {
+                if (manuallyPaused || connecting) return;
+
+                if (radio.paused || radio.ended) return;
+
+                if (radio.currentTime > lastTime) {
+                    lastTime = radio.currentTime;
+                    retries = 0;
+                } else if (
+                    radio.readyState < 3 ||
+                    radio.buffered.length === 0
+                ) {
+                    reconnect();
+                } else {
+                }
+            }, STALL_TIMEOUT);
+        }
+
+        radio.addEventListener("playing", () => {
+            status.textContent = "Connected";
+            connecting = false;
+            retries = 0;
+            startStallDetection();
+        });
+
+        radio.addEventListener("waiting", () => {
+            status.textContent = "Buffering...";
+        });
+
+        radio.addEventListener("stalled", () => {
+            status.textContent = "Stream stalled. Reconnecting...";
+            reconnect();
+        });
+
+        radio.addEventListener("error", () => {
+            status.textContent = "Stream error. Reconnecting...";
+            reconnect();
+        });
+
+        radio.addEventListener("pause", () => {
+            if (!radio.ended && !connecting) {
+                status.textContent = "Paused";
+            }
+        });
+
+        radio.addEventListener("play", () => {
+            manuallyPaused = false;
+            if (!connecting) startStallDetection();
+        });
+
+        radio.addEventListener("pause", () => {
+            manuallyPaused = true;
+            clearTimers();
+        });
+
+        radio.play().catch(() => {
+            status.textContent =
+                "Waiting for playback permission...";
+        });
+    </script>
 </body>
 </html>
