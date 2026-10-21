@@ -1,152 +1,273 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Radio Player</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Diminet Radio</title>
+<style>
+  :root {
+    --bg: #000;
+    --panel: #121212;
+    --elev: #1a1a1a;
+    --hover: #2a2a2a;
+    --text: #fff;
+    --sub: #b3b3b3;
+    --green: #1ed760;
+    --ease: cubic-bezier(.3, 0, .2, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Circular Std", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: 1fr 90px;
+    gap: 8px;
+    padding: 8px;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+  /* SIDEBAR */
+  aside { background: var(--panel); border-radius: 8px; padding: 24px 12px; display: flex; flex-direction: column; gap: 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 12px; font-weight: 700; font-size: 1.25rem; }
+  .brand i { width: 32px; height: 32px; border-radius: 50%; background: var(--green); display: grid; place-items: center; }
+  .brand svg { width: 18px; height: 18px; fill: #000; }
+  nav a {
+    display: flex; align-items: center; gap: 16px; padding: 10px 12px; border-radius: 6px;
+    color: var(--sub); font-weight: 700; text-decoration: none; transition: color .2s;
+  }
+  nav a.active, nav a:hover { color: var(--text); }
+  nav svg { width: 24px; height: 24px; fill: currentColor; }
+  .promo { margin-top: auto; background: var(--elev); border-radius: 8px; padding: 18px; }
+  .promo b { display: block; margin-bottom: 6px; }
+  .promo p { color: var(--sub); font-size: .875rem; line-height: 1.4; }
+
+  /* MAIN */
+  main {
+    border-radius: 8px; overflow-y: auto; position: relative;
+    background: linear-gradient(180deg, var(--tint, #3b2d6b) 0, var(--panel) 460px);
+    transition: --tint .6s;
+  }
+  .hero { display: flex; align-items: flex-end; gap: 24px; padding: 72px 32px 24px; }
+  .cover {
+    width: 232px; height: 232px; flex: none; border-radius: 6px; position: relative; overflow: hidden;
+    box-shadow: 0 4px 60px rgba(0,0,0,.5);
+    background: linear-gradient(135deg, #7c4dff, #1ed760 140%);
+    display: grid; place-items: center;
+  }
+  .cover::before {
+    content: ""; position: absolute; inset: -30%;
+    background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.35), transparent 45%),
+                radial-gradient(circle at 80% 85%, rgba(0,0,0,.35), transparent 50%);
+    animation: spin 22s linear infinite paused;
+  }
+  body.playing .cover::before { animation-play-state: running; }
+  .cover svg { position: relative; width: 96px; height: 96px; fill: #fff; filter: drop-shadow(0 4px 12px rgba(0,0,0,.3)); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .meta small { font-size: .875rem; font-weight: 700; }
+  .meta h1 { font-size: clamp(2.5rem, 8vw, 6rem); font-weight: 900; letter-spacing: -.04em; line-height: 1.05; margin: 8px 0 20px; }
+  .meta p { display: flex; align-items: center; gap: 8px; font-size: .9rem; font-weight: 700; }
+  .meta p span { color: var(--sub); font-weight: 400; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #6a6a6a; transition: background .3s; }
+  body.playing .dot { background: var(--green); animation: pulse 1.6s ease-out infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(30,215,96,.6); } 100% { box-shadow: 0 0 0 10px rgba(30,215,96,0); } }
+
+  .actions { display: flex; align-items: center; gap: 28px; padding: 24px 32px; }
+  .big {
+    width: 56px; height: 56px; border-radius: 50%; background: var(--green); color: #000;
+    display: grid; place-items: center; transition: transform .15s var(--ease), background .15s;
+  }
+  .big:hover { transform: scale(1.06); background: #3be477; }
+  .big:active { transform: scale(.97); }
+  .big svg { width: 24px; height: 24px; fill: currentColor; }
+
+  .eq { display: flex; align-items: flex-end; gap: 3px; height: 28px; }
+  .eq i { width: 4px; height: 4px; background: var(--green); border-radius: 1px; transition: height .3s; }
+  body.playing .eq i { animation: eq 1s ease-in-out infinite; }
+  @keyframes eq { 0%, 100% { height: 4px; } 50% { height: 26px; } }
+  .eq i:nth-child(2) { animation-delay: -.3s } .eq i:nth-child(3) { animation-delay: -.7s }
+  .eq i:nth-child(4) { animation-delay: -.1s } .eq i:nth-child(5) { animation-delay: -.5s }
+  .eq i:nth-child(6) { animation-delay: -.9s } .eq i:nth-child(7) { animation-delay: -.2s }
+
+  .about { padding: 8px 32px 40px; max-width: 640px; }
+  .about h2 { font-size: 1.5rem; margin-bottom: 12px; }
+  .about p { color: var(--sub); line-height: 1.6; }
+  .error { margin: 0 32px; color: #f15e6c; font-size: .9rem; min-height: 1.2em; }
+
+  /* PLAYER BAR */
+  footer {
+    grid-column: 1 / -1; display: grid; grid-template-columns: 1fr minmax(300px, 722px) 1fr;
+    align-items: center; padding: 0 16px; gap: 16px;
+  }
+  .now { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .thumb { width: 56px; height: 56px; border-radius: 4px; flex: none; background: linear-gradient(135deg, #7c4dff, #1ed760 140%); display: grid; place-items: center; }
+  .thumb svg { width: 26px; height: 26px; fill: #fff; }
+  .now b { display: block; font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now span { font-size: .75rem; color: var(--sub); }
+
+  .center { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .play {
+    width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #000;
+    display: grid; place-items: center; transition: transform .15s var(--ease);
+  }
+  .play:hover { transform: scale(1.06); }
+  .play:active { transform: scale(.96); }
+  .play svg { width: 16px; height: 16px; fill: currentColor; }
+  .ic-pause, body.playing .ic-play { display: none; }
+  body.playing .ic-pause { display: block; }
+  body.loading .play svg, body.loading .big svg { display: none; }
+  body.loading .play::after, body.loading .big::after {
+    content: ""; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid rgba(0,0,0,.2); border-top-color: #000; animation: spin .8s linear infinite;
+  }
+  .big::after { width: 24px !important; height: 24px !important; }
+
+  .bar { display: flex; align-items: center; gap: 8px; width: 100%; font-size: .6875rem; color: var(--sub); }
+  .track { flex: 1; height: 4px; border-radius: 2px; background: #4d4d4d; overflow: hidden; position: relative; }
+  .track::after {
+    content: ""; position: absolute; inset: 0; background: #fff; transform-origin: left;
+    transform: scaleX(0); transition: transform .6s var(--ease);
+  }
+  body.playing .track::after { transform: scaleX(1); background: var(--green); }
+  .bar b { color: var(--text); letter-spacing: .06em; }
+
+  .vol { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .vol svg { width: 18px; height: 18px; fill: var(--sub); }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 110px; height: 12px; background: transparent; cursor: pointer; --p: 80%;
+  }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--p), #4d4d4d var(--p)); }
+  input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: #4d4d4d; }
+  input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: #fff; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; margin-top: -4px; opacity: 0; transition: opacity .15s; }
+  input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+  input[type=range]:hover::-webkit-slider-thumb { opacity: 1; }
+  input[type=range]:hover { --hl: var(--green); }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  /* MOBILE */
+  @media (max-width: 860px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; padding: 0; gap: 0; }
+    aside, .vol { display: none; }
+    main { border-radius: 0; }
+    .hero { flex-direction: column; align-items: center; text-align: center; padding: 48px 20px 8px; }
+    .cover { width: min(70vw, 280px); height: min(70vw, 280px); }
+    .meta p { justify-content: center; }
+    .actions { justify-content: center; padding: 16px; }
+    .about { padding: 8px 20px 24px; }
+    footer { grid-template-columns: 1fr auto; background: var(--elev); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+    .bar { display: none; }
+    .thumb { width: 44px; height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
 </head>
 <body>
-    <audio id="radio" controls autoplay>
-        <source
-            src="https://radio.diminet.online/api/tray"
-            type="audio/mpeg"
-        >
-        Your browser does not support the audio element.
-    </audio>
+  <aside>
+    <div class="brand"><i><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1v-7H5v-1a7 7 0 0 1 14 0v1h-2v7h1a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9z"/></svg></i>Diminet</div>
+    <nav>
+      <a href="#" class="active"><svg viewBox="0 0 24 24"><path d="M12.5 3.2a1 1 0 0 0-1 0L3 8.1V21h6.5v-6.5h5V21H21V8.1l-8.5-4.9z"/></svg>Na żywo</a>
+    </nav>
+    <div class="promo"><b>Radio 24/7</b><p>Włącz stację i słuchaj bez przerwy. Kliknij play, resztą zajmiemy się my.</p></div>
+  </aside>
 
-    <p id="status">Connecting...</p>
+  <main>
+    <section class="hero">
+      <div class="cover"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1v-7H5v-1a7 7 0 0 1 14 0v1h-2v7h1a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9z"/></svg></div>
+      <div class="meta">
+        <small>Stacja radiowa</small>
+        <h1>Diminet Radio</h1>
+        <p><i class="dot"></i><span id="state">Offline</span></p>
+      </div>
+    </section>
+    <div class="actions">
+      <button class="big" id="bigPlay" aria-label="Odtwarzaj">
+        <svg class="ic-play" viewBox="0 0 24 24"><path d="M7.05 3.6A1 1 0 0 0 6 4.5v15a1 1 0 0 0 1.5.86l13-7.5a1 1 0 0 0 0-1.72l-13-7.5a1 1 0 0 0-.45-.04z"/></svg>
+        <svg class="ic-pause" viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg>
+      </button>
+      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <p class="error" id="error"></p>
+    <section class="about">
+      <h2>O stacji</h2>
+      <p>Diminet Radio nadaje na żywo przez całą dobę. Wystarczy jedno kliknięcie, żeby dołączyć do transmisji.</p>
+    </section>
+  </main>
 
-    <script>
-        const radio = document.getElementById("radio");
-        const status = document.getElementById("status");
+  <footer>
+    <div class="now">
+      <div class="thumb"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1v-7H5v-1a7 7 0 0 1 14 0v1h-2v7h1a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9z"/></svg></div>
+      <div><b>Diminet Radio</b><span id="state2">Offline</span></div>
+    </div>
+    <div class="center">
+      <button class="play" id="barPlay" aria-label="Odtwarzaj">
+        <svg class="ic-play" viewBox="0 0 24 24"><path d="M7.05 3.6A1 1 0 0 0 6 4.5v15a1 1 0 0 0 1.5.86l13-7.5a1 1 0 0 0 0-1.72l-13-7.5a1 1 0 0 0-.45-.04z"/></svg>
+        <svg class="ic-pause" viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg>
+      </button>
+      <div class="bar"><span>0:00</span><div class="track"></div><b>LIVE</b></div>
+    </div>
+    <div class="vol">
+      <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+      <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Głośność">
+    </div>
+  </footer>
 
-        const STREAM_URL =
-            "https://radio.diminet.online/api/tray";
+  <audio id="audio" preload="none"></audio>
 
-        const RETRY_DELAY = 3000;
-        const MAX_RETRIES = 10;
-        const STALL_TIMEOUT = 8000;
+<script>
+  const SRC = 'https://radio.diminet.online/api/tray';
+  const audio = document.getElementById('audio');
+  const vol = document.getElementById('vol');
+  const err = document.getElementById('error');
+  const body = document.body;
+  let active = false;
 
-        let retries = 0;
-        let retryTimer = null;
-        let stallTimer = null;
-        let lastTime = 0;
-        let manuallyPaused = false;
-        let connecting = false;
+  try { const v = localStorage.getItem('radio-vol'); if (v !== null) vol.value = v; } catch (e) {}
+  function setVol() {
+    audio.volume = vol.value;
+    vol.style.setProperty('--p', vol.value * 100 + '%');
+    try { localStorage.setItem('radio-vol', vol.value); } catch (e) {}
+  }
+  vol.addEventListener('input', setVol); setVol();
 
-        function clearTimers() {
-            clearTimeout(retryTimer);
-            clearInterval(stallTimer);
-            retryTimer = null;
-            stallTimer = null;
-        }
+  function ui(s, msg) {
+    body.classList.toggle('playing', s === 'playing');
+    body.classList.toggle('loading', s === 'loading');
+    const label = s === 'playing' ? 'Na żywo' : s === 'loading' ? 'Łączenie…' : 'Offline';
+    document.getElementById('state').textContent = label;
+    document.getElementById('state2').textContent = label;
+    document.querySelectorAll('#bigPlay, #barPlay').forEach(b => b.setAttribute('aria-label', s === 'playing' ? 'Zatrzymaj' : 'Odtwarzaj'));
+    err.textContent = msg || '';
+  }
 
-        function reconnect() {
-            if (manuallyPaused || connecting) return;
+  async function play() {
+    active = true; ui('loading');
+    audio.src = SRC + '?t=' + Date.now();
+    try { await audio.play(); } catch (e) { active = false; ui('idle', 'Nie udało się odtworzyć. Spróbuj ponownie.'); }
+  }
+  function stop() {
+    active = false; audio.pause(); audio.removeAttribute('src'); audio.load(); ui('idle');
+  }
+  const toggle = () => active ? stop() : play();
 
-            connecting = true;
-            clearTimers();
+  document.getElementById('bigPlay').onclick = toggle;
+  document.getElementById('barPlay').onclick = toggle;
+  audio.addEventListener('playing', () => ui('playing'));
+  audio.addEventListener('waiting', () => { if (active) ui('loading'); });
+  audio.addEventListener('error', () => { if (active) { active = false; ui('idle', 'Stream jest chwilowo niedostępny.'); } });
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); toggle(); }
+  });
 
-            if (retries >= MAX_RETRIES) {
-                status.textContent =
-                    "Connection failed. Retrying in 10 seconds...";
-
-                retryTimer = setTimeout(() => {
-                    retries = 0;
-                    connecting = false;
-                    reconnect();
-                }, 10000);
-
-                return;
-            }
-
-            retries++;
-            status.textContent =
-                `Reconnecting... (${retries}/${MAX_RETRIES})`;
-
-            radio.pause();
-
-            radio.src = STREAM_URL + "?_retry=" + Date.now();
-            radio.load();
-
-            radio.play()
-                .then(() => {
-                    connecting = false;
-                    startStallDetection();
-                })
-                .catch(() => {
-                    connecting = false;
-                    retryTimer = setTimeout(
-                        reconnect,
-                        RETRY_DELAY
-                    );
-                });
-        }
-
-        function startStallDetection() {
-            clearInterval(stallTimer);
-            lastTime = radio.currentTime;
-
-            stallTimer = setInterval(() => {
-                if (manuallyPaused || connecting) return;
-
-                if (radio.paused || radio.ended) return;
-
-                if (radio.currentTime > lastTime) {
-                    lastTime = radio.currentTime;
-                    retries = 0;
-                } else if (
-                    radio.readyState < 3 ||
-                    radio.buffered.length === 0
-                ) {
-                    reconnect();
-                } else {
-                }
-            }, STALL_TIMEOUT);
-        }
-
-        radio.addEventListener("playing", () => {
-            status.textContent = "Connected";
-            connecting = false;
-            retries = 0;
-            startStallDetection();
-        });
-
-        radio.addEventListener("waiting", () => {
-            status.textContent = "Buffering...";
-        });
-
-        radio.addEventListener("stalled", () => {
-            status.textContent = "Stream stalled. Reconnecting...";
-            reconnect();
-        });
-
-        radio.addEventListener("error", () => {
-            status.textContent = "Stream error. Reconnecting...";
-            reconnect();
-        });
-
-        radio.addEventListener("pause", () => {
-            if (!radio.ended && !connecting) {
-                status.textContent = "Paused";
-            }
-        });
-
-        radio.addEventListener("play", () => {
-            manuallyPaused = false;
-            if (!connecting) startStallDetection();
-        });
-
-        radio.addEventListener("pause", () => {
-            manuallyPaused = true;
-            clearTimers();
-        });
-
-        radio.play().catch(() => {
-            status.textContent =
-                "Waiting for playback permission...";
-        });
-    </script>
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: 'Na żywo', artist: 'Diminet Radio' });
+    navigator.mediaSession.setActionHandler('play', play);
+    navigator.mediaSession.setActionHandler('pause', stop);
+  }
+</script>
 </body>
 </html>
