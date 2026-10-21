@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23000000'/%3E%3Cpath d='M18 20h8v24h-8zm10 0h8v24h-8zm10 0h8v24h-8z' fill='%23f2f3f2'/%3E%3C/svg%3E" type="image/svg+xml">
 <title>Diminet Radio</title>
 <style>
   :root {
@@ -228,16 +229,26 @@
 
   function ensureEq() {
     if (audioContext || !('AudioContext' in window || 'webkitAudioContext' in window)) return;
+    if (!audio.crossOrigin) audio.crossOrigin = 'anonymous';
 
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    audioContext = new Ctx();
-    analyser = audioContext.createAnalyser();
-    analyser.fftSize = 64;
-    analyser.smoothingTimeConstant = 0.8;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioContext = new Ctx();
+      analyser = audioContext.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.8;
 
-    const source = audioContext.createMediaElementSource(audio);
-    source.connect(analyser);
-    analyser.connect(audioContext.destination);
+      const source = audioContext.createMediaElementSource(audio);
+      source.connect(analyser);
+      analyser.connect(audioContext.destination);
+    } catch (error) {
+      console.warn('EQ visualizer unavailable:', error.message || error);
+      analyser = null;
+      if (audioContext) {
+        try { audioContext.close(); } catch (_) {}
+        audioContext = null;
+      }
+    }
   }
 
   function updateEq() {
