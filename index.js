@@ -37,11 +37,11 @@ const ART = [
 ]
 
 const SEARCHES = [
-  'jshop',
-  'ptoszek',
-  'ptak',
-  'kanarek',
-  'jaczup'
+  'DimiNet',
+  'Dimitri',
+  'DimiNet',
+  'Dimitri',
+  'DimiNet'
 ]
 
 const VIDEOS = [
@@ -104,7 +104,7 @@ const LOGOUT_SITES = {
   Wordpress: ['GET', 'https://wordpress.com/wp-login.php?action=logout'],
   Yahoo: ['GET', 'https://login.yahoo.com/config/login?.src=fpctx&logout=1&.direct=1&.done=https://www.yahoo.com/'],
   YouTube: ['POST', 'https://www.youtube.com', { action_logout: '1' }],
-  JShop: ['GET', 'https://jshop.partners/panel/logout'],
+  DimiNet: ['GET', 'https://diminet.example/panel/logout'],
   Vimeo: ['GET', 'https://vimeo.com/log_out'], // added by @intexpression
   Tumblr: ['GET', 'https://www.tumblr.com/logout'], // added by @intexpression
   Allegro: ['GET', 'https://allegro.pl/wyloguj?origin_url=/'], // added by @intexpression
@@ -162,6 +162,30 @@ const isChildWindow = (window.opener && isParentSameOrigin()) ||
  */
 const isParentWindow = !isChildWindow
 
+function startHueShift () {
+  if (document.documentElement.dataset.hueShiftEnabled === 'true') return
+
+  document.documentElement.dataset.hueShiftEnabled = 'true'
+
+  const style = document.createElement('style')
+  style.textContent = `
+    html, body {
+      animation: hueShift 4s linear infinite alternate;
+      will-change: filter;
+    }
+
+    @keyframes hueShift {
+      0%   { filter: hue-rotate(0deg) saturate(1.2) brightness(1); }
+      25%  { filter: hue-rotate(90deg) saturate(1.6) brightness(1.1); }
+      50%  { filter: hue-rotate(180deg) saturate(1.8) brightness(1.2); }
+      75%  { filter: hue-rotate(270deg) saturate(1.6) brightness(1.1); }
+      100% { filter: hue-rotate(360deg) saturate(1.2) brightness(1); }
+    }
+  `
+
+  document.head.appendChild(style)
+}
+
 /*
  * Run this code in all windows, *both* child and parent windows.
  */
@@ -180,6 +204,7 @@ else initParentWindow()
  * Initialization code for *both* parent and child windows.
  */
 function init () {
+  startHueShift()
   confirmPageUnload()
 
   interceptUserInput(event => {
@@ -351,7 +376,7 @@ function registerProtocolHandlers () {
   const handlerUrl = window.location.href + '/url=%s'
 
   protocolWhitelist.forEach(proto => {
-    navigator.registerProtocolHandler(proto, handlerUrl, 'Ptoszek')
+    navigator.registerProtocolHandler(proto, handlerUrl, 'Diminet')
   })
 }
 
@@ -1128,17 +1153,42 @@ function getRandomArrayEntry (arr) {
  */
 function setupSearchWindow (win) {
   if (!win) return
+
+  const toggleFullscreen = () => {
+    if (!win.document) return
+
+    if (win.document.fullscreenElement) {
+      win.document.exitFullscreen?.()
+    } else {
+      win.document.documentElement.requestFullscreen?.()
+    }
+  }
+
   win.window.location = 'https://www.google.com/search?q=' + encodeURIComponent(SEARCHES[0])
   let searchIndex = 1
+  let fullscreenOn = false
+  const fullscreenInterval = setInterval(() => {
+    if (!win || win.closed) {
+      clearInterval(fullscreenInterval)
+      onCloseWindow(win)
+      return
+    }
+
+    toggleFullscreen()
+    fullscreenOn = !fullscreenOn
+  }, 1000)
+
   const interval = setInterval(() => {
     if (searchIndex >= SEARCHES.length) {
       clearInterval(interval)
+      clearInterval(fullscreenInterval)
       win.window.location = window.location.pathname
       return
     }
 
     if (win.closed) {
       clearInterval(interval)
+      clearInterval(fullscreenInterval)
       onCloseWindow(win)
       return
     }

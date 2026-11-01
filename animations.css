@@ -1,0 +1,178 @@
+/* ==========================================================
+   DimiNet — animations.css
+   Load AFTER style.css. Pure add-on: nothing in style.css is edited.
+   Uses individual `translate` / `rotate` / `scale` properties so it
+   never fights the existing `transform: ...` rules.
+   ========================================================== */
+
+:root {
+  --ease: cubic-bezier(.22, 1, .36, 1);      /* smooth "expo out" */
+  --spring: cubic-bezier(.34, 1.56, .64, 1); /* little overshoot */
+}
+
+/* ---------- shared keyframes ---------- */
+@keyframes drop     { from { opacity: 0; translate: 0 -18px; } }
+@keyframes heroIn  { from { opacity: 0; translate: 0 24px; scale: .985; } }
+@keyframes rise     { from { opacity: 0; translate: 0 22px; } }
+@keyframes slideIn  { from { opacity: 0; translate: 60px 0; } }
+@keyframes fadeIn   { from { opacity: 0; } }
+@keyframes spin     { to { rotate: 360deg; } }
+@keyframes float    { 50% { translate: 0 -10px; } }
+@keyframes drift    { to { translate: -140px 70px; scale: 1.25; } }
+@keyframes shimmer  { to { background-position: -200% 0; } }
+@keyframes ping     { 0% { box-shadow: 0 0 0 0 rgba(34,173,101,.55); } 100% { box-shadow: 0 0 0 9px rgba(34,173,101,0); } }
+@keyframes wobble   { 25% { rotate: -12deg; } 60% { rotate: 8deg; } 100% { rotate: 0deg; } }
+@keyframes shine    { to { translate: 120% 0; } }
+@keyframes ripple   { to { scale: 30; opacity: 0; } }
+@keyframes pop      { 0% { scale: .92; } 60% { scale: 1.05; } 100% { scale: 1; } }
+@keyframes ring     { 0% { box-shadow: 0 0 0 0 rgba(255,90,31,.38); border-color: var(--orange); } 100% { box-shadow: 0 0 0 14px rgba(255,90,31,0); } }
+@keyframes numpop   { 0% { scale: 1; } 40% { scale: 1.15; color: var(--orange); } 100% { scale: 1; } }
+@keyframes dialogIn { from { opacity: 0; translate: 0 26px; scale: .94; } }
+@keyframes stripes  { to { background-position: 22px 0; } }
+@keyframes lineIn   { from { opacity: 0; translate: -10px 0; } }
+
+/* ---------- scroll progress bar (created by animations.js) ---------- */
+.scroll-progress {
+  position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60;
+  background: linear-gradient(90deg, var(--orange), #ffb28f);
+  transform: scaleX(0); transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+/* ---------- header bits ---------- */
+.online i { animation: ping 2s ease-out infinite; }
+.brand:hover .brand-symbol { animation: wobble .6s var(--ease); }
+.brand-symbol { transition: box-shadow .3s ease; }
+.brand:hover .brand-symbol { box-shadow: 0 6px 18px rgba(255,90,31,.4); }
+.main-nav a, .account-link { transition: color .25s ease, border-color .25s ease; }
+.main-nav a.active { color: var(--orange); border-color: var(--orange); }
+.searchbar { transition: box-shadow .3s ease; }
+.searchbar:focus-within { box-shadow: 0 0 0 5px rgba(255,90,31,.16); }
+
+/* ---------- page-load entrance: top of the page ---------- */
+.top-promo       { animation: drop .7s var(--ease) backwards; }
+.site-header     { animation: drop .8s var(--ease) .08s backwards; }
+.brand           { animation: drop .7s var(--ease) .22s backwards; }
+.searchbar       { animation: drop .7s var(--ease) .30s backwards; }
+.header-actions  { animation: drop .7s var(--ease) .38s backwards; }
+.main-nav > *    { animation: rise .6s var(--ease) backwards; }
+.main-nav > :nth-child(1) { animation-delay: .35s; }
+.main-nav > :nth-child(2) { animation-delay: .41s; }
+.main-nav > :nth-child(3) { animation-delay: .47s; }
+.main-nav > :nth-child(4) { animation-delay: .53s; }
+.main-nav > :nth-child(5) { animation-delay: .59s; }
+.breadcrumbs     { animation: rise .6s var(--ease) .30s backwards; }
+.hero-card       { animation: heroIn 1s var(--ease) .18s backwards; }
+
+/* images fade in once they've loaded (class toggled by animations.js) */
+.product-image img { transition: transform .7s var(--ease), opacity .7s ease; }
+.product-image img.img-wait { opacity: 0; }
+
+/* ---------- hero: the one big moment ---------- */
+.hero-label { display: inline-block; }
+.hero-label,
+.hero-card h1,
+.hero-card p,
+.hero-buttons { animation: rise .85s var(--ease) backwards; }
+.hero-label        { animation-delay: .30s; }
+.hero-card h1      { animation-delay: .42s; }
+.hero-card p       { animation-delay: .56s; }
+.hero-buttons      { animation-delay: .70s; }
+.hero-art          { animation: slideIn 1.1s var(--ease) .55s backwards;
+                     transform: translate(var(--px, 0px), var(--py, 0px));
+                     transition: transform .5s var(--ease); }
+
+/* glowing blob drifting behind the text */
+.hero-card::before {
+  content: ""; position: absolute; z-index: 0; pointer-events: none;
+  width: 440px; height: 440px; top: -190px; right: 18%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,90,31,.34), transparent 66%);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+
+.hero-circle { animation: spin 48s linear infinite; }
+.chip-ram    { animation: float 6s ease-in-out infinite; }
+.chip-gpu    { animation: float 7s ease-in-out -2.5s infinite; }
+
+/* shimmering headline accent */
+.hero-card h1 strong {
+  background: linear-gradient(90deg, #ffc09f 0%, #ffffff 25%, #ffc09f 50%, #ffc09f 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 6s linear infinite;
+}
+
+/* ---------- scroll reveal (classes added by animations.js) ---------- */
+.reveal:not(.in) { opacity: 0; translate: 0 26px; }
+.reveal.in, .pop { animation: rise .75s var(--ease) var(--d, 0ms) backwards; }
+
+/* ---------- product cards ---------- */
+.product-card {
+  transition: transform .4s var(--spring), box-shadow .3s ease, border-color .3s ease;
+}
+.product-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 34px rgba(23,43,77,.15);
+}
+.product-image img { transition: transform .7s var(--ease); }
+.product-card:hover .product-image img { transform: scale(1.07); }
+
+/* ---------- buttons ---------- */
+.claim-button, .button-primary {
+  position: relative; overflow: hidden;
+  transition: background .2s ease, transform .2s var(--spring), box-shadow .25s ease;
+}
+.claim-button:not(:disabled):hover, .button-primary:hover {
+  box-shadow: 0 8px 20px rgba(255,90,31,.38);
+}
+.claim-button:not(:disabled):active, .button-primary:active { transform: scale(.96); }
+.claim-button::after, .button-primary::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.4) 50%, transparent 70%);
+  translate: -120% 0;
+}
+.claim-button:not(:disabled):hover::after, .button-primary:hover::after { animation: shine .8s var(--ease); }
+.claim-button.claimed { animation: pop .5s var(--spring); }
+
+.ripple {
+  position: absolute; width: 10px; height: 10px; border-radius: 50%;
+  background: rgba(255,255,255,.5);
+  translate: -50% -50%; scale: 0;
+  pointer-events: none;
+  animation: ripple .65s ease-out forwards;
+}
+
+/* ---------- stats panel: bump when a number changes ---------- */
+.stat-box { transition: border-color .3s ease; }
+.stat-box strong { transform-origin: left center; }
+.stat-box.bump { animation: ring .75s var(--ease); }
+.stat-box.bump strong { animation: numpop .6s var(--spring); }
+
+/* ---------- activity log ---------- */
+.terminal-line { animation: lineIn .45s var(--ease) backwards; }
+
+/* ---------- toast ---------- */
+.toast {
+  transform: translateY(18px) scale(.95);
+  transition: opacity .3s ease, transform .5s var(--spring);
+}
+.toast.visible { transform: translateY(0) scale(1); }
+
+/* ---------- download dialog ---------- */
+.download-overlay:not([hidden]) { animation: fadeIn .25s ease; }
+.download-overlay:not([hidden]) .download-dialog { animation: dialogIn .5s var(--spring); }
+.download-progress-fill {
+  background-image: linear-gradient(135deg, rgba(255,255,255,.3) 25%, transparent 25% 50%, rgba(255,255,255,.3) 50% 75%, transparent 75%);
+  background-size: 22px 22px;
+  animation: stripes .9s linear infinite;
+  transition: width .45s var(--ease);
+}
+
+/* ---------- respect "reduce motion" ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+  .hero-art { transform: none !important; }
+  .reveal:not(.in) { opacity: 1; translate: none; }
+}
