@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720">
+<defs>
+ <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+  <path d="M48 0H0V48" fill="none" stroke="#8aa0ff" stroke-opacity=".16" stroke-width="1"/>
+  <circle cx="2" cy="2" r="1.5" fill="#b7c5ff" fill-opacity=".38"/>
+ </pattern>
+ <radialGradient id="glow"><stop stop-color="#6b5cff" stop-opacity=".28"/><stop offset="1" stop-color="#11152a" stop-opacity="0"/></radialGradient>
+ <pattern id="checks" width="180" height="180" patternUnits="userSpaceOnUse">
+  <path d="M42 91l20 20 43-52" fill="none" stroke="#72f5bc" stroke-opacity=".12" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+ </pattern>
+</defs>
+<rect width="720" height="720" fill="url(#grid)"/>
+<rect width="720" height="720" fill="url(#checks)"/>
+<circle cx="150" cy="160" r="280" fill="url(#glow)"/>
+<circle cx="620" cy="590" r="310" fill="url(#glow)"/>
+<g fill="none" stroke="#9c8cff" stroke-opacity=".24">
+ <path d="M80 500l34-34 34 34-34 34zM530 130l26-26 26 26-26 26z" stroke-width="2"/>
+ <circle cx="590" cy="370" r="42" stroke-dasharray="5 9" stroke-width="2"/>
+ <circle cx="195" cy="610" r="26" stroke-dasharray="3 8" stroke-width="2"/>
+</g>
+<g fill="#d8e0ff" fill-opacity=".55">
+ <circle cx="90" cy="88" r="2"/><circle cx="310" cy="250" r="1.6"/><circle cx="630" cy="250" r="2"/><circle cx="460" cy="500" r="1.4"/><circle cx="260" cy="410" r="2"/><circle cx="560" cy="650" r="1.6"/><circle cx="120" cy="350" r="1.3"/>
+</g>
+</svg>

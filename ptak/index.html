@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ptaka Odklikać</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%232e9e5b'/%3E%3Cpath d='M4 8.5l3 3 5-6' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/nebula-texture.svg" as="image" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- SHOP: mała zakładka po lewej stronie ekranu -->
+<aside id="shop" class="drawer" aria-label="Sklep">
+  <button id="shopHandle" class="handle" aria-expanded="false" aria-controls="shopPanel" title="Sklep (S)">
+    <span class="hi">🛒</span><span class="ht">SHOP</span><span id="shopBadge" class="badge" hidden>0</span>
+  </button>
+  <div class="dp" id="shopPanel">
+    <div class="dh"><b>🛒 Shop</b><span id="shopCred" class="muted"></span><button id="shopClose" class="btn ico" aria-label="Zamknij">✕</button></div>
+    <div class="modes" id="modes"></div>
+    <div class="dscroll">
+      <h2>Siła kliknięcia</h2><div id="lClick" class="list"></div>
+      <h2>Automatyczne odklikiwanie</h2><div id="lAuto" class="list"></div>
+      <h2>Globalne ulepszenia</h2><div id="lGlob" class="list"></div>
+      <h2>Redukcja cooldownu</h2><div id="lCooldown" class="list"></div>
+      <h2>Wygląd checkboxa</h2>
+      <p class="skin-hint">Dopasuj kolor, teksturę i kształt checkboxa.</p>
+      <div id="skinList" class="skin-list"></div>
+    </div>
+  </div>
+</aside>
+
+<div id="app">
+  <header>
+    <div class="logo"><span class="logo-box">✓</span>Ptaka Odklikać</div>
+    <div class="hr">
+      <nav id="tabs">
+        <button data-tab="game" class="on">Gra</button>
+        <button data-tab="stats">Statystyki</button>
+        <button data-tab="ach">Osiągnięcia</button>
+        <button data-tab="settings">Ustawienia</button>
+      </nav>
+      <button id="muteBtn" class="btn ico" title="Dźwięk (M)">🔊</button>
+    </div>
+  </header>
+
+  <div class="top">
+    <div class="card"><span>Odkliknięcia</span><b id="sClicks">0</b></div>
+    <div class="card"><span>Kredyty</span><b id="sCredits">0</b></div>
+    <div class="card"><span>Produkcja / s</span><b id="sCps">0</b></div>
+  </div>
+
+  <section id="tab-game" class="tab active">
+    <div class="card center">
+      <div class="stage-name">Etap: <b id="stageName"></b></div>
+      <div class="muted" id="stageNext"></div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="muted" id="barTxt"></div>
+      <div id="arena">
+        <div class="halo"></div>
+        <div id="word"></div>
+        <div id="skinLabel" class="skin-label">SKÓRKA: CLASSIC</div>
+        <button id="box" class="bigbox" aria-label="Odkliknij checkbox"><span class="checkmark">✓</span></button>
+      </div>
+      <button id="btn" class="primary">ODKLIKNIJ</button>
+      <div class="cooldown-chip">COOLDOWN <b id="cooldownTxt">50 ms</b><span>combo + ulepszenia = szybciej</span></div>
+      <div class="combo-hud" id="comboHud" aria-live="polite">
+        <div class="combo-head">
+          <div class="combo-label"><span class="combo-led"></span><div><b>SERIA OD KLIKNIĘĆ</b><small id="comboTier">Czekam na pierwsze kliknięcie</small></div></div>
+          <div class="combo-count" id="comboCount"><span>×</span><b id="comboNumber">0</b></div>
+        </div>
+        <div class="combo-track"><i id="comboBar"></i><span class="combo-tick t1"></span><span class="combo-tick t2"></span><span class="combo-tick t3"></span></div>
+        <div class="combo-foot"><span id="comboTxt">Klikaj w rytmie, aby budować serię</span><b id="comboBonus">+0%</b></div>
+      </div>
+      <div class="ad-reward">
+        <div class="ad-copy"><b>🎬 BONUS ZA REKLAMĘ</b><small id="adStatus">Otwórz ads/ads.js i wpisz nazwy swoich filmów.</small></div>
+        <button id="adBtn" class="ad-btn" disabled>OBEJRZYJ · +25% KASY</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-stats" class="tab">
+    <div class="card"><table id="statsTbl"></table></div>
+    <h2>Etapy</h2><div class="card" id="stageList"></div>
+  </section>
+
+  <section id="tab-ach" class="tab">
+    <h2>Osiągnięcia <span id="achCnt" class="muted"></span></h2>
+    <div id="achList" class="grid"></div>
+  </section>
+
+  <section id="tab-settings" class="tab">
+    <div class="card settings">
+      <button id="setDark" class="btn"></button>
+      <button id="setAnim" class="btn"></button>
+      <button id="setSnd" class="btn"></button>
+      <button id="setExport" class="btn">Eksportuj zapis</button>
+      <button id="setImport" class="btn">Importuj zapis</button>
+      <button id="setReset" class="btn danger">Resetuj postęp</button>
+      <p class="muted">Gra zapisuje się automatycznie w przeglądarce (localStorage). Maszyny pracują offline do 8 godzin. Skróty: <b>S</b> – sklep, <b>M</b> – dźwięk, <b>Esc</b> – zamknij sklep.</p>
+    </div>
+  </section>
+</div>
+
+<div id="toasts"></div>
+<canvas id="fx"></canvas>
+<div id="flash"></div>
+<div id="banner"></div>
+
+<div id="win" class="overlay" hidden>
+  <div class="card center modal">
+    <div class="logo-box big">✓</div>
+    <h1>Supreme Unchecker!</h1>
+    <p>Odkliknąłeś 1 000 000 000 checkboxów. Osiągnąłeś absolutny limit ptaszkowania.</p>
+    <div id="winStats" class="muted"></div>
+    <button id="winEndless" class="primary">Kontynuuj (Endless Mode)</button>
+    <button id="winNew" class="btn">Zagraj od nowa</button>
+  </div>
+</div>
+
+<div id="adModal" class="overlay ad-overlay" role="dialog" aria-modal="true" aria-labelledby="adTitle" hidden>
+  <div class="card ad-modal">
+    <div class="ad-modal-head"><div><b id="adTitle">🎬 Oglądasz reklamę</b><small>Nie można przewinąć ani zamknąć reklamy. Nagroda +25% pojawi się po obejrzeniu całego filmu.</small></div><span class="ad-lock" aria-label="Reklama zablokowana">🔒</span></div>
+    <video id="adVideo" playsinline preload="auto" controlslist="nodownload noplaybackrate nofullscreen noremoteplayback" disablepictureinpicture disableremoteplayback tabindex="0" aria-label="Reklama. Odtwarzanie bez możliwości przewijania."></video>
+    <div class="ad-progress"><i id="adProgress"></i></div>
+    <div class="ad-video-foot"><span id="adWatchTxt">Oglądaj do samego końca…</span><b id="adTimeTxt">00:00</b></div>
+  </div>
+</div>
+<script src="ads/ads.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

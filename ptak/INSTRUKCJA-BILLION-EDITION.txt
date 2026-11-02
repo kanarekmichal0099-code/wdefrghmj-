@@ -1,0 +1,29 @@
+PTAKA ODKLIKAĆ - BILLION EDITION (FAST CLICK + LOCAL ADS)
+
+CO ZMIENIONO
+- Cooldown bazowy wynosi 50 ms, z minimalnym limitem 10 ms.
+- Combo, zakupione ulepszenia i statystyka skina dalej skracają cooldown.
+- Poprawiono problem znikającego checkboxa przy bardzo szybkim klikaniu.
+- Animacja zanikania starego checkboxa działa na osobnej kopii wizualnej.
+  Nie może już przypadkowo ukryć nowego checkboxa.
+- Liczba kopii animacji jest ograniczona, aby uniknąć przeciążenia DOM.
+- Zachowano sklep, skiny, etapy, osiągnięcia, maszyny i cel 1 000 000 000.
+
+REKLAMY BEZ SERWERA
+1. Włóż film do folderu ads/.
+2. Otwórz ads/ads.js.
+3. Dopisz dokładną nazwę pliku w tablicy window.PTAKA_ADS, np. 'reklama.mp4'.
+4. Zapisz ads.js i odśwież index.html.
+5. Gra losuje wideo z listy. Nagroda wynosi 25% aktualnej gotówki po obejrzeniu całości. Nie ma możliwości przewijania ani zamknięcia aktywnej reklamy.
+6. Przycisk reklamowy odświeża się po 60 sekundach.
+7. Reklamy są nieprzewijalne: brak kontrolek, przycisku zamknięcia, PiP i regulacji prędkości.
+8. Skróty klawiaturowe przewijania i Escape są blokowane podczas reklamy.
+9. Nagroda jest przyznawana dopiero po naturalnym zakończeniu filmu. Jeśli plik jest uszkodzony lub nieobsługiwany, okno zamyka się bez nagrody.
+
+Przeglądarka nie pozwala stronie samodzielnie wylistować plików lokalnego folderu,
+więc ręczne wpisanie nazw w ads.js jest konieczne. Do działania nie potrzeba serwera,
+PHP, JSON fetch ani połączenia z internetem. Wideo musi być w formacie obsługiwanym
+przez przeglądarkę (zalecane MP4 H.264/AAC lub WebM VP8/VP9).
+
+URUCHOMIENIE
+Rozpakuj ZIP i otwórz index.html. Postęp nadal zapisuje się w localStorage przeglądarki.
