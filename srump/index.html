@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Share Map</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""/>
+
+<style>
+  :root {
+    --bg: #fff; --fg: #202124; --muted: #5f6368; --border: #e0e0e0;
+    --primary: #1a73e8; --primary-dark: #1557b0; --danger: #d93025;
+    --success: #1e8e3e; --surface: #f8f9fa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1f1f1f; --fg: #e8eaed; --muted: #9aa0a6; --border: #3c4043;
+      --surface: #2d2e30;
+    }
+    .leaflet-tile { filter: brightness(0.85) contrast(0.95); }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #2d2e30; color: #e8eaed; }
+    .leaflet-container { background: #1a1a1a; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; font-family: system-ui, -apple-system, sans-serif;
+    color: var(--fg); background: var(--bg); -webkit-tap-highlight-color: transparent; }
+  #map { position: absolute; inset: 0; z-index: 0; }
+
+  #panel {
+    position: absolute; top: 12px; left: 12px; z-index: 1000;
+    background: var(--bg); border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.18);
+    width: 320px; max-height: calc(100% - 24px); overflow-y: auto; font-size: 14px;
+  }
+  @media (max-width: 640px) {
+    #panel { top: auto; bottom: 0; left: 0; right: 0; width: auto;
+      max-height: 55vh; border-radius: 16px 16px 0 0; }
+  }
+  #panelHeader { display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--bg); z-index: 1;
+    border-radius: 12px 12px 0 0; }
+  @media (max-width: 640px) {
+    #panelHeader { border-radius: 16px 16px 0 0; cursor: pointer; }
+    #panel.collapsed #panelBody { display: none; }
+  }
+  #panelHeader h3 { margin: 0; font-size: 16px; }
+  #toggleBtn { background: none; border: 0; font-size: 20px; cursor: pointer; color: var(--muted); }
+  @media (min-width: 641px) { #toggleBtn { display: none; } }
+  #panelBody { padding: 12px 16px 16px; }
+
+  button { font-family: inherit; font-size: 14px; border-radius: 8px; cursor: pointer;
+    transition: background .15s; min-height: 44px; border: 0; }
+  .btn { width: 100%; padding: 10px 14px; margin: 6px 0;
+    background: var(--primary); color: #fff; font-weight: 500; }
+  .btn:hover:not(:disabled) { background: var(--primary-dark); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.secondary { background: var(--surface); color: var(--fg); border: 1px solid var(--border); }
+  .btn.danger { background: var(--danger); }
+
+  input, select, textarea { width: 100%; margin: 6px 0; padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
+    color: var(--fg); font-family: inherit; font-size: 14px; min-height: 44px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: -2px; }
+  textarea { min-height: 60px; resize: vertical; }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
+  small { color: var(--muted); font-size: 12px; }
+
+  .del { color: var(--danger); cursor: pointer; font-size: 11px; margin-left: 6px; }
+
+  #toasts { position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast { padding: 10px 16px; border-radius: 8px; color: #fff; font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.2); max-width: 320px;
+    animation: slideIn .25s ease-out; }
+  .toast.info    { background: var(--primary); }
+  .toast.success { background: var(--success); }
+  .toast.error   { background: var(--danger); }
+  @keyframes slideIn { from { transform: translateY(-20px); opacity: 0; }
+                       to   { transform: translateY(0); opacity: 1; } }
+
+  .userCard { display: flex; align-items: center; gap: 10px; padding: 8px;
+    border-radius: 8px; background: var(--surface); margin-bottom: 8px; }
+  .userCard img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+  .userCard .info { flex: 1; min-width: 0; }
+  .userCard b, .userCard small { display: block; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .tabs button { flex: 1; padding: 8px; background: var(--surface); color: var(--fg);
+    border: 1px solid var(--border); font-size: 12px; }
+  .tabs button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .hidden { display: none !important; }
+
+  .friendReq { display: flex; align-items: center; gap: 6px; padding: 6px;
+    border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; }
+  .friendReq .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .friendReq button { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+
+  .switchRow { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+  .switch { position: relative; width: 44px; height: 24px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .slider { position: absolute; inset: 0; background: var(--border);
+    border-radius: 24px; transition: .2s; cursor: pointer; }
+  .switch .slider::before { content: ''; position: absolute; left: 2px; top: 2px;
+    width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + .slider { background: var(--primary); }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+
+  .marker-me { width: 18px; height: 18px; background: #1a73e8; border: 3px solid #fff;
+    border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.3), 0 2px 6px rgba(0,0,0,.3); }
+  .marker-user { width: 16px; height: 16px; background: #1e8e3e; border: 2px solid #fff;
+    border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.3), 0 2px 6px rgba(0,0,0,.3); }
+  .marker-note { width: 24px; height: 24px; background: #d93025; border: 2px solid #fff;
+    border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+    box-shadow: 0 0 0 1px rgba(0,0,0,.3), 0 2px 6px rgba(0,0,0,.3);
+    display: flex; align-items: center; justify-content: center; }
+  .marker-note::after { content: '📌'; transform: rotate(45deg); font-size: 12px; line-height: 1; }
+
+  #loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 500; background: var(--bg); padding: 20px 30px; border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.2); text-align: center; }
+</style>
+</head>
+<body>
+<div id="loading">🗺️ Loading map…</div>
+<div id="map"></div>
+<div id="toasts"></div>
+
+<div id="panel">
+  <div id="panelHeader" onclick="togglePanel()">
+    <h3>🗺️ Share Map</h3>
+    <button id="toggleBtn" aria-label="Toggle panel">▾</button>
+  </div>
+
+  <div id="panelBody">
+
+    <div id="signedOut">
+      <p style="margin-top:0">Sign in to share your location and leave notes.</p>
+      <div id="g_id_onload"
+           data-client_id="837091047733-8a55ruden1e671tjjvmh1slre02a9d32.apps.googleusercontent.com"
+           data-callback="onGoogleSignIn"
+           data-auto_prompt="false"
+           data-ux_mode="popup"></div>
+      <div class="g_id_signin"
+           data-type="standard"
+           data-size="large"
+           data-theme="outline"
+           data-text="signin_with"
+           data-shape="rectangular"
+           data-width="280"></div>
+      <hr>
+      <small>Guests can view public pins only.</small>
+    </div>
+
+    <div id="signedIn" class="hidden">
+      <div class="userCard">
+        <img id="userAvatar" alt="" src="">
+        <div class="info">
+          <b id="userName"></b>
+          <small id="userEmail"></small>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button data-tab="share" class="active" onclick="switchTab('share')">📍</button>
+        <button data-tab="notes" onclick="switchTab('notes')">📌</button>
+        <button data-tab="friends" onclick="switchTab('friends')">👥</button>
+        <button data-tab="settings" onclick="switchTab('settings')">⚙️</button>
+      </div>
+
+      <div id="tab-share">
+        <button id="shareBtn" class="btn" onclick="shareLocation()">📍 Share my location</button>
+        <small id="cooldownMsg"></small>
+        <div class="switchRow" style="margin-top:10px">
+          <span>Nearby only (5 km)</span>
+          <label class="switch">
+            <input type="checkbox" id="nearbyToggle" onchange="refresh()">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <button class="btn secondary" onclick="centerOnMe()" style="margin-top:8px">🎯 Center on me</button>
+        <button class="btn secondary" onclick="deleteMyLocation()">🗑️ Remove my pin</button>
+      </div>
+
+      <div id="tab-notes" class="hidden">
+        <input id="notePlace" placeholder="Place name" maxlength="100">
+        <textarea id="noteText" placeholder="Your note…" maxlength="500"></textarea>
+        <small id="noteCount">0 / 500</small>
+        <select id="noteVis">
+          <option value="everyone">👁 Everyone</option>
+          <option value="friends">👥 Friends</option>
+          <option value="private">🔒 Only me</option>
+        </select>
+        <button class="btn" onclick="addNoteAtMapCenter()">📌 Drop note at map center</button>
+        <small>Or tap anywhere on the map to drop a note there.</small>
+        <hr>
+        <b style="font-size:13px">My notes</b>
+        <div id="myNotesList" style="margin-top:8px"></div>
+      </div>
+
+      <div id="tab-friends" class="hidden">
+        <input id="friendSearch" placeholder="Friend's email" type="email">
+        <button class="btn" onclick="sendFriendRequest()">+ Send request</button>
+        <hr>
+        <b style="font-size:13px">Incoming</b>
+        <div id="incomingList" style="margin-top:8px"></div>
+        <hr>
+        <b style="font-size:13px">My friends</b>
+        <div id="friendsList" style="margin-top:8px"></div>
+      </div>
+
+      <div id="tab-settings" class="hidden">
+        <label style="font-size:13px">Who can see my pin</label>
+        <select id="shareMode" onchange="saveSettings()">
+          <option value="nobody">🔒 Nobody</option>
+          <option value="friends">👥 Friends only</option>
+          <option value="everyone">👁 Everyone</option>
+        </select>
+        <hr>
+        <button class="btn secondary" onclick="refresh()">🔄 Refresh</button>
+        <button class="btn danger" onclick="logout()">Sign out</button>
+        <small style="display:block;margin-top:10px">v3.0 · OSM · 24h pin expiry · 10-min cooldown</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<script>
+// ============================================================
+// ⚠️ CHANGE ONLY THIS LINE — your Apps Script /exec URL
+// ============================================================
+const API = 'https://script.google.com/macros/s/AKfycbxzwp7hgFxu2Rri9Si-P9C51VhBJKiIrkHkqRGWktnJEKRq7_k5wC0A7A76EmZpZHac/exec';
+  const NEARBY_RADIUS_KM = 5;
+
+// ============================================================
+// STATE
+// ============================================================
+let map;
+let userMarkers = {};
+let noteMarkers = {};
+let me = null;
+let idToken = localStorage.getItem('idToken');
+let cooldownTimer = null;
+let refreshTimer = null;
+let myLocationMarker = null;
+let myAccuracyCircle = null;
+let mapCenter = null;
+let currentTab = 'share';
+
+// ============================================================
+// INIT
+// ============================================================
+function initMap() {
+  document.getElementById('loading').style.display = 'none';
+
+  map = L.map('map', { center: [52.2297, 21.0122], zoom: 12 });
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+
+  map.on('moveend', () => { mapCenter = map.getCenter(); });
+  mapCenter = map.getCenter();
+
+  map.on('click', (e) => {
+    if (!me) return;
+    const { lat, lng } = e.latlng;
+    const text = prompt('Note text (empty = cancel):');
+    if (!text || !text.trim()) return;
+    post('addNote', {
+      lat, lng, placeName: '',
+      text: text.trim(),
+      visibility: document.getElementById('noteVis')?.value || 'everyone'
+    }).then(res => {
+      if (res.error) return toast(res.error, 'error');
+      toast('Note added 📌', 'success');
+      refresh();
+      loadMyNotes();
+    });
+  });
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      p => {
+        const latlng = [p.coords.latitude, p.coords.longitude];
+        map.setView(latlng, 14);
+        showMyBlueDot(p);
+      },
+      () => {},
+      { timeout: 5000, maximumAge: 60000 }
+    );
+  }
+
+  bootstrap();
+}
+
+function showMyBlueDot(p) {
+  const latlng = [p.coords.latitude, p.coords.longitude];
+  if (myLocationMarker) map.removeLayer(myLocationMarker);
+  if (myAccuracyCircle) map.removeLayer(myAccuracyCircle);
+
+  const icon = L.divIcon({ className: '', html: '<div class="marker-me"></div>',
+    iconSize: [18, 18], iconAnchor: [9, 9] });
+
+  myLocationMarker = L.marker(latlng, { icon, zIndexOffset: 1000 })
+    .addTo(map).bindPopup('<b>You are here</b>');
+
+  if (p.coords.accuracy) {
+    myAccuracyCircle = L.circle(latlng, {
+      radius: p.coords.accuracy, color: '#1a73e8',
+      fillColor: '#1a73e8', fillOpacity: 0.08, weight: 1
+    }).addTo(map);
+  }
+}
+
+async function bootstrap() {
+  if (idToken && !me) await handleIdToken(idToken, true);
+  renderAuth();
+  await refresh();
+  loadFriends();
+  loadMyNotes();
+
+  refreshTimer = setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+  const t = document.getElementById('noteText');
+  if (t) t.addEventListener('input', () => {
+    document.getElementById('noteCount').textContent = `${t.value.length} / 500`;
+  });
+}
+
+// ============================================================
+// UI
+// ============================================================
+function toast(msg, type = 'info', dur = 3000) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), dur);
+}
+
+function togglePanel() { document.getElementById('panel').classList.toggle('collapsed'); }
+
+function switchTab(name) {
+  currentTab = name;
+  ['share', 'notes', 'friends', 'settings'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+  });
+  document.querySelectorAll('.tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === name);
+  });
+  if (name === 'friends') loadFriends();
+  if (name === 'notes') loadMyNotes();
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function humanTime(iso) {
+  if (!iso) return '';
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + ' min ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + ' h ago';
+  return Math.floor(diff / 86400) + ' d ago';
+}
+
+// ============================================================
+// API
+// ============================================================
+async function get(action, params = {}) {
+  const q = new URLSearchParams({ action, ...params }).toString();
+  const r = await fetch(API + '?' + q, { method: 'GET', redirect: 'follow' });
+  return r.json();
+}
+
+async function post(action, payload = {}) {
+  const body = { action, ...payload };
+  if (idToken && !body.idToken) body.idToken = idToken;
+
+  // ⚠️ text/plain avoids CORS preflight on Apps Script
+  const r = await fetch(API, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+async function onGoogleSignIn(response) {
+  if (response && response.credential) await handleIdToken(response.credential);
+}
+
+async function handleIdToken(tok, silent) {
+  const res = await post('loginWithGoogle', { idToken: tok });
+  if (res.ok) {
+    idToken = tok;
+    localStorage.setItem('idToken', tok);
+    me = res.user;
+    renderAuth();
+    await refresh();
+    loadFriends();
+    loadMyNotes();
+    checkCooldown();
+    if (!silent) toast('Welcome, ' + me.name, 'success');
+  } else {
+    localStorage.removeItem('idToken');
+    idToken = null;
+    if (!silent) toast('Sign-in failed: ' + (res.error || 'unknown'), 'error');
+  }
+}
+
+function renderAuth() {
+  const signedIn = !!me;
+  document.getElementById('signedIn').classList.toggle('hidden', !signedIn);
+  document.getElementById('signedOut').classList.toggle('hidden', signedIn);
+  if (signedIn) {
+    document.getElementById('userName').textContent = me.name || 'User';
+    document.getElementById('userEmail').textContent = me.email || '';
+    document.getElementById('userAvatar').src = me.picture ||
+      'https://www.gravatar.com/avatar/?d=mp&s=72';
+    document.getElementById('shareMode').value = me.shareMode || 'nobody';
+  }
+}
+
+function logout() {
+  if (!confirm('Sign out?')) return;
+  idToken = null; me = null;
+  localStorage.removeItem('idToken');
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  Object.values(userMarkers).forEach(m => map.removeLayer(m));
+  userMarkers = {};
+  renderAuth();
+  toast('Signed out', 'info');
+}
+
+// ============================================================
+// SHARE
+// ============================================================
+async function shareLocation() {
+  if (!me) return toast('Sign in first', 'error');
+  if (!navigator.geolocation) return toast('No geolocation', 'error');
+
+  const btn = document.getElementById('shareBtn');
+  btn.disabled = true;
+
+  navigator.geolocation.getCurrentPosition(async p => {
+    const res = await post('shareLoc', {
+      lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy
+    });
+    if (res.error) { btn.disabled = false; return toast(res.error, 'error'); }
+    if (res.cooldown) {
+      startCooldown(res.remainingMs);
+      return toast(`Wait ${Math.ceil(res.remainingSec / 60)} min`, 'info');
+    }
+    if (res.ok) {
+      showMyBlueDot(p);
+      startCooldown(10 * 60 * 1000);
+      toast('Location shared 📍', 'success');
+      refresh();
+    }
+  }, err => {
+    btn.disabled = false;
+    toast('GPS: ' + err.message, 'error');
+  }, { enableHighAccuracy: true, timeout: 10000 });
+}
+
+function startCooldown(ms) {
+  const btn = document.getElementById('shareBtn');
+  const msg = document.getElementById('cooldownMsg');
+  btn.disabled = true;
+  if (cooldownTimer) clearInterval(cooldownTimer);
+  const end = Date.now() + ms;
+  const tick = () => {
+    const left = end - Date.now();
+    if (left <= 0) { clearInterval(cooldownTimer); btn.disabled = false; msg.textContent = ''; return; }
+    const m = Math.floor(left / 60000);
+    const s = Math.floor((left % 60000) / 1000);
+    msg.textContent = `⏱ Next share in ${m}:${String(s).padStart(2, '0')}`;
+  };
+  tick();
+  cooldownTimer = setInterval(tick, 1000);
+}
+
+async function checkCooldown() {
+  if (!me) return;
+  const r = await get('checkCooldown', { userId: me.userId });
+  if (r.remainingMs > 0) startCooldown(r.remainingMs);
+}
+
+async function deleteMyLocation() {
+  if (!me) return;
+  if (!confirm('Remove your pin?')) return;
+  await post('deleteMyLocation', {});
+  if (userMarkers[me.userId]) {
+    map.removeLayer(userMarkers[me.userId]);
+    delete userMarkers[me.userId];
+  }
+  toast('Pin removed', 'success');
+}
+
+function centerOnMe() {
+  if (myLocationMarker) map.setView(myLocationMarker.getLatLng(), 15);
+  else toast('Share first', 'info');
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+async function saveSettings() {
+  if (!me) return;
+  const mode = document.getElementById('shareMode').value;
+  const res = await post('updateSettings', { shareMode: mode });
+  if (res.ok) { me.shareMode = mode; toast('Saved', 'success', 1500); refresh(); }
+  else toast(res.error || 'Failed', 'error');
+}
+
+// ============================================================
+// NOTES
+// ============================================================
+async function addNoteAtMapCenter() {
+  if (!me) return toast('Sign in first', 'error');
+  const c = map.getCenter();
+  const place = document.getElementById('notePlace').value.trim();
+  const text  = document.getElementById('noteText').value.trim();
+  const visibility = document.getElementById('noteVis').value;
+  if (!text) return toast('Write a note first', 'error');
+
+  const res = await post('addNote', {
+    lat: c.lat, lng: c.lng, placeName: place, text, visibility
+  });
+  if (res.error) return toast(res.error, 'error');
+  document.getElementById('noteText').value = '';
+  document.getElementById('notePlace').value = '';
+  document.getElementById('noteCount').textContent = '0 / 500';
+  toast('Note added 📌', 'success');
+  refresh();
+  loadMyNotes();
+}
+
+async function deleteNote(noteId) {
+  if (!confirm('Delete?')) return;
+  const res = await post('deleteNote', { noteId });
+  if (res.error) return toast(res.error, 'error');
+  toast('Deleted', 'success');
+  refresh();
+  loadMyNotes();
+}
+
+async function loadMyNotes() {
+  if (!me) return;
+  const res = await get('myNotes', { userId: me.userId });
+  const list = document.getElementById('myNotesList');
+  if (!res.notes || res.notes.length === 0) {
+    list.innerHTML = '<small>No notes yet.</small>';
+    return;
+  }
+  list.innerHTML = res.notes.map(n => `
+    <div class="friendReq" style="flex-direction:column;align-items:stretch">
+      <div style="display:flex;justify-content:space-between">
+        <b>${esc(n.PlaceName || 'Note')}</b>
+        <span class="del" onclick="deleteNote('${n.NoteID}')">delete</span>
+      </div>
+      <small>${esc(n.Text)}</small>
+      <small style="opacity:.6">${esc(n.Visibility)} · ${humanTime(n.CreatedAt)}</small>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// FRIENDS
+// ============================================================
+async function sendFriendRequest() {
+  if (!me) return;
+  const email = document.getElementById('friendSearch').value.trim();
+  if (!email) return toast('Enter email', 'error');
+  const res = await post('addFriend', { friendId: email });
+  if (res.error) return toast(res.error, 'error');
+  toast('Request sent', 'success');
+  document.getElementById('friendSearch').value = '';
+  loadFriends();
+}
+
+async function loadFriends() {
+  if (!me) return;
+  const res = await get('friendsList', { userId: me.userId });
+  if (res.error) return;
+
+  const incomingEl = document.getElementById('incomingList');
+  const friendsEl = document.getElementById('friendsList');
+
+  incomingEl.innerHTML = (!res.incoming || res.incoming.length === 0)
+    ? '<small>None</small>'
+    : res.incoming.map(f => `
+      <div class="friendReq">
+        <span class="name">${esc(f.name || f.email || f.id)}</span>
+        <button class="btn" style="padding:4px 10px;min-height:32px;margin:0"
+                onclick="respondFriend('${f.id}', true)">✓</button>
+        <button class="btn danger" style="padding:4px 10px;min-height:32px;margin:0"
+                onclick="respondFriend('${f.id}', false)">✗</button>
+      </div>`).join('');
+
+  friendsEl.innerHTML = (!res.friends || res.friends.length === 0)
+    ? '<small>No friends yet</small>'
+    : res.friends.map(f => `
+      <div class="friendReq">
+        <span class="name">${esc(f.name || f.email || f.id)}</span>
+        <button class="btn secondary" style="padding:4px 10px;min-height:32px;margin:0"
+                onclick="removeFriend('${f.id}')">✗</button>
+      </div>`).join('');
+}
+
+async function respondFriend(friendId, accept) {
+  const res = await post('respondFriend', { friendId, accept });
+  if (res.error) return toast(res.error, 'error');
+  toast(accept ? 'Added' : 'Declined', 'success');
+  loadFriends();
+  refresh();
+}
+
+async function removeFriend(friendId) {
+  if (!confirm('Remove friend?')) return;
+  await post('removeFriend', { friendId });
+  toast('Removed', 'success');
+  loadFriends();
+  refresh();
+}
+
+// ============================================================
+// REFRESH
+// ============================================================
+async function refresh() {
+  const viewerId = me ? me.userId : '';
+  const nearby = document.getElementById('nearbyToggle')?.checked;
+  const params = { viewerId };
+  if (nearby && mapCenter) {
+    params.nearLat = mapCenter.lat;
+    params.nearLng = mapCenter.lng;
+    params.radiusKm = NEARBY_RADIUS_KM;
+  }
+
+  const users = await get('users', params);
+  const seenUsers = new Set();
+  if (Array.isArray(users)) {
+    users.forEach(u => {
+      if (me && u.id === me.userId) return;
+      seenUsers.add(u.id);
+      const latlng = [u.lat, u.lng];
+      if (userMarkers[u.id]) {
+        userMarkers[u.id].setLatLng(latlng);
+      } else {
+        const icon = L.divIcon({ className: '', html: '<div class="marker-user"></div>',
+          iconSize: [16, 16], iconAnchor: [8, 8] });
+        const m = L.marker(latlng, { icon, title: u.name })
+          .addTo(map)
+          .bindPopup(`<b>${esc(u.name)}</b><br><small>${humanTime(u.lastSharedAt)}</small>`);
+        userMarkers[u.id] = m;
+      }
+    });
+  }
+  Object.keys(userMarkers).forEach(id => {
+    if (!seenUsers.has(id)) { map.removeLayer(userMarkers[id]); delete userMarkers[id]; }
+  });
+
+  const notesRes = await get('notes', params);
+  const seenNotes = new Set();
+  (notesRes.notes || []).forEach(n => {
+    seenNotes.add(n.NoteID);
+    if (noteMarkers[n.NoteID]) return;
+    const icon = L.divIcon({ className: '', html: '<div class="marker-note"></div>',
+      iconSize: [24, 24], iconAnchor: [12, 24], popupAnchor: [0, -24] });
+    const m = L.marker([Number(n.Lat), Number(n.Lng)], { icon }).addTo(map);
+    const canDelete = me && n.UserID === me.userId;
+    m.bindPopup(`<div style="max-width:220px">
+      <b>${esc(n.PlaceName || 'Note')}</b><br>
+      ${esc(n.Text)}<br>
+      <small>${esc(n.Visibility)} · ${humanTime(n.CreatedAt)}</small>
+      ${canDelete ? `<br><span class="del" onclick="deleteNote('${n.NoteID}')">delete</span>` : ''}
+    </div>`);
+    noteMarkers[n.NoteID] = m;
+  });
+  Object.keys(noteMarkers).forEach(id => {
+    if (!seenNotes.has(id)) { map.removeLayer(noteMarkers[id]); delete noteMarkers[id]; }
+  });
+}
+
+window.addEventListener('resize', () => { if (map) map.invalidateSize(); });
+window.addEventListener('DOMContentLoaded', initMap);
+</script>
+</body>
+</html>
