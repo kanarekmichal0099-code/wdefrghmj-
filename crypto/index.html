@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BondCoin v5</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #0e0e10; color: #e0e0e0; font-family: 'Courier New', monospace; padding: 20px; }
+  .box { width: 100%; max-width: 700px; }
+  h1 { font-size: 14px; color: #777; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 20px; font-weight: normal; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid #1e1e22; }
+  .row:last-of-type { border-bottom: none; }
+  .label { color: #777; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .val { font-size: 14px; color: #e0e0e0; }
+  .big { font-size: 22px; color: #f0c040; font-weight: bold; }
+  .big.confirmed { color: #8fce8f; }
+  .sub { font-size: 11px; color: #666; }
+  .usd { font-size: 12px; color: #8fce8f; }
+  .addr { font-size: 11px; color: #7ab8f0; word-break: break-all; }
+  .hash { font-size: 11px; color: #444; word-break: break-all; margin-top: 12px; line-height: 1.5; }
+  .hash span { color: #666; }
+  .hash .prefix { color: #8fce8f; }
+  .controls { display: flex; gap: 10px; margin-top: 20px; }
+  button { flex: 1; padding: 12px; background: #1a1a1e; color: #e0e0e0;
+    border: 1px solid #2a2a30; font-family: inherit; font-size: 12px;
+    letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: background 0.1s; }
+  button:hover:not(:disabled) { background: #25252b; }
+  button:disabled { opacity: 0.3; cursor: default; }
+  #startBtn { border-color: #3a6a3a; color: #8fce8f; }
+  #stopBtn { border-color: #6a3a3a; color: #ce8f8f; }
+  .log { margin-top: 20px; height: 130px; overflow-y: auto; font-size: 11px; color: #666;
+    line-height: 1.7; border-top: 1px solid #1e1e22; padding-top: 10px; }
+  .log .hit { color: #8fce8f; }
+  .log .coin { color: #f0c040; font-weight: bold; }
+  .log .info { color: #555; }
+  .log .peer { color: #7ab8f0; }
+  .log .err { color: #ce8f8f; }
+  .log .warn { color: #e0a040; }
+  .log::-webkit-scrollbar { width: 6px; }
+  .log::-webkit-scrollbar-thumb { background: #2a2a30; }
+  .modes { display: flex; gap: 6px; }
+  .modeBtn { flex: 0 0 auto; padding: 4px 12px; background: #141418; color: #666;
+    border: 1px solid #2a2a30; font-family: inherit; font-size: 11px;
+    letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: all 0.1s; }
+  .modeBtn:hover:not(:disabled) { background: #1d1d22; }
+  .modeBtn.active { color: #8fce8f; border-color: #3a6a3a; background: #161d16; }
+  .modeBtn:disabled { opacity: 0.35; cursor: not-allowed; }
+  details { margin-top: 12px; border: 1px solid #1e1e22; border-radius: 2px; }
+  details > summary { padding: 10px 12px; cursor: pointer; font-size: 11px; color: #888;
+    text-transform: uppercase; letter-spacing: 1px; user-select: none; list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: '▸ '; color: #555; }
+  details[open] > summary::before { content: '▾ '; }
+  details > summary:hover { color: #bbb; background: #141418; }
+  .panel { padding: 12px; border-top: 1px solid #1e1e22; }
+  .blockList { font-size: 10px; line-height: 1.7; max-height: 220px; overflow-y: auto; }
+  .blockList .blk { display: grid; grid-template-columns: 32px 1fr 70px 70px 40px; gap: 6px;
+    color: #777; padding: 3px 0; border-bottom: 1px solid #141418; align-items: center; }
+  .blockList .blk .hi { color: #8fce8f; }
+  .blockList .blk .mine { color: #f0c040; }
+  .blockList .blk .pid { color: #7ab8f0; font-size: 10px; }
+  .blockList .blk .fin { color: #555; font-size: 10px; }
+  .blockList .txs { grid-column: 1 / -1; font-size: 10px; color: #555; padding-left: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .field label { font-size: 10px; color: #888; letter-spacing: 1px; text-transform: uppercase; }
+  .field input, .field textarea {
+    background: #0a0a0c; color: #ccc; border: 1px solid #2a2a30;
+    font-family: inherit; font-size: 11px; padding: 8px; resize: vertical; word-break: break-all; }
+  .field input:focus, .field textarea:focus { outline: none; border-color: #3a6a3a; }
+  .field textarea { min-height: 44px; }
+  .miniBtns { display: flex; gap: 6px; }
+  .miniBtns button { flex: 0 0 auto; padding: 8px 12px; font-size: 10px; }
+  .recovBox { background: #0a0a0c; border: 1px solid #2a2a30; padding: 8px;
+    font-size: 11px; color: #f0c040; word-break: break-all; line-height: 1.5;
+    font-family: inherit; min-height: 32px; }
+  .txList { font-size: 10px; max-height: 120px; overflow-y: auto; }
+  .txList .tx { display: grid; grid-template-columns: 90px 1fr 80px; gap: 6px;
+    padding: 3px 0; border-bottom: 1px solid #141418; color: #777; }
+  .peersList { font-size: 11px; margin-top: 10px; }
+  .peersList .peer { display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 0; border-bottom: 1px solid #141418; color: #888; }
+  .peersList .peer.open { color: #8fce8f; }
+  .peersList .peer .pid { color: #7ab8f0; }
+  .peersList .peer .state { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  .warn { color: #ce8f8f; font-size: 10px; margin-top: 4px; }
+  .ok { color: #8fce8f; font-size: 10px; margin-top: 4px; }
+  .hint { font-size: 10px; color: #666; margin-top: 6px; }
+  .stat { display: flex; justify-content: space-between; font-size: 11px; padding: 2px 0; }
+  .stat .k { color: #777; }
+  .stat .v { color: #ddd; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>BondCoin · v5</h1>
+
+  <div class="row">
+    <span class="label">Balance (confirmed)</span>
+    <span><span class="val big confirmed" id="balanceConfirmed">0.00000000</span> <span class="sub">BOND</span></span>
+  </div>
+  <div class="row">
+    <span class="label">Balance (unconfirmed)</span>
+    <span><span class="val big" id="balanceUnconfirmed">0.00000000</span> <span class="sub">BOND</span></span>
+  </div>
+  <div class="row">
+    <span class="label">Value (PLN)</span>
+    <span class="usd" id="plnValue">0.00 zł</span>
+  </div>
+  <div class="row">
+    <span class="label">Coin Price</span>
+    <span class="val" id="priceDisplay">11.62 zł</span>
+  </div>
+  <div class="row">
+    <span class="label">Device</span>
+    <span class="modes">
+      <button class="modeBtn active" id="modeCpu">CPU</button>
+      <button class="modeBtn" id="modeGpu">GPU</button>
+    </span>
+  </div>
+  <div class="row">
+    <span class="label">Chain Height</span>
+    <span class="val" id="chainHeight">0</span>
+  </div>
+  <div class="row">
+    <span class="label">Cumulative Work</span>
+    <span class="val" id="cumWork">0</span>
+  </div>
+  <div class="row">
+    <span class="label">Difficulty</span>
+    <span class="val" id="difficulty">0000</span>
+  </div>
+  <div class="row">
+    <span class="label">Peers</span>
+    <span class="val" id="peerCount">0</span>
+  </div>
+  <div class="row">
+    <span class="label">Pending Txs</span>
+    <span class="val" id="pendingCount">0</span>
+  </div>
+  <div class="row">
+    <span class="label">Hashes</span>
+    <span class="val" id="hashes">0</span>
+  </div>
+  <div class="row">
+    <span class="label">Hashrate</span>
+    <span class="val" id="hashrate">0 H/s</span>
+  </div>
+  <div class="row">
+    <span class="label">Blocks (session)</span>
+    <span class="val" id="found">0</span>
+  </div>
+
+  <div class="hash">
+    nonce <span id="nonce">0</span><br>
+    hash <span id="hash">—</span>
+  </div>
+
+  <div class="controls">
+    <button id="startBtn">Start</button>
+    <button id="stopBtn" disabled>Stop</button>
+  </div>
+
+  <div class="log" id="log"></div>
+
+  <details open>
+    <summary>Wallet</summary>
+    <div class="panel">
+      <div class="field">
+        <label>Your address (receive)</label>
+        <div class="recovBox addr" id="myAddress" style="color:#7ab8f0">—</div>
+        <div class="miniBtns"><button id="copyAddressBtn">Copy</button></div>
+      </div>
+      <div class="field">
+        <label>Recovery key · 64 hex · <span style="color:#ce8f8f">keep secret</span></label>
+        <div class="recovBox" id="myRecovery">•••••••• (hidden)</div>
+        <div class="miniBtns">
+          <button id="revealKeyBtn">Reveal</button>
+          <button id="copyKeyBtn">Copy</button>
+          <button id="newWalletBtn">New wallet</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Import wallet (paste recovery key)</label>
+        <textarea id="importKey" placeholder="paste 64-hex private key"></textarea>
+        <div class="miniBtns"><button id="importBtn">Import</button></div>
+        <div class="warn">Importing replaces current wallet. Back up first!</div>
+      </div>
+    </div>
+  </details>
+
+  <details open>
+    <summary>Send BOND</summary>
+    <div class="panel">
+      <div class="field">
+        <label>To address (40 hex)</label>
+        <input id="sendTo" placeholder="recipient address" />
+      </div>
+      <div class="field">
+        <label>Amount (BOND)</label>
+        <input id="sendAmount" placeholder="0.10000000" value="0.1" />
+      </div>
+      <div class="field">
+        <label>Fee (BOND) · min 0.00001000</label>
+        <input id="sendFee" placeholder="0.00001000" value="0.00001000" />
+      </div>
+      <div class="miniBtns"><button id="sendBtn">Sign &amp; Broadcast</button></div>
+      <div id="sendStatus" style="font-size:10px;margin-top:6px;"></div>
+      <div style="font-size:10px;color:#777;margin-top:12px;letter-spacing:1px;text-transform:uppercase;">Pending transactions</div>
+      <div class="txList" id="pendingList"></div>
+    </div>
+  </details>
+
+  <details id="chainDetails">
+    <summary>Blockchain · height <span id="chainHeightSum">0</span></summary>
+    <div class="panel"><div class="blockList" id="blockList"></div></div>
+  </details>
+
+  <details id="p2pDetails">
+    <summary>P2P Network · <span id="peerCountSum">0</span> connected</summary>
+    <div class="panel">
+      <div style="font-size:11px;color:#777;margin-bottom:12px;">
+        Peer ID: <span class="addr" id="myIdDisplay">—</span>
+      </div>
+      <div style="font-size:11px;color:#8fce8f;margin-bottom:12px;" id="trackerStatus">Joining room…</div>
+      <div class="field">
+        <label>Network secret (optional — peers must match)</label>
+        <input id="netSecret" placeholder="leave blank for public network" />
+        <div class="miniBtns"><button id="applySecretBtn">Apply</button></div>
+        <div class="hint">If set, only peers who paste the same secret can connect. Kills drive-by Sybils.</div>
+      </div>
+      <div class="peersList" id="peersList"></div>
+    </div>
+  </details>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bittorrent-tracker@9.19.0/dist/bittorrent-tracker.min.js"></script>
+
+<script>
+(function () {
+  // ============================================================
+  // CONFIG — v5 hardening
+  // ============================================================
+  const CHAIN_KEY = 'bondcoin_v5_chain';
+  const WALLET_KEY = 'bondcoin_v5_wallet';
+  const PEER_KEY  = 'bondcoin_v5_peerid';
+  const SECRET_KEY = 'bondcoin_v5_secret';
+  const COIN_PRICE_PLN = 11.62;
+  const SAT_PER_BOND = 100000000;
+
+  // Consensus
+  const DIFF_LEN = 4;                 // starts at "0000"
+  const TARGET_BLOCK_SECONDS = 30;    // aim for one block every 30 s
+  const RETARGET_INTERVAL = 20;       // retarget every 20 blocks
+  const BLOCK_REWARD_BOND = 50;       // 50 BOND per block
+  const HALVING_INTERVAL = 210000;    // halve every 210,000 blocks
+  const COINBASE_MATURITY = 100;      // mined reward spendable after 100 blocks
+  const MIN_FEE_SAT = 1000;           // 0.00001 BOND minimum fee
+  const MAX_MEMPOOL = 500;
+  const PER_SENDER_MEMPOOL = 20;
+  const MAX_TXS_PER_BLOCK = 40;
+  const FINALITY_DEPTH = 6;           // show "final" when 6 blocks deep
+  const CHECKPOINT_DEPTH = 2000;      // checkpoint every 2000 blocks (client refuses rewrites below)
+
+  const GPU_W = 128, GPU_H = 128, GPU_ITERS = 8;
+  const GPU_HASHES_PER_PASS = GPU_W * GPU_H * GPU_ITERS;
+  const GPU_NONCE_MOD = 10000000;
+
+  const TRACKERS = [
+    'wss://tracker.openwebtorrent.com',
+    'wss://tracker.btorrent.xyz',
+    'wss://tracker.webtorrent.dev'
+  ];
+  const ROOM = 'bondcoin-v5-main';
+
+  // ============================================================
+  // STATE
+  // ============================================================
+  let chain = [];
+  let mempool = [];
+  let myKeyPair = null;
+  let myPubJwk = null;
+  let myAddress = '';
+  let myRecovery = '';
+  let balanceConfirmed = 0;
+  let balanceUnconfirmed = 0;
+  let totalHashes = 0;
+  let foundBlocks = 0;
+  let mining = false;
+  let mode = 'cpu';
+  let worker = null;
+  let gpu = null;
+  let rateSamples = [];
+  let lastRateTime = 0, lastHashCount = 0;
+  let myPeerId = '';
+  let myNonce = 0;
+  let lastTipHash = '';
+  let netSecret = '';
+
+  const peers = [];
+  const peerKeyToPeer = new Map();
+  let trackerClient = null;
+
+  const $ = id => document.getElementById(id);
+  const balanceConfEl = $('balanceConfirmed'), balanceUnconfEl = $('balanceUnconfirmed');
+  const plnValueEl = $('plnValue'), priceEl = $('priceDisplay');
+  const hashesEl = $('hashes'), hashrateEl = $('hashrate');
+  const foundEl = $('found'), nonceEl = $('nonce'), hashEl = $('hash');
+  const difficultyEl = $('difficulty'), logEl = $('log');
+  const startBtn = $('startBtn'), stopBtn = $('stopBtn');
+  const modeCpu = $('modeCpu'), modeGpu = $('modeGpu');
+  const chainHeightEl = $('chainHeight'), cumWorkEl = $('cumWork');
+  const peerCountEl = $('peerCount'), pendingCountEl = $('pendingCount');
+  const chainHeightSum = $('chainHeightSum'), peerCountSum = $('peerCountSum');
+  const blockListEl = $('blockList'), peersListEl = $('peersList');
+  const myIdDisplay = $('myIdDisplay');
+  const myAddressEl = $('myAddress'), myRecoveryEl = $('myRecovery');
+  const importKeyEl = $('importKey');
+  const sendToEl = $('sendTo'), sendAmountEl = $('sendAmount'), sendFeeEl = $('sendFee');
+  const sendStatusEl = $('sendStatus');
+  const pendingListEl = $('pendingList');
+  const trackerStatusEl = $('trackerStatus');
+  const netSecretEl = $('netSecret');
+
+  priceEl.textContent = COIN_PRICE_PLN.toFixed(2) + ' zł';
+
+  // ============================================================
+  // UTILS
+  // ============================================================
+  const K256 = new Uint32Array([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ]);
+  const rotr32 = (x, n) => (x >>> n) | (x << (32 - n));
+
+  function sha256Hex(str) {
+    const bytes = new TextEncoder().encode(str);
+    const l = bytes.length;
+    const total = (((l + 9) + 63) >> 6) << 6;
+    const m = new Uint8Array(total);
+    m.set(bytes); m[l] = 0x80;
+    const dv = new DataView(m.buffer);
+    const bits = l * 8;
+    dv.setUint32(total - 8, Math.floor(bits / 0x100000000));
+    dv.setUint32(total - 4, bits >>> 0);
+    const H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+    const W = new Uint32Array(64);
+    for (let off = 0; off < total; off += 64) {
+      for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr32(W[i-15],7) ^ rotr32(W[i-15],18) ^ (W[i-15]>>>3);
+        const s1 = rotr32(W[i-2],17) ^ rotr32(W[i-2],19) ^ (W[i-2]>>>10);
+        W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0;
+      }
+      let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr32(e,6) ^ rotr32(e,11) ^ rotr32(e,25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K256[i] + W[i]) >>> 0;
+        const S0 = rotr32(a,2) ^ rotr32(a,13) ^ rotr32(a,22);
+        const mj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + mj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+      H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+    }
+    let out = '';
+    for (let i = 0; i < 8; i++) out += H[i].toString(16).padStart(8, '0');
+    return out;
+  }
+
+  const pad7 = n => String(n).padStart(7, '0');
+  function blockHeader32(prevH8, txrH8, nonce) {
+    return prevH8 + txrH8 + pad7(nonce) + '\x80' + '\u0000'.repeat(8);
+  }
+  function sha256Hex32(str) { return sha256Hex(str); }
+
+  function fmtBond(sat) { return (sat / SAT_PER_BOND).toFixed(8); }
+  function fmtPln(sat)  { return ((sat / SAT_PER_BOND) * COIN_PRICE_PLN).toFixed(2) + ' zł'; }
+  function shortId(id) { return id ? id.slice(0, 8) : '?'; }
+  function fmtRate(h) {
+    if (h >= 1e9) return (h / 1e9).toFixed(2) + ' GH/s';
+    if (h >= 1e6) return (h / 1e6).toFixed(2) + ' MH/s';
+    if (h >= 1e3) return (h / 1e3).toFixed(2) + ' kH/s';
+    return h.toLocaleString() + ' H/s';
+  }
+  function hex8ToUints(hex8) {
+    const hi = (hex8.charCodeAt(0) << 24) | (hex8.charCodeAt(1) << 16) | (hex8.charCodeAt(2) << 8) | hex8.charCodeAt(3);
+    const lo = (hex8.charCodeAt(4) << 24) | (hex8.charCodeAt(5) << 16) | (hex8.charCodeAt(6) << 8) | hex8.charCodeAt(7);
+    return [hi >>> 0, lo >>> 0];
+  }
+  function bufToHex(buf) { return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join(''); }
+  function hexToBuf(hex) {
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+    return out;
+  }
+
+  // ============================================================
+  // DIFFICULTY / WORK
+  // ============================================================
+  // Difficulty is stored as a hex prefix length + a leading nibble value.
+  // We represent it as { hex: "0000", value: <number> } where "value" is
+  // the probability of a hash meeting it, i.e. 16^(-len) * (nibble/16 + 1/16)
+  // Simplified: we store the hex string, and compute work per block as
+  // 16^(len). A block with prefix "0000" has work 65536.
+  function workOfHex(hex) {
+    // work = 16^len — treat as a big number via logarithm
+    return Math.pow(16, hex.length);
+  }
+  // Cumulative work over chain (sum of 16^len per block)
+  function cumulativeWork(c) {
+    let w = 0;
+    for (let i = 1; i < c.length; i++) w += workOfHex(c[i].difficulty || '0000');
+    return w;
+  }
+
+  // Retarget: given previous `RETARGET_INTERVAL` blocks, compute new diff len.
+  // Uses median-of-last-11 timestamps for the tip to prevent timestamp games.
+  function medianOfLast11(c) {
+    const n = c.length;
+    const from = Math.max(1, n - 11);
+    const times = [];
+    for (let i = from; i < n; i++) times.push(c[i].timestamp);
+    times.sort((a, b) => a - b);
+    return times[Math.floor(times.length / 2)];
+  }
+  function computeExpectedDifficulty(c) {
+    if (c.length < RETARGET_INTERVAL + 1) return '0000';
+    const start = c.length - RETARGET_INTERVAL - 1;
+    const end = c.length - 1;
+    const span = c[end].timestamp - c[start].timestamp;
+    const expected = RETARGET_INTERVAL * TARGET_BLOCK_SECONDS * 1000;
+    const curLen = (c[end].difficulty || '0000').length;
+    if (span <= 0) return '0'.repeat(curLen + 1);
+    const ratio = expected / span;
+    let newLen = curLen + Math.floor(Math.log2(ratio));
+    if (newLen < 3) newLen = 3;
+    if (newLen > 8) newLen = 8;      // cap — GPU can't handle more in a browser
+    return '0'.repeat(newLen);
+  }
+
+  // ============================================================
+  // WALLET
+  // ============================================================
+  async function generateWallet() {
+    const kp = await crypto.subtle.generateKey(
+      { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']
+    );
+    const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+    await setWalletFromJwk(jwk);
+  }
+  async function setWalletFromJwk(jwk) {
+    const priv = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+    const pubJwk = { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y };
+    myKeyPair = priv; myPubJwk = pubJwk;
+    const x = hexToBuf(jwk.x), y = hexToBuf(jwk.y);
+    const concat = new Uint8Array(64);
+    concat.set(x, 0); concat.set(y, 32);
+    const digest = await crypto.subtle.digest('SHA-256', concat);
+    myAddress = bufToHex(digest).slice(0, 40);
+    myRecovery = jwk.d;
+    try { localStorage.setItem(WALLET_KEY, JSON.stringify(jwk)); } catch (e) {}
+    myAddressEl.textContent = myAddress;
+    myRecoveryEl.textContent = '•••••••• (hidden)';
+    recomputeWallet();
+    log('wallet ready · ' + shortId(myAddress), 'info');
+  }
+  async function importWalletFromRecovery(hexKey) {
+    if (!/^[0-9a-f]{64}$/i.test(hexKey)) throw new Error('recovery key must be 64 hex chars');
+    const pkcs8 = hexToBuf('302e0201010420' + hexKey.toLowerCase() + 'a00706052b8104000a');
+    const priv = await crypto.subtle.importKey('pkcs8', pkcs8, { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+    const jwk = await crypto.subtle.exportKey('jwk', priv);
+    await setWalletFromJwk(jwk);
+  }
+  async function loadOrCreateWallet() {
+    try {
+      const jwk = JSON.parse(localStorage.getItem(WALLET_KEY));
+      if (jwk && jwk.d) { await setWalletFromJwk(jwk); return; }
+    } catch (e) {}
+    await generateWallet();
+  }
+
+  function canonicalTx(tx) {
+    return JSON.stringify({ from: tx.from, to: tx.to, amount: tx.amount, fee: tx.fee, nonce: tx.nonce });
+  }
+  async function signTx(tx) {
+    const msg = new TextEncoder().encode(canonicalTx(tx));
+    const sigBuf = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, myKeyPair, msg);
+    tx.sig = bufToHex(sigBuf);
+    tx.pubX = myPubJwk.x;
+    tx.pubY = myPubJwk.y;
+    return tx;
+  }
+  async function verifyTx(tx) {
+    try {
+      if (!tx.from || !tx.to || tx.from === tx.to) return false;
+      if (!/^[0-9a-f]{40}$/i.test(tx.from) || !/^[0-9a-f]{40}$/i.test(tx.to)) return false;
+      if (!Number.isFinite(tx.amount) || tx.amount <= 0 || tx.amount > 1e18) return false;
+      if (!Number.isFinite(tx.fee) || tx.fee < MIN_FEE_SAT || tx.fee > 1e18) return false;
+      if (!Number.isInteger(tx.nonce) || tx.nonce < 0) return false;
+      if (!tx.sig || !tx.pubX || !tx.pubY) return false;
+      const concat = new Uint8Array(64);
+      concat.set(hexToBuf(tx.pubX), 0); concat.set(hexToBuf(tx.pubY), 32);
+      const digest = await crypto.subtle.digest('SHA-256', concat);
+      if (bufToHex(digest).slice(0, 40) !== tx.from.toLowerCase()) return false;
+      const pub = await crypto.subtle.importKey('jwk',
+        { kty: 'EC', crv: 'P-256', x: tx.pubX, y: tx.pubY },
+        { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+      const msg = new TextEncoder().encode(canonicalTx(tx));
+      return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, hexToBuf(tx.sig), msg);
+    } catch (e) { return false; }
+  }
+
+  // ============================================================
+  // LEDGER
+  // ============================================================
+  // Returns { balance, lastNonce, pendingBalance, spendable } for an address
+  function computeAddressState(addr, upToIndex = chain.length - 1) {
+    let bal = 0, lastNonce = -1;
+    for (let i = 1; i <= upToIndex; i++) {
+      const blk = chain[i];
+      if (blk.reward && blk.reward.kind === 'coin' && blk.minerId === addr && blk.reward.spendable) {
+        bal += blk.reward.bond_sat;
+      }
+      if (!blk.txs) continue;
+      for (const tx of blk.txs) {
+        if (tx.from === addr) { bal -= (tx.amount + tx.fee); lastNonce = Math.max(lastNonce, tx.nonce); }
+        if (tx.to === addr)   { bal += tx.amount; }
+      }
+    }
+    return { balance: bal, lastNonce };
+  }
+
+  function recomputeWallet() {
+    if (!myAddress) return;
+    const conf = computeAddressState(myAddress);
+    balanceConfirmed = conf.balance;
+    // Unconfirmed = confirmed + pending incoming - pending outgoing
+    let extra = 0;
+    for (const tx of mempool) {
+      if (tx.to === myAddress) extra += tx.amount;
+      if (tx.from === myAddress) extra -= (tx.amount + tx.fee);
+    }
+    balanceUnconfirmed = balanceConfirmed + extra;
+    myNonce = conf.lastNonce + 1;
+    updateUI();
+  }
+
+  // Block reward is fixed per height (halving), independent of hash
+  function blockReward(height) {
+    const halvings = Math.floor(height / HALVING_INTERVAL);
+    const reward = BLOCK_REWARD_BOND / Math.pow(2, halvings);
+    return Math.floor(reward * SAT_PER_BOND);
+  }
+
+  // ============================================================
+  // TX ROOT — strict order, no sorting
+  // ============================================================
+  function computeTxRoot(txs) {
+    if (!txs || txs.length === 0) return sha256Hex('empty');
+    // Concatenate in order, do NOT sort
+    let s = '';
+    for (const t of txs) s += sha256Hex(canonicalTx(t) + (t.sig || ''));
+    return sha256Hex(s);
+  }
+
+  // ============================================================
+  // BLOCKCHAIN
+  // ============================================================
+  const GENESIS_HASH = sha256Hex('bondcoin-genesis-v5');
+  function createGenesis() {
+    return {
+      index: 0, prevHash: '0'.repeat(64), timestamp: 1700000000000, nonce: 0,
+      hash: GENESIS_HASH, minerId: 'genesis', txs: [], txRoot: sha256Hex('empty'),
+      difficulty: '0000', reward: { kind: 'none' }
+    };
+  }
+
+  function validateBlock(block, parent) {
+    if (!block || !parent) return false;
+    if (block.index !== parent.index + 1) return false;
+    if (block.prevHash !== parent.hash) return false;
+    if (!block.hash.startsWith(block.difficulty)) return false;
+    if (typeof block.nonce !== 'number') return false;
+    if (!Array.isArray(block.txs)) return false;
+    if (block.txs.length > MAX_TXS_PER_BLOCK) return false;
+    const txRoot = computeTxRoot(block.txs);
+    if (txRoot !== block.txRoot) return false;
+    const msg = blockHeader32(block.prevHash.slice(0, 8), txRoot.slice(0, 8), block.nonce);
+    if (sha256Hex32(msg) !== block.hash) return false;
+    // Reward check
+    if (!block.reward || block.reward.kind !== 'coin') return false;
+    if (block.reward.bond_sat !== blockReward(block.index)) return false;
+    return true;
+  }
+
+  async function validateBlockAsync(block, parent) {
+    if (!validateBlock(block, parent)) return false;
+    for (const tx of block.txs) {
+      if (!(await verifyTx(tx))) return false;
+    }
+    // Check coinbase maturity
+    if (block.reward.spendable) {
+      if (block.index < COINBASE_MATURITY) return false;
+      if (!block.reward.spendableAt) return false;
+      if (block.index < block.reward.spendableAt) return false;
+    }
+    return true;
+  }
+
+  async function validateChainAsync(c) {
+    if (!Array.isArray(c) || c.length === 0) return false;
+    if (c[0].hash !== GENESIS_HASH) return false;
+    for (let i = 1; i < c.length; i++) {
+      if (!(await validateBlockAsync(c[i], c[i - 1]))) return false;
+    }
+    return true;
+  }
+
+  function saveChain() { try { localStorage.setItem(CHAIN_KEY, JSON.stringify(chain)); } catch (e) {} }
+  function loadChain() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CHAIN_KEY));
+      if (Array.isArray(saved) && saved.length && saved[0].hash === GENESIS_HASH) return saved;
+    } catch (e) {}
+    return [createGenesis()];
+  }
+
+  function tip() { return chain[chain.length - 1]; }
+
+  // ============================================================
+  // MEMPOOL
+  // ============================================================
+  async function tryAcceptTx(tx, fromPeer) {
+    if (!(await verifyTx(tx))) { log('tx rejected: invalid', 'err'); return false; }
+    if (mempool.some(t => t.sig === tx.sig)) return false;
+    // Per-sender cap
+    let senderCount = 0;
+    for (const t of mempool) if (t.from === tx.from) senderCount++;
+    if (senderCount >= PER_SENDER_MEMPOOL) { log('tx rejected: sender mempool full', 'err'); return false; }
+    // Global cap
+    if (mempool.length >= MAX_MEMPOOL) {
+      // Evict lowest-fee
+      mempool.sort((a, b) => b.fee - a.fee);
+      mempool.pop();
+    }
+    const st = computeAddressState(tx.from);
+    let pendDebit = 0, pendNonceMax = -1;
+    for (const t of mempool) {
+      if (t.from === tx.from) { pendDebit += t.amount + t.fee; pendNonceMax = Math.max(pendNonceMax, t.nonce); }
+    }
+    if (tx.nonce !== st.lastNonce + 1 && tx.nonce !== pendNonceMax + 1) { log('tx rejected: bad nonce', 'err'); return false; }
+    if (st.balance - pendDebit < tx.amount + tx.fee) { log('tx rejected: insufficient balance', 'err'); return false; }
+    mempool.push(tx);
+    updateUI(); renderPending();
+    if (!fromPeer) broadcastTx(tx);
+    return true;
+  }
+
+  async function tryAcceptBlock(block, fromPeer) {
+    const t = tip();
+    if (block.index !== t.index + 1 || block.prevHash !== t.hash) return false;
+    if (!(await validateBlockAsync(block, t))) return false;
+    chain.push(block);
+    saveChain();
+    const included = new Set(block.txs.map(x => x.sig));
+    mempool = mempool.filter(tx => !included.has(tx.sig));
+    onChainChanged(block);
+    return true;
+  }
+
+  // Fork choice: longest **cumulative work** wins
+  async function tryAcceptChain(candidate) {
+    if (!Array.isArray(candidate)) return false;
+    if (candidate.length < 1) return false;
+    // Checkpoint: cannot rewrite below (length - CHECKPOINT_DEPTH)
+    if (chain.length > CHECKPOINT_DEPTH) {
+      const cpIndex = chain.length - CHECKPOINT_DEPTH;
+      if (candidate.length <= cpIndex) return false;
+      if (candidate[cpIndex].hash !== chain[cpIndex].hash) {
+        log('rejecting chain: rewrites checkpoint', 'err');
+        return false;
+      }
+    }
+    const candWork = cumulativeWork(candidate);
+    const curWork = cumulativeWork(chain);
+    if (candWork <= curWork) return false;
+    if (!(await validateChainAsync(candidate))) return false;
+
+    const oldLen = chain.length;
+    chain = candidate;
+    saveChain();
+    const inChain = new Set();
+    for (const b of chain) for (const tx of (b.txs || [])) inChain.add(tx.sig);
+    mempool = mempool.filter(tx => !inChain.has(tx.sig));
+    onChainChanged(null);
+    log('chain synced · height ' + (chain.length - 1) + ' (was ' + (oldLen - 1) + ')', 'peer');
+    return true;
+  }
+
+  function onChainChanged(newBlock) {
+    // Maturity: mark newly mature coinbases as spendable in our in-memory view
+    // (stored in block.reward.spendableAt once, then we just check age)
+    for (let i = 1; i < chain.length; i++) {
+      const b = chain[i];
+      if (b.reward && b.reward.kind === 'coin' && !b.reward.spendableAt && chain.length - 1 - i >= COINBASE_MATURITY) {
+        b.reward.spendableAt = i + COINBASE_MATURITY;
+        b.reward.spendable = true;
+      }
+    }
+    recomputeWallet();
+    renderBlockList();
+    renderPending();
+    if (mining) restartMiningForNewTip();
+    if (newBlock) {
+      const r = newBlock.reward;
+      const who = newBlock.minerId === myAddress ? 'you' : shortId(newBlock.minerId);
+      log('block #' + newBlock.index + ' ✓ +' + fmtBond(r.bond_sat) + ' BOND · ' + who, 'coin');
+    }
+    // Reorg warning
+    if (lastTipHash && newBlock && newBlock.hash !== lastTipHash && newBlock.index <= lastTipHashHeight) {
+      log('⚠ reorg detected at height ' + newBlock.index, 'warn');
+    }
+    lastTipHash = tip().hash;
+  }
+  let lastTipHashHeight = 0;
+
+  // ============================================================
+  // RENDER
+  // ============================================================
+  function updateUI() {
+    balanceConfEl.textContent = fmtBond(balanceConfirmed);
+    balanceUnconfEl.textContent = fmtBond(balanceUnconfirmed);
+    plnValueEl.textContent = fmtPln(balanceConfirmed);
+    hashesEl.textContent = totalHashes.toLocaleString();
+    foundEl.textContent = foundBlocks;
+    const h = Math.max(0, chain.length - 1);
+    chainHeightEl.textContent = h;
+    chainHeightSum.textContent = h;
+    lastTipHashHeight = h;
+    cumWorkEl.textContent = cumulativeWork(chain).toLocaleString();
+    difficultyEl.textContent = tip().difficulty || '0000';
+    pendingCountEl.textContent = mempool.length;
+    const open = peers.filter(p => p.state === 'open').length;
+    peerCountEl.textContent = open;
+    peerCountSum.textContent = open;
+  }
+
+  function log(msg, cls) {
+    const d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = msg;
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+    while (logEl.childNodes.length > 200) logEl.removeChild(logEl.firstChild);
+  }
+
+  function showHash(h) {
+    const len = DIFF_LEN;
+    hashEl.innerHTML = '<span class="prefix">' + h.slice(0, len) + '</span>' + h.slice(len);
+  }
+
+  function renderBlockList() {
+    const end = chain.length;
+    const start = Math.max(0, end - 12);
+    let html = '';
+    for (let i = end - 1; i >= start; i--) {
+      const b = chain[i];
+      const cls = b.minerId === myAddress ? 'mine' : (b.minerId === 'genesis' ? '' : 'pid');
+      const final = (end - 1 - i) >= FINALITY_DEPTH ? '✓' : (end - 1 - i) + '';
+      html += '<div class="blk">'
+            +   '<span>#' + b.index + '</span>'
+            +   '<span class="hi">' + b.hash.slice(0, 20) + '…</span>'
+            +   '<span>' + (b.reward?.kind || 'genesis') + '</span>'
+            +   '<span class="' + cls + '">' + (b.minerId === 'genesis' ? 'genesis' : shortId(b.minerId)) + '</span>'
+            +   '<span class="fin">' + final + '</span>';
+      if (b.txs && b.txs.length) {
+        html += '<div class="txs">' + b.txs.length + ' tx · ' +
+          b.txs.map(t => shortId(t.from) + '→' + shortId(t.to) + ' ' + fmtBond(t.amount)).join(', ')
+          + '</div>';
+      }
+      html += '</div>';
+    }
+    blockListEl.innerHTML = html;
+  }
+
+  function renderPending() {
+    if (!mempool.length) { pendingListEl.innerHTML = '<div style="color:#555;font-size:10px;padding:4px 0;">empty</div>'; return; }
+    let html = '';
+    for (const tx of mempool.slice(-20).reverse()) {
+      html += '<div class="tx"><span>' + shortId(tx.from) + '→' + shortId(tx.to) + '</span>'
+            + '<span>' + fmtBond(tx.amount) + ' BOND</span>'
+            + '<span>nonce ' + tx.nonce + '</span></div>';
+    }
+    pendingListEl.innerHTML = html;
+  }
+
+  function renderPeersList() {
+    if (!peers.length) { peersListEl.innerHTML = '<div style="color:#555;font-size:10px;padding:4px 0;">no peers yet</div>'; return; }
+    let html = '';
+    for (const p of peers) {
+      html += '<div class="peer ' + p.state + '">'
+            +   '<span class="pid">' + shortId(p.label) + '</span>'
+            +   '<span class="state">' + p.state + '</span>'
+            + '</div>';
+    }
+    peersListEl.innerHTML = html;
+  }
+
+  // ============================================================
+  // CPU WORKER
+  // ============================================================
+  const workerCode = `
+    let mining = false, nonce = 0, hashCount = 0, lastReport = 0, prevH8 = '', txrH8 = '', diffLen = 4;
+    async function sha256Hex(msg) {
+      const buf = new TextEncoder().encode(msg);
+      const h = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2,'0')).join('');
+    }
+    function pad7(n) { return String(n).padStart(7, '0'); }
+    async function loop() {
+      if (!mining) return;
+      let found = null, lastHash = '';
+      const batch = 300;
+      const ph = prevH8, tr = txrH8;
+      const target = '0'.repeat(diffLen);
+      for (let i = 0; i < batch && mining; i++) {
+        const msg = ph + tr + pad7(nonce) + '\\u0080\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000';
+        const hash = await sha256Hex(msg);
+        lastHash = hash; hashCount++;
+        if (hash.startsWith(target)) { found = { nonce, hash }; break; }
+        nonce = (nonce + 1) % 10000000;
+      }
+      const now = Date.now();
+      if (now - lastReport > 200) {
+        self.postMessage({ type: 'progress', hashCount, nonce, lastHash });
+        hashCount = 0; lastReport = now;
+      }
+      if (found) {
+        self.postMessage({ type: 'found', ...found, prevH8: ph, txrH8: tr });
+        nonce = Math.floor(Math.random() * 10000000);
+      }
+      if (mining) setTimeout(loop, 0);
+    }
+    self.onmessage = e => {
+      const d = e.data;
+      if (d.type === 'start') {
+        mining = false; prevH8 = d.prevHash8; txrH8 = d.txRoot8; diffLen = d.diffLen || 4;
+        nonce = d.nonce || 0; hashCount = 0; lastReport = 0;
+        setTimeout(() => { mining = true; loop(); }, 10);
+      } else if (d.type === 'stop') { mining = false; }
+    };
+  `;
+  function createWorker() {
+    const blob = new Blob([workerCode], { type: 'application/javascript' });
+    return new Worker(URL.createObjectURL(blob));
+  }
+
+  // ============================================================
+  // GPU MINER
+  // ============================================================
+  const VERT_SRC = `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
+`;
+  const FRAG_SRC = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp uint;
+#define GPUW ${GPU_W}
+#define ITERS ${GPU_ITERS}
+uniform uint uBase;
+uniform uint uDiffVal;
+uniform int  uDiffLen;
+uniform uint uPrevHi;
+uniform uint uPrevLo;
+uniform uint uTxrHi;
+uniform uint uTxrLo;
+out vec4 fragColor;
+const uint K[64] = uint[64](
+  0x428a2f98u,0x71374491u,0xb5c0fbcfu,0xe9b5dba5u,0x3956c25bu,0x59f111f1u,0x923f82a4u,0xab1c5ed5u,
+  0xd807aa98u,0x12835b01u,0x243185beu,0x550c7dc3u,0x72be5d74u,0x80deb1feu,0x9bdc06a7u,0xc19bf174u,
+  0xe49b69c1u,0xefbe4786u,0x0fc19dc6u,0x240ca1ccu,0x2de92c6fu,0x4a7484aau,0x5cb0a9dcu,0x76f988dau,
+  0x983e5152u,0xa831c66du,0xb00327c8u,0xbf597fc7u,0xc6e00bf3u,0xd5a79147u,0x06ca6351u,0x14292967u,
+  0x27b70a85u,0x2e1b2138u,0x4d2c6dfcu,0x53380d13u,0x650a7354u,0x766a0abbu,0x81c2c92eu,0x92722c85u,
+  0xa2bfe8a1u,0xa81a664bu,0xc24b8b70u,0xc76c51a3u,0xd192e819u,0xd6990624u,0xf40e3585u,0x106aa070u,
+  0x19a4c116u,0x1e376c08u,0x2748774cu,0x34b0bcb5u,0x391c0cb3u,0x4ed8aa4au,0x5b9cca4fu,0x682e6ff3u,
+  0x748f82eeu,0x78a5636fu,0x84c87814u,0x8cc70208u,0x90befffau,0xa4506cebu,0xbef9a3f7u,0xc67178f2u
+);
+uint rotr(uint x, uint n) { return (x >> n) | (x << (32u - n)); }
+void sha32(uint nonce, out uint h0, out uint h1) {
+  uint W[64];
+  uint n = nonce;
+  uint d0 = n / 1000000u; n -= d0 * 1000000u;
+  uint d1 = n / 100000u;  n -= d1 * 100000u;
+  uint d2 = n / 10000u;   n -= d2 * 10000u;
+  uint d3 = n / 1000u;    n -= d3 * 1000u;
+  uint d4 = n / 100u;     n -= d4 * 100u;
+  uint d5 = n / 10u;      n -= d5 * 10u;
+  uint d6 = n;
+  W[0] = uPrevHi; W[1] = uPrevLo;
+  W[2] = uTxrHi;  W[3] = uTxrLo;
+  W[4] = ((d0+48u) << 24) | ((d1+48u) << 16) | ((d2+48u) << 8) | (d3+48u);
+  W[5] = ((d4+48u) << 24) | ((d5+48u) << 16) | ((d6+48u) << 8) | 0x80u;
+  for (int i = 6; i < 14; ++i) W[i] = 0u;
+  W[14] = 0u; W[15] = 256u;
+  uint a = 0x6a09e667u, b = 0xbb67ae85u, c = 0x3c6ef372u, d = 0xa54ff53au;
+  uint e = 0x510e527fu, f = 0x9b05688cu, g = 0x1f83d9abu, h = 0x5be0cd19u;
+  for (int i = 0; i < 64; ++i) {
+    if (i >= 16) {
+      uint s0 = rotr(W[i-15], 7u) ^ rotr(W[i-15], 18u) ^ (W[i-15] >> 3u);
+      uint s1 = rotr(W[i-2], 17u) ^ rotr(W[i-2], 19u) ^ (W[i-2] >> 10u);
+      W[i] = W[i-16] + s0 + W[i-7] + s1;
+    }
+    uint S1 = rotr(e, 6u) ^ rotr(e, 11u) ^ rotr(e, 25u);
+    uint ch = (e & f) ^ (~e & g);
+    uint t1 = h + S1 + ch + K[i] + W[i];
+    uint S0 = rotr(a, 2u) ^ rotr(a, 13u) ^ rotr(a, 22u);
+    uint mj = (a & b) ^ (a & c) ^ (b & c);
+    uint t2 = S0 + mj;
+    h = g; g = f; f = e; e = d + t1;
+    d = c; c = b; b = a; a = t1 + t2;
+  }
+  h0 = 0x6a09e667u + a;
+  h1 = 0xbb67ae85u + b;
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  uint idx = uint(p.y) * uint(GPUW) + uint(p.x);
+  uint base = uBase + idx * uint(ITERS);
+  for (int j = 0; j < ITERS; ++j) {
+    uint nn = (base + uint(j)) % 10000000u;
+    uint h0, h1;
+    sha32(nn, h0, h1);
+    uint top = (uDiffLen >= 8) ? h0 : (h0 >> (32u - 4u * uint(uDiffLen)));
+    if (top == uDiffVal) {
+      fragColor = vec4(
+        float((nn >> 16u) & 255u) / 255.0,
+        float((nn >>  8u) & 255u) / 255.0,
+        float( nn        & 255u) / 255.0, 1.0
+      );
+      return;
+    }
+  }
+  fragColor = vec4(0.0);
+}
+`;
+
+  function createGPUMiner(onBatch) {
+    const canvas = document.createElement('canvas');
+    canvas.width = GPU_W; canvas.height = GPU_H;
+    canvas.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;';
+    document.body.appendChild(canvas);
+    const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false,
+      preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    if (!gl) { canvas.remove(); return null; }
+    gl.disable(gl.DITHER); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    gl.viewport(0, 0, GPU_W, GPU_H);
+    gl.clearColor(0, 0, 0, 0);
+    function compile(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        console.error('shader:', gl.getShaderInfoLog(s)); gl.deleteShader(s); return null;
+      }
+      return s;
+    }
+    const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+    const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+    if (!vs || !fs) { canvas.remove(); return null; }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); return null; }
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+    const uBase = gl.getUniformLocation(prog, 'uBase');
+    const uDiffVal = gl.getUniformLocation(prog, 'uDiffVal');
+    const uDiffLen = gl.getUniformLocation(prog, 'uDiffLen');
+    const uPrevHi = gl.getUniformLocation(prog, 'uPrevHi');
+    const uPrevLo = gl.getUniformLocation(prog, 'uPrevLo');
+    const uTxrHi = gl.getUniformLocation(prog, 'uTxrHi');
+    const uTxrLo = gl.getUniformLocation(prog, 'uTxrLo');
+    const pixels = new Uint8Array(GPU_W * GPU_H * 4);
+    const nonces = [];
+    let running = false, base = 0, rafId = 0;
+    let curPrevH8 = '0'.repeat(8), curTxrH8 = '0'.repeat(8);
+    function setDiff(hex) {
+      const len = hex.length;
+      const val = parseInt(hex, 16) >>> 0;
+      gl.uniform1ui(uDiffVal, val);
+      gl.uniform1i(uDiffLen, len);
+    }
+    function frame() {
+      if (!running) return;
+      const ph = curPrevH8, tr = curTxrH8;
+      gl.uniform1ui(uBase, base);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.readPixels(0, 0, GPU_W, GPU_H, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      nonces.length = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] !== 0) nonces.push((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2]);
+      }
+      base = (base + GPU_HASHES_PER_PASS) % GPU_NONCE_MOD;
+      onBatch(GPU_HASHES_PER_PASS, nonces, ph, tr);
+      rafId = requestAnimationFrame(frame);
+    }
+    return {
+      setHeaders(prevH8, txrH8, diffHex) {
+        curPrevH8 = prevH8; curTxrH8 = txrH8;
+        const [phi, plo] = hex8ToUints(prevH8);
+        const [thi, tlo] = hex8ToUints(txrH8);
+        gl.uniform1ui(uPrevHi, phi); gl.uniform1ui(uPrevLo, plo);
+        gl.uniform1ui(uTxrHi, thi); gl.uniform1ui(uTxrLo, tlo);
+        setDiff(diffHex);
+      },
+      start() { if (running) return; running = true; rafId = requestAnimationFrame(frame); },
+      stop()  { running = false; if (rafId) cancelAnimationFrame(rafId); },
+      dispose() { this.stop(); canvas.remove(); }
+    };
+  }
+
+  // ============================================================
+  // MINING
+  // ============================================================
+  function tickRate() {
+    const now = performance.now();
+    if (now - lastRateTime > 800) {
+      const delta = totalHashes - lastHashCount;
+      const dt = (now - lastRateTime) / 1000;
+      const rate = Math.round(delta / dt);
+      rateSamples.push(rate);
+      if (rateSamples.length > 5) rateSamples.shift();
+      const avg = Math.round(rateSamples.reduce((a, b) => a + b, 0) / rateSamples.length);
+      hashrateEl.textContent = fmtRate(avg);
+      lastRateTime = now;
+      lastHashCount = totalHashes;
+    }
+  }
+
+  async function handleWorkerMessage(e) {
+    const d = e.data;
+    if (d.type === 'progress') {
+      totalHashes += d.hashCount;
+      nonceEl.textContent = d.nonce.toLocaleString();
+      if (d.lastHash) showHash(d.lastHash);
+      tickRate();
+      hashesEl.textContent = totalHashes.toLocaleString();
+    }
+    if (d.type === 'found') {
+      const t = tip();
+      if (d.prevH8 !== t.hash.slice(0, 8)) return;
+      await finalizeBlock(d.nonce, d.hash, d.txrH8, t.difficulty || '0000');
+    }
+  }
+
+  async function handleGPUBatch(hashes, foundNonces, prevH8, txrH8) {
+    totalHashes += hashes;
+    hashesEl.textContent = totalHashes.toLocaleString();
+    tickRate();
+    if (!foundNonces.length) return;
+    const t = tip();
+    if (prevH8 !== t.hash.slice(0, 8)) return;
+    for (const n of foundNonces) {
+      const h = sha256Hex32(blockHeader32(prevH8, txrH8, n));
+      if (!h.startsWith(t.difficulty || '0000')) continue;
+      await finalizeBlock(n, h, txrH8, t.difficulty || '0000');
+    }
+  }
+
+  async function finalizeBlock(nonce, hash, txrH8, diffHex) {
+    const t = tip();
+    const txRoot = computeTxRoot(mempool.slice(0, MAX_TXS_PER_BLOCK));
+    if (txRoot.slice(0, 8) !== txrH8) return;
+    const txs = mempool.slice(0, MAX_TXS_PER_BLOCK);
+    const reward = {
+      kind: 'coin',
+      bond_sat: blockReward(t.index + 1),
+      spendableAt: (t.index + 1) + COINBASE_MATURITY,
+      spendable: false
+    };
+    const newBlock = {
+      index: t.index + 1, prevHash: t.hash, timestamp: Date.now(),
+      nonce, hash, txRoot, minerId: myAddress, txs, reward,
+      difficulty: diffHex
+    };
+    if (!(await validateBlockAsync(newBlock, t))) { log('block failed validation', 'err'); return; }
+    chain.push(newBlock);
+    saveChain();
+    foundBlocks++;
+    nonceEl.textContent = nonce.toLocaleString();
+    showHash(hash);
+    const included = new Set(txs.map(x => x.sig));
+    mempool = mempool.filter(tx => !included.has(tx.sig));
+    onChainChanged(newBlock);
+    broadcastBlock(newBlock);
+  }
+
+  async function restartMiningForNewTip() {
+    if (!mining) return;
+    const t = tip();
+    const ph = t.hash.slice(0, 8);
+    const txr = computeTxRoot(mempool).slice(0, 8);
+    const nextDiff = computeExpectedDifficulty(chain);
+    if (mode === 'gpu' && gpu) {
+      gpu.setHeaders(ph, txr, nextDiff);
+    } else if (worker) {
+      worker.postMessage({ type: 'stop' });
+      setTimeout(() => {
+        if (mining) worker.postMessage({ type: 'start', prevHash8: ph, txRoot8: txr, diffLen: nextDiff.length, nonce: 0 });
+      }, 30);
+    }
+  }
+
+  async function startMining() {
+    if (mining) return;
+    const t = tip();
+    const ph = t.hash.slice(0, 8);
+    const txr = computeTxRoot(mempool).slice(0, 8);
+    const nextDiff = computeExpectedDifficulty(chain);
+    if (mode === 'gpu') {
+      if (!gpu) {
+        gpu = createGPUMiner(handleGPUBatch);
+        if (!gpu) { log('gpu unavailable · cpu fallback', 'info'); setMode('cpu'); }
+      }
+      if (gpu) {
+        mining = true;
+        startBtn.disabled = true; stopBtn.disabled = false;
+        modeCpu.disabled = true; modeGpu.disabled = true;
+        rateSamples = []; lastRateTime = performance.now(); lastHashCount = totalHashes;
+        gpu.setHeaders(ph, txr, nextDiff);
+        log('gpu mining started · diff ' + nextDiff, 'info');
+        gpu.start();
+        return;
+      }
+    }
+    if (!worker) { worker = createWorker(); worker.onmessage = handleWorkerMessage; }
+    mining = true;
+    startBtn.disabled = true; stopBtn.disabled = false;
+    modeCpu.disabled = true; modeGpu.disabled = true;
+    rateSamples = []; lastRateTime = performance.now(); lastHashCount = totalHashes;
+    log('cpu mining started · diff ' + nextDiff, 'info');
+    worker.postMessage({ type: 'start', prevHash8: ph, txRoot8: txr, diffLen: nextDiff.length, nonce: 0 });
+  }
+
+  function stopMining() {
+    if (!mining) return;
+    mining = false;
+    startBtn.disabled = false; stopBtn.disabled = true;
+    modeCpu.disabled = false; modeGpu.disabled = !gpuSupported;
+    hashrateEl.textContent = '0 H/s';
+    log('mining stopped', 'info');
+    if (mode === 'gpu' && gpu) gpu.stop();
+    else if (worker) worker.postMessage({ type: 'stop' });
+  }
+
+  function setMode(m) {
+    if (mining) return;
+    mode = m;
+    modeCpu.classList.toggle('active', m === 'cpu');
+    modeGpu.classList.toggle('active', m === 'gpu');
+    hashrateEl.textContent = '0 H/s';
+    rateSamples = [];
+  }
+  modeCpu.onclick = () => setMode('cpu');
+  modeGpu.onclick = () => setMode('gpu');
+  startBtn.onclick = startMining;
+  stopBtn.onclick = stopMining;
+
+  // ============================================================
+  // WALLET UI
+  // ============================================================
+  let keyRevealed = false;
+  $('revealKeyBtn').onclick = () => {
+    keyRevealed = !keyRevealed;
+    myRecoveryEl.textContent = keyRevealed ? myRecovery : '•••••••• (hidden)';
+    $('revealKeyBtn').textContent = keyRevealed ? 'Hide' : 'Reveal';
+  };
+  $('copyKeyBtn').onclick = async () => {
+    try { await navigator.clipboard.writeText(myRecovery); log('recovery copied', 'info'); } catch (e) {}
+  };
+  $('copyAddressBtn').onclick = async () => {
+    try { await navigator.clipboard.writeText(myAddress); log('address copied', 'info'); } catch (e) {}
+  };
+  $('newWalletBtn').onclick = async () => {
+    if (mining) { log('stop mining first', 'err'); return; }
+    await generateWallet(); log('new wallet', 'info');
+  };
+  $('importBtn').onclick = async () => {
+    if (mining) { log('stop mining first', 'err'); return; }
+    try { await importWalletFromRecovery(importKeyEl.value.trim()); importKeyEl.value = ''; log('wallet imported', 'info'); }
+    catch (e) { log('import failed: ' + e.message, 'err'); }
+  };
+
+  // ============================================================
+  // SEND
+  // ============================================================
+  $('sendBtn').onclick = async () => {
+    sendStatusEl.textContent = ''; sendStatusEl.className = '';
+    if (!myAddress) return;
+    const to = sendToEl.value.trim().toLowerCase();
+    const amount = Math.round(parseFloat(sendAmountEl.value) * SAT_PER_BOND);
+    const fee = Math.round(parseFloat(sendFeeEl.value) * SAT_PER_BOND);
+    if (!/^[0-9a-f]{40}$/.test(to)) { sendStatusEl.textContent = 'invalid recipient'; sendStatusEl.className = 'warn'; return; }
+    if (!Number.isFinite(amount) || amount <= 0) { sendStatusEl.textContent = 'invalid amount'; sendStatusEl.className = 'warn'; return; }
+    if (!Number.isFinite(fee) || fee < MIN_FEE_SAT) { sendStatusEl.textContent = 'fee too low (min ' + fmtBond(MIN_FEE_SAT) + ')'; sendStatusEl.className = 'warn'; return; }
+    const st = computeAddressState(myAddress);
+    let pendDebit = 0, pendNonceMax = -1;
+    for (const t of mempool) {
+      if (t.from === myAddress) { pendDebit += t.amount + t.fee; pendNonceMax = Math.max(pendNonceMax, t.nonce); }
+    }
+    const nextNonce = Math.max(st.lastNonce, pendNonceMax) + 1;
+    if (st.balance - pendDebit < amount + fee) {
+      sendStatusEl.textContent = 'insufficient balance (have ' + fmtBond(st.balance - pendDebit) + ')';
+      sendStatusEl.className = 'warn'; return;
+    }
+    const tx = { from: myAddress, to, amount, fee, nonce: nextNonce };
+    try {
+      await signTx(tx);
+      if (!(await verifyTx(tx))) { sendStatusEl.textContent = 'signature self-check failed'; sendStatusEl.className = 'warn'; return; }
+      await tryAcceptTx(tx, false);
+      sendStatusEl.textContent = 'signed & broadcast · tx nonce ' + nextNonce;
+      sendStatusEl.className = 'ok';
+      sendToEl.value = '';
+    } catch (e) {
+      sendStatusEl.textContent = 'sign error: ' + e.message; sendStatusEl.className = 'warn';
+    }
+  };
+
+  // ============================================================
+  // P2P
+  // ============================================================
+  const RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+
+  function loadOrCreatePeerId() {
+    let id = null;
+    try { id = localStorage.getItem(PEER_KEY); } catch (e) {}
+    if (!id) {
+      id = (crypto.randomUUID && crypto.randomUUID()) || (Math.random().toString(36).slice(2) + Date.now().toString(36));
+      try { localStorage.setItem(PEER_KEY, id); } catch (e) {}
+    }
+    return id;
+  }
+  function binToHex(b) { return Array.from(b, x => x.toString(16).padStart(2, '0')).join(''); }
+  function roomInfoHash(name) {
+    const h = sha256Hex(name);
+    const out = new Uint8Array(20);
+    for (let i = 0; i < 20; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
+    return out;
+  }
+  const ROOM_HASH = roomInfoHash(ROOM + (netSecret ? ':' + netSecret : ''));
+  const TRACKER_PEER_ID = new Uint8Array(20);
+  for (let i = 0; i < 20; i++) TRACKER_PEER_ID[i] = Math.floor(Math.random() * 256);
+
+  function newPeerConnection(remoteIdHex) {
+    const pc = new RTCPeerConnection(RTC_CFG);
+    const peer = { pc, dc: null, label: remoteIdHex, state: 'connecting', remoteId: remoteIdHex };
+    pc.onconnectionstatechange = () => {
+      peer.state = pc.connectionState === 'connected' ? 'open'
+                 : (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') ? 'closed'
+                 : peer.state;
+      renderPeersList(); updateUI();
+    };
+    pc.ondatachannel = ev => wireDataChannel(peer, ev.channel);
+    peers.push(peer);
+    peerKeyToPeer.set(remoteIdHex, peer);
+    renderPeersList(); updateUI();
+    return peer;
+  }
+  function wireDataChannel(peer, dc) {
+    peer.dc = dc;
+    dc.onopen = () => {
+      peer.state = 'open';
+      renderPeersList(); updateUI();
+      log('peer connected · ' + shortId(peer.remoteId || peer.label), 'peer');
+      // Secret handshake
+      const secHash = netSecret ? sha256Hex('sec:' + netSecret) : '';
+      sendTo(peer, { type: 'hello', height: chain.length - 1, peerId: myAddress, secHash });
+    };
+    dc.onmessage = ev => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'hello' && msg.peerId) peer.label = msg.peerId;
+        handlePeerMessage(msg, peer);
+      } catch (e) { console.error(e); }
+    };
+    dc.onclose = () => { peer.state = 'closed'; renderPeersList(); updateUI(); };
+    dc.onerror = () => {};
+  }
+  async function waitIceComplete(pc) {
+    if (pc.iceGatheringState === 'complete') return;
+    await new Promise(resolve => {
+      const check = () => {
+        if (pc.iceGatheringState === 'complete') { pc.removeEventListener('icegatheringstatechange', check); resolve(); }
+      };
+      pc.addEventListener('icegatheringstatechange', check);
+      setTimeout(resolve, 2500);
+    });
+  }
+  function sendTo(peer, msg) {
+    if (peer.dc && peer.dc.readyState === 'open') { try { peer.dc.send(JSON.stringify(msg)); } catch (e) {} }
+  }
+  function broadcast(msg) { for (const p of peers) sendTo(p, msg); }
+  function broadcastBlock(b) { broadcast({ type: 'block', block: b }); }
+  function broadcastTx(tx) { broadcast({ type: 'tx', tx }); }
+
+  async function handlePeerMessage(msg, peer) {
+    switch (msg.type) {
+      case 'hello': {
+        // Secret check
+        const expected = netSecret ? sha256Hex('sec:' + netSecret) : '';
+        if (expected && msg.secHash !== expected) {
+          log('peer rejected: wrong network secret · ' + shortId(peer.label), 'err');
+          try { peer.pc.close(); } catch (e) {}
+          return;
+        }
+        log('peer hello · ' + shortId(peer.label) + ' @ height ' + msg.height, 'peer');
+        if (msg.height > chain.length - 1) sendTo(peer, { type: 'chain_req' });
+        else if (msg.height < chain.length - 1) sendTo(peer, { type: 'chain_resp', chain });
+        break;
+      }
+      case 'chain_req': sendTo(peer, { type: 'chain_resp', chain }); break;
+      case 'chain_resp': await tryAcceptChain(msg.chain); break;
+      case 'block':
+        if (msg.block && !(await tryAcceptBlock(msg.block, peer))) {
+          sendTo(peer, { type: 'chain_req' });
+        }
+        break;
+      case 'tx':
+        if (msg.tx) await tryAcceptTx(msg.tx, peer);
+        break;
+    }
+  }
+
+  function startTrackerClient() {
+    if (typeof WebTorrentTracker === 'undefined') {
+      trackerStatusEl.textContent = 'tracker library failed to load';
+      trackerStatusEl.style.color = '#ce8f8f';
+      return;
+    }
+    trackerStatusEl.textContent = 'Joining room…';
+    try {
+      trackerClient = new WebTorrentTracker(TRACKERS, {
+        infoHash: roomInfoHash(ROOM + (netSecret ? ':' + netSecret : '')),
+        peerId: TRACKER_PEER_ID, announce: true, rtcConfig: RTC_CFG
+      });
+    } catch (e) { trackerStatusEl.textContent = 'tracker init failed'; trackerStatusEl.style.color = '#ce8f8f'; return; }
+    trackerClient.on('error', err => log('tracker error: ' + err.message, 'err'));
+    trackerClient.on('warning', () => {});
+    trackerClient.on('update', () => {
+      trackerStatusEl.textContent = 'In room · ' + peers.length + ' peer(s) discovered';
+      trackerStatusEl.style.color = '#8fce8f';
+    });
+    trackerClient.on('peer', (peerIdBuf) => {
+      const hex = binToHex(peerIdBuf);
+      if (peerKeyToPeer.has(hex)) return;
+      log('tracker found peer · ' + shortId(hex), 'peer');
+      initiatePeerConnection(peerIdBuf);
+    });
+    trackerClient.on('signal', async (peerIdBuf, data) => {
+      const hex = binToHex(peerIdBuf);
+      const peer = peerKeyToPeer.get(hex) || newPeerConnection(hex);
+      try {
+        if (data.offer) {
+          await peer.pc.setRemoteDescription(data.offer);
+          const answer = await peer.pc.createAnswer();
+          await peer.pc.setLocalDescription(answer);
+          await waitIceComplete(peer.pc);
+          trackerClient.answer(peerIdBuf, peer.pc.localDescription);
+        } else if (data.answer) {
+          if (peer.pc.signalingState === 'have-local-offer') {
+            await peer.pc.setRemoteDescription(data.answer);
+          }
+        } else if (data.candidate) {
+          try { await peer.pc.addIceCandidate(data.candidate); } catch (e) {}
+        }
+      } catch (e) { log('signal error: ' + e.message, 'err'); }
+    });
+    trackerStatusEl.textContent = 'In room · waiting for peers';
+    trackerStatusEl.style.color = '#8fce8f';
+  }
+  async function initiatePeerConnection(remoteIdBuf) {
+    const hex = binToHex(remoteIdBuf);
+    if (peerKeyToPeer.has(hex)) return;
+    const peer = newPeerConnection(hex);
+    peer.dc = peer.pc.createDataChannel('bondcoin');
+    wireDataChannel(peer, peer.dc);
+    try {
+      const offer = await peer.pc.createOffer();
+      await peer.pc.setLocalDescription(offer);
+      await waitIceComplete(peer.pc);
+      trackerClient.offer(remoteIdBuf, peer.pc.localDescription);
+    } catch (e) { log('offer error: ' + e.message, 'err'); }
+  }
+
+  $('applySecretBtn').onclick = () => {
+    if (mining) { log('stop mining first', 'err'); return; }
+    netSecret = netSecretEl.value.trim();
+    try { localStorage.setItem(SECRET_KEY, netSecret); } catch (e) {}
+    log('network secret ' + (netSecret ? 'set' : 'cleared') + ' — restart to rejoin', 'info');
+    if (trackerClient) { try { trackerClient.destroy(); } catch (e) {} trackerClient = null; }
+    for (const p of peers) { try { p.pc.close(); } catch (e) {} }
+    peers.length = 0; peerKeyToPeer.clear(); renderPeersList();
+    if (!netSecret || confirm('Reconnect with the new secret?')) startTrackerClient();
+  };
+
+  // GPU probe
+  let gpuSupported = false;
+  try { const probe = document.createElement('canvas'); gpuSupported = !!probe.getContext('webgl2'); } catch (e) {}
+  if (!gpuSupported) { modeGpu.disabled = true; modeGpu.title = 'WebGL2 not available'; }
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  async function init() {
+    try { netSecret = localStorage.getItem(SECRET_KEY) || ''; } catch (e) {}
+    netSecretEl.value = netSecret;
+    myPeerId = loadOrCreatePeerId();
+    myIdDisplay.textContent = myPeerId;
+    chain = loadChain();
+    await loadOrCreateWallet();
+    recomputeWallet();
+    updateUI(); renderBlockList(); renderPeersList(); renderPending();
+    log('chain loaded · height ' + (chain.length - 1), 'info');
+    if (chain.length >= RETARGET_INTERVAL + 1) {
+      log('next difficulty: ' + computeExpectedDifficulty(chain), 'info');
+    }
+    startTrackerClient();
+  }
+  init().catch(e => log('init error: ' + e.message, 'err'));
+})();
+</script>
+</body>
+</html>
