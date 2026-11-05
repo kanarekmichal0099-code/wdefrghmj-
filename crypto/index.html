@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BondCoin v5.2</title>
+<title>BondCoin v5.3</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   body { min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -95,7 +95,7 @@
 </head>
 <body>
 <div class="box">
-  <h1>BondCoin · v5.2</h1>
+  <h1>BondCoin · v5.3</h1>
 
   <div class="row">
     <span class="label">Balance (confirmed)</span>
@@ -230,8 +230,8 @@
         <span style="color:#888;">BroadcastChannel (same browser)</span>
       </div>
       <div class="transport">
-        <span class="dot" id="dotTracker"></span>
-        <span style="color:#888;">Tracker (public internet)</span>
+        <span class="dot" id="dotWebConnect"></span>
+        <span style="color:#888;">webconnect (MQTT/NOSTR signaling)</span>
       </div>
       <div class="transport">
         <span class="dot" id="dotManual"></span>
@@ -248,7 +248,7 @@
       </div>
 
       <details style="margin-top:12px;">
-        <summary>Manual signaling (no tracker needed)</summary>
+        <summary>Manual signaling (no internet needed)</summary>
         <div class="panel">
           <div class="field">
             <label>Host · create offer → send to peer</label>
@@ -284,34 +284,18 @@
   </details>
 </div>
 
-<script>
-  (function () {
-    function tryLoad(src) {
-      return new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = src;
-        s.onload = () => resolve();
-        s.onerror = () => reject(new Error('failed: ' + src));
-        document.head.appendChild(s);
-      });
-    }
-    window.__trackerLoadPromise = tryLoad('https://cdn.jsdelivr.net/npm/bittorrent-tracker@9.19.0/dist/bittorrent-tracker.min.js')
-      .catch(() => tryLoad('bittorrent-tracker.min.js'))
-      .catch(() => { window.__trackerLoadError = 'tracker library unavailable (CDN + local both failed)'; });
-  })();
-</script>
+<!-- webconnect: auto P2P via public MQTT/NOSTR signaling -->
+<script src="https://cdn.jsdelivr.net/npm/webconnect@0.0.10/dist/umd/webconnect.js"></script>
 
 <script>
 (async function () {
-  await window.__trackerLoadPromise;
-
   // ============================================================
   // CONFIG
   // ============================================================
-  const CHAIN_KEY = 'bondcoin_v52_chain';
-  const WALLET_KEY = 'bondcoin_v52_wallet';
-  const PEER_KEY  = 'bondcoin_v52_peerid';
-  const SECRET_KEY = 'bondcoin_v52_secret';
+  const CHAIN_KEY = 'bondcoin_v53_chain';
+  const WALLET_KEY = 'bondcoin_v53_wallet';
+  const PEER_KEY  = 'bondcoin_v53_peerid';
+  const SECRET_KEY = 'bondcoin_v53_secret';
   const COIN_PRICE_PLN = 11.62;
   const SAT_PER_BOND = 100000000;
 
@@ -331,12 +315,7 @@
   const GPU_HASHES_PER_PASS = GPU_W * GPU_H * GPU_ITERS;
   const GPU_NONCE_MOD = 10000000;
 
-  const TRACKERS = [
-    'wss://tracker.openwebtorrent.com',
-    'wss://tracker.btorrent.xyz',
-    'wss://tracker.webtorrent.dev'
-  ];
-  const ROOM = 'bondcoin-v52-main';
+  const ROOM = 'bondcoin-v53-main';
 
   // ============================================================
   // STATE
@@ -359,12 +338,10 @@
   let lastRateTime = 0, lastHashCount = 0;
   let myPeerId = '';
   let netSecret = '';
-  let miningSessionId = 0;      // ← NEW: rejects stale worker results
+  let miningSessionId = 0;
 
   const peers = [];
-  const peerKeyToPeer = new Map();
-  let trackerClient = null;
-  let broadcastChannel = null;
+  let webconnectInstance = null;
 
   const $ = id => document.getElementById(id);
   const balanceConfEl = $('balanceConfirmed'), balanceUnconfEl = $('balanceUnconfirmed');
@@ -386,7 +363,7 @@
   const pendingListEl = $('pendingList');
   const trackerStatusEl = $('trackerStatus');
   const netSecretEl = $('netSecret');
-  const dotBC = $('dotBC'), dotTracker = $('dotTracker'), dotManual = $('dotManual');
+  const dotBC = $('dotBC'), dotWebConnect = $('dotWebConnect'), dotManual = $('dotManual');
   const hostOfferEl = $('hostOffer'), hostAnswerEl = $('hostAnswer');
   const guestOfferEl = $('guestOffer'), guestAnswerEl = $('guestAnswer');
   const createOfferBtn = $('createOfferBtn'), copyOfferBtn = $('copyOfferBtn');
@@ -618,7 +595,7 @@
   // ============================================================
   // BLOCKCHAIN
   // ============================================================
-  const GENESIS_HASH = sha256Hex('bondcoin-genesis-v52');
+  const GENESIS_HASH = sha256Hex('bondcoin-genesis-v53');
   function createGenesis() {
     return {
       index: 0, prevHash: '0'.repeat(64), timestamp: 1700000000000, nonce: 0,
@@ -687,7 +664,6 @@
     mempool.push(tx);
     updateUI(); renderPending();
     if (!fromPeer) broadcastAll({ type: 'tx', tx });
-    // NEW: mempool changed → restart mining so the next block commits to the new tx set
     if (mining) restartMiningForNewTip();
     return true;
   }
@@ -763,7 +739,6 @@
     peerCountEl.textContent = open; peerCountSum.textContent = open;
   }
 
-  // NEW: debounced log prevents flooding the UI with identical messages
   let lastLogMsg = '', lastLogTime = 0;
   function log(msg, cls) {
     const now = performance.now();
@@ -840,9 +815,10 @@
   }
 
   // ---------- Transport 1: BroadcastChannel ----------
+  let broadcastChannel = null;
   function initBroadcastChannel() {
     try {
-      broadcastChannel = new BroadcastChannel('bondcoin-v52');
+      broadcastChannel = new BroadcastChannel('bondcoin-v53');
       const bcPeer = {
         state: 'open', label: 'local-bc', kind: 'broadcast',
         send: msg => { try { broadcastChannel.postMessage(msg); } catch (e) {} },
@@ -860,35 +836,86 @@
     }
   }
 
-  // ---------- Transport 2: tracker WebRTC ----------
-  const RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
-
-  function loadOrCreatePeerId() {
-    let id = null;
-    try { id = localStorage.getItem(PEER_KEY); } catch (e) {}
-    if (!id) {
-      id = (crypto.randomUUID && crypto.randomUUID()) || (Math.random().toString(36).slice(2) + Date.now().toString(36));
-      try { localStorage.setItem(PEER_KEY, id); } catch (e) {}
+  // ---------- Transport 2: webconnect (MQTT/NOSTR signaling) ----------
+  function initWebConnect() {
+    if (typeof webconnect === 'undefined') {
+      dotWebConnect.classList.add('off');
+      log('webconnect library not loaded — check CDN', 'warn');
+      trackerStatusEl.textContent = 'webconnect unavailable';
+      trackerStatusEl.style.color = '#ce8f8f';
+      return;
     }
-    return id;
-  }
-  function binToHex(b) { return Array.from(b, x => x.toString(16).padStart(2, '0')).join(''); }
-  function roomInfoHash(name) {
-    const h = sha256Hex(name);
-    const out = new Uint8Array(20);
-    for (let i = 0; i < 20; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
-    return out;
-  }
-  const TRACKER_PEER_ID = new Uint8Array(20);
-  for (let i = 0; i < 20; i++) TRACKER_PEER_ID[i] = Math.floor(Math.random() * 256);
+    try {
+      webconnectInstance = webconnect({
+        appName: 'bondcoin',
+        channelName: ROOM + (netSecret ? ':' + netSecret : ''),
+        // default public MQTT broker is used automatically
+      });
 
+      const wcPeer = {
+        state: 'open', label: 'webconnect', kind: 'webconnect',
+        send: (msg) => {
+          try { webconnectInstance.Send(JSON.stringify(msg)); } catch (e) {}
+        },
+        close: () => { try { webconnectInstance.Disconnect(); } catch (e) {} }
+      };
+
+      webconnectInstance.onConnect((attr) => {
+        log('webconnect peer connected · ' + shortId(attr.connectId), 'peer');
+        wcPeer.state = 'open';
+        renderPeersList(); updateUI();
+        wcPeer.send({ type: 'hello', height: chain.length - 1, peerId: myAddress, secHash: netSecret ? sha256Hex('sec:' + netSecret) : '' });
+      });
+
+      webconnectInstance.onDisconnect((attr) => {
+        log('webconnect peer disconnected · ' + shortId(attr.connectId), 'info');
+        renderPeersList(); updateUI();
+      });
+
+      webconnectInstance.onReceive((data, attr) => {
+        try {
+          const msg = typeof data === 'string' ? JSON.parse(data) : data;
+          handlePeerMessage(msg, wcPeer);
+        } catch (e) { console.error(e); }
+      });
+
+      addTransportPeer(wcPeer);
+      dotWebConnect.classList.add('on');
+      trackerStatusEl.textContent = 'webconnect active · waiting for peers';
+      trackerStatusEl.style.color = '#8fce8f';
+      log('webconnect active (MQTT/NOSTR signaling)', 'peer');
+    } catch (e) {
+      dotWebConnect.classList.add('off');
+      log('webconnect init failed: ' + e.message, 'warn');
+      trackerStatusEl.textContent = 'webconnect init failed';
+      trackerStatusEl.style.color = '#ce8f8f';
+    }
+  }
+
+  // ---------- Transport 3: manual ----------
+  const RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+  let pendingPC = null, pendingDC = null;
+
+  function newManualPeer(remoteLabel) {
+    const pc = new RTCPeerConnection(RTC_CFG);
+    const peer = { pc, dc: null, label: remoteLabel, state: 'connecting', kind: 'manual' };
+    pc.onconnectionstatechange = () => {
+      peer.state = pc.connectionState === 'connected' ? 'open'
+                 : (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') ? 'closed'
+                 : peer.state;
+      renderPeersList(); updateUI();
+    };
+    pc.ondatachannel = ev => wireDataChannel(peer, ev.channel);
+    addTransportPeer(peer);
+    return peer;
+  }
   function wireDataChannel(peer, dc) {
     peer.dc = dc;
     peer.send = msg => { if (dc.readyState === 'open') dc.send(JSON.stringify(msg)); };
     peer.close = () => { try { dc.close(); } catch (e) {} try { peer.pc.close(); } catch (e) {} };
     dc.onopen = () => {
       peer.state = 'open'; renderPeersList(); updateUI();
-      log('peer connected · ' + shortId(peer.remoteId || peer.label), 'peer');
+      log('manual peer connected · ' + shortId(peer.label), 'peer');
       const secHash = netSecret ? sha256Hex('sec:' + netSecret) : '';
       peer.send({ type: 'hello', height: chain.length - 1, peerId: myAddress, secHash });
     };
@@ -902,19 +929,6 @@
     dc.onclose = () => { peer.state = 'closed'; renderPeersList(); updateUI(); };
     dc.onerror = () => {};
   }
-  function newPeerConnection(remoteIdHex) {
-    const pc = new RTCPeerConnection(RTC_CFG);
-    const peer = { pc, dc: null, label: remoteIdHex, state: 'connecting', remoteId: remoteIdHex, kind: 'webrtc' };
-    pc.onconnectionstatechange = () => {
-      peer.state = pc.connectionState === 'connected' ? 'open'
-                 : (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') ? 'closed'
-                 : peer.state;
-      renderPeersList(); updateUI();
-    };
-    pc.ondatachannel = ev => wireDataChannel(peer, ev.channel);
-    addTransportPeer(peer);
-    return peer;
-  }
   async function waitIceComplete(pc) {
     if (pc.iceGatheringState === 'complete') return;
     await new Promise(resolve => {
@@ -925,85 +939,12 @@
       setTimeout(resolve, 2500);
     });
   }
-
-  function startTrackerClient() {
-    if (window.__trackerLoadError || typeof WebTorrentTracker === 'undefined') {
-      dotTracker.classList.add('off');
-      trackerStatusEl.textContent = 'tracker unavailable — use manual signaling or BroadcastChannel';
-      trackerStatusEl.style.color = '#ce8f8f';
-      log('tracker unavailable: ' + (window.__trackerLoadError || 'library not loaded'), 'warn');
-      return;
-    }
-    trackerStatusEl.textContent = 'joining room…';
-    try {
-      trackerClient = new WebTorrentTracker(TRACKERS, {
-        infoHash: roomInfoHash(ROOM + (netSecret ? ':' + netSecret : '')),
-        peerId: TRACKER_PEER_ID, announce: true, rtcConfig: RTC_CFG
-      });
-    } catch (e) {
-      dotTracker.classList.add('off');
-      trackerStatusEl.textContent = 'tracker init failed';
-      trackerStatusEl.style.color = '#ce8f8f';
-      return;
-    }
-    trackerClient.on('error', err => log('tracker error: ' + err.message, 'err'));
-    trackerClient.on('warning', () => {});
-    trackerClient.on('update', () => {
-      dotTracker.classList.add('on');
-      trackerStatusEl.textContent = 'in room · ' + peers.filter(p => p.kind === 'webrtc').length + ' webrtc peer(s)';
-      trackerStatusEl.style.color = '#8fce8f';
-    });
-    trackerClient.on('peer', (peerIdBuf) => {
-      const hex = binToHex(peerIdBuf);
-      if (peerKeyToPeer.has(hex)) return;
-      log('tracker found peer · ' + shortId(hex), 'peer');
-      initiatePeerConnection(peerIdBuf);
-    });
-    trackerClient.on('signal', async (peerIdBuf, data) => {
-      const hex = binToHex(peerIdBuf);
-      let peer = peerKeyToPeer.get(hex);
-      if (!peer) { peer = newPeerConnection(hex); peerKeyToPeer.set(hex, peer); }
-      try {
-        if (data.offer) {
-          await peer.pc.setRemoteDescription(data.offer);
-          const answer = await peer.pc.createAnswer();
-          await peer.pc.setLocalDescription(answer);
-          await waitIceComplete(peer.pc);
-          trackerClient.answer(peerIdBuf, peer.pc.localDescription);
-        } else if (data.answer) {
-          if (peer.pc.signalingState === 'have-local-offer') await peer.pc.setRemoteDescription(data.answer);
-        } else if (data.candidate) {
-          try { await peer.pc.addIceCandidate(data.candidate); } catch (e) {}
-        }
-      } catch (e) { log('signal error: ' + e.message, 'err'); }
-    });
-    dotTracker.classList.add('on');
-    trackerStatusEl.textContent = 'in room · waiting for peers';
-    trackerStatusEl.style.color = '#8fce8f';
-  }
-  async function initiatePeerConnection(remoteIdBuf) {
-    const hex = binToHex(remoteIdBuf);
-    if (peerKeyToPeer.has(hex)) return;
-    const peer = newPeerConnection(hex);
-    peerKeyToPeer.set(hex, peer);
-    peer.dc = peer.pc.createDataChannel('bondcoin');
-    wireDataChannel(peer, peer.dc);
-    try {
-      const offer = await peer.pc.createOffer();
-      await peer.pc.setLocalDescription(offer);
-      await waitIceComplete(peer.pc);
-      trackerClient.offer(remoteIdBuf, peer.pc.localDescription);
-    } catch (e) { log('offer error: ' + e.message, 'err'); }
-  }
-
-  // ---------- Transport 3: manual ----------
-  let pendingPC = null, pendingDC = null;
   async function createOffer() {
     if (pendingPC && pendingPC.signalingState === 'have-local-offer') { log('offer already pending', 'info'); return; }
     if (pendingPC) { try { pendingPC.close(); } catch (e) {} }
     const pc = new RTCPeerConnection(RTC_CFG);
     pendingPC = pc;
-    const peer = newPeerConnection('manual-' + Math.random().toString(36).slice(2, 8));
+    const peer = newManualPeer('manual-' + Math.random().toString(36).slice(2, 8));
     peer.pc = pc;
     pendingDC = pc.createDataChannel('bondcoin');
     wireDataChannel(peer, pendingDC);
@@ -1023,7 +964,7 @@
   }
   async function applyAnswer() {
     if (!pendingPC) { log('no pending offer', 'info'); return; }
-    if (pendingPC.signalingState !== 'have-local-offer') { log('cannot apply answer in state ' + pendingPC.signalingState, 'info'); return; }
+    if (pendingPC.signalingState !== 'have-local-offer') { log('cannot apply answer', 'info'); return; }
     const text = hostAnswerEl.value.trim();
     if (!text) { log('paste answer first', 'info'); return; }
     try {
@@ -1043,7 +984,7 @@
     if (pendingPC) { try { pendingPC.close(); } catch (e) {} }
     const pc = new RTCPeerConnection(RTC_CFG);
     pendingPC = pc;
-    const peer = newPeerConnection('manual-' + Math.random().toString(36).slice(2, 8));
+    const peer = newManualPeer('manual-' + Math.random().toString(36).slice(2, 8));
     peer.pc = pc;
     pc.ondatachannel = ev => { pendingDC = ev.channel; wireDataChannel(peer, pendingDC); };
     try {
@@ -1107,7 +1048,7 @@
   }
 
   // ============================================================
-  // MINING — with session ID, tx snapshot, locked difficulty
+  // MINING
   // ============================================================
   const workerCode = `
     let mining = false, nonce = 0, hashCount = 0, lastReport = 0;
@@ -1352,7 +1293,7 @@ void main() {
       return;
     }
     if (d.type === 'found') {
-      if (d.sessionId !== miningSessionId) return;   // stale result, drop silently
+      if (d.sessionId !== miningSessionId) return;
       const t = tip();
       if (d.prevH8 !== t.hash.slice(0, 8)) { restartMiningForNewTip(); return; }
       await finalizeBlock(d.nonce, d.hash, d.txrH8, d.diffHex, d.sessionId, null);
@@ -1377,15 +1318,9 @@ void main() {
   async function finalizeBlock(nonce, hash, txrH8, diffHex, sessionId, txsSnapshot) {
     if (sessionId !== miningSessionId) return;
     const t = tip();
-
-    // Use txs from the mining session (safe), or current mempool if null
     const txs = txsSnapshot || mempool.slice(0, MAX_TXS_PER_BLOCK);
     const txRoot = computeTxRoot(txs);
-    if (txRoot.slice(0, 8) !== txrH8) {
-      // Mempool changed since mining began. Restart; don't log spam.
-      restartMiningForNewTip();
-      return;
-    }
+    if (txRoot.slice(0, 8) !== txrH8) { restartMiningForNewTip(); return; }
 
     const nextIndex = t.index + 1;
     const reward = {
@@ -1397,18 +1332,9 @@ void main() {
       nonce, hash, txRoot, minerId: myAddress, txs, reward, difficulty: diffHex
     };
 
-    if (!validateBlock(newBlock, t)) {
-      log('block failed validation (sync) — restarting', 'err');
-      debugBlockValidation(newBlock, t);
-      restartMiningForNewTip();
-      return;
-    }
-    if (!(await validateBlockAsync(newBlock, t))) {
-      log('block failed validation (async) — restarting', 'err');
-      restartMiningForNewTip();
-      return;
-    }
-    if (sessionId !== miningSessionId) return;   // another block arrived during await
+    if (!validateBlock(newBlock, t)) { log('block failed validation (sync)', 'err'); restartMiningForNewTip(); return; }
+    if (!(await validateBlockAsync(newBlock, t))) { log('block failed validation (async)', 'err'); restartMiningForNewTip(); return; }
+    if (sessionId !== miningSessionId) return;
 
     chain.push(newBlock);
     saveChain();
@@ -1419,17 +1345,6 @@ void main() {
     mempool = mempool.filter(tx => !included.has(tx.sig));
     onChainChanged(newBlock);
     broadcastAll({ type: 'block', block: newBlock });
-  }
-
-  function debugBlockValidation(block, parent) {
-    const txRoot = computeTxRoot(block.txs);
-    if (txRoot !== block.txRoot) log('debug: txRoot mismatch', 'err');
-    const msg = blockHeader32(block.prevHash.slice(0, 8), txRoot.slice(0, 8), block.nonce);
-    if (sha256Hex(msg) !== block.hash) log('debug: hash mismatch', 'err');
-    if (!block.hash.startsWith(block.difficulty)) log('debug: difficulty mismatch', 'err');
-    if (block.reward.bond_sat !== blockReward(block.index)) log('debug: reward mismatch', 'err');
-    if (block.index !== parent.index + 1) log('debug: index mismatch', 'err');
-    if (block.prevHash !== parent.hash) log('debug: prevHash mismatch', 'err');
   }
 
   async function restartMiningForNewTip() {
@@ -1469,10 +1384,7 @@ void main() {
     const sid = miningSessionId;
 
     if (mode === 'gpu') {
-      if (!gpu) {
-        gpu = createGPUMiner(handleGPUBatch);
-        if (!gpu) { log('gpu unavailable', 'info'); setMode('cpu'); }
-      }
+      if (!gpu) { gpu = createGPUMiner(handleGPUBatch); if (!gpu) { log('gpu unavailable', 'info'); setMode('cpu'); } }
       if (gpu) {
         mining = true;
         startBtn.disabled = true; stopBtn.disabled = false;
@@ -1480,7 +1392,7 @@ void main() {
         rateSamples = []; lastRateTime = performance.now(); lastHashCount = totalHashes;
         gpu.setHeaders(ph, txr, nextDiff);
         gpu.setSession(sid, txs);
-        log('gpu mining started · diff ' + nextDiff + ' · session ' + sid, 'info');
+        log('gpu mining started · diff ' + nextDiff, 'info');
         gpu.start();
         return;
       }
@@ -1490,7 +1402,7 @@ void main() {
     startBtn.disabled = true; stopBtn.disabled = false;
     modeCpu.disabled = true; modeGpu.disabled = true;
     rateSamples = []; lastRateTime = performance.now(); lastHashCount = totalHashes;
-    log('cpu mining started · diff ' + nextDiff + ' · session ' + sid, 'info');
+    log('cpu mining started · diff ' + nextDiff, 'info');
     worker.postMessage({
       type: 'start', sessionId: sid,
       prevHash8: ph, txRoot8: txr,
@@ -1501,7 +1413,7 @@ void main() {
   function stopMining() {
     if (!mining) return;
     mining = false;
-    miningSessionId++;   // invalidate any in-flight results
+    miningSessionId++;
     startBtn.disabled = false; stopBtn.disabled = true;
     modeCpu.disabled = false; modeGpu.disabled = !gpuSupported;
     hashrateEl.textContent = '0 H/s';
@@ -1587,8 +1499,7 @@ void main() {
     netSecret = netSecretEl.value.trim();
     try { localStorage.setItem(SECRET_KEY, netSecret); } catch (e) {}
     log('secret ' + (netSecret ? 'set' : 'cleared') + ' — reload to rejoin room', 'info');
-    if (trackerClient) { try { trackerClient.destroy(); } catch (e) {} trackerClient = null; }
-    for (const p of peers.slice()) { if (p.kind === 'webrtc') try { p.close(); } catch (e) {} }
+    if (webconnectInstance) { try { webconnectInstance.Disconnect(); } catch (e) {} webconnectInstance = null; }
   };
 
   // ============================================================
@@ -1603,7 +1514,7 @@ void main() {
   // ============================================================
   try { netSecret = localStorage.getItem(SECRET_KEY) || ''; } catch (e) {}
   netSecretEl.value = netSecret;
-  myPeerId = loadOrCreatePeerId();
+  myPeerId = (crypto.randomUUID && crypto.randomUUID()) || (Math.random().toString(36).slice(2) + Date.now().toString(36));
   myIdDisplay.textContent = myPeerId;
   chain = loadChain();
   await loadOrCreateWallet();
@@ -1612,7 +1523,7 @@ void main() {
   log('chain loaded · height ' + (chain.length - 1), 'info');
 
   initBroadcastChannel();
-  startTrackerClient();
+  initWebConnect();
   dotManual.classList.add('on');
   log('manual signaling ready', 'info');
 })();
