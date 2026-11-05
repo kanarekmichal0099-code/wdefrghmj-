@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BondCoin v5</title>
+<title>BondCoin v5.1</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   body { min-height: 100vh; display: flex; align-items: center; justify-content: center;
     background: #0e0e10; color: #e0e0e0; font-family: 'Courier New', monospace; padding: 20px; }
-  .box { width: 100%; max-width: 700px; }
+  .box { width: 100%; max-width: 720px; }
   h1 { font-size: 14px; color: #777; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 20px; font-weight: normal; }
   .row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid #1e1e22; }
   .row:last-of-type { border-bottom: none; }
@@ -85,16 +85,17 @@
   .peersList .peer .pid { color: #7ab8f0; }
   .peersList .peer .state { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
   .warn { color: #ce8f8f; font-size: 10px; margin-top: 4px; }
-  .ok { color: #8fce8f; font-size: 10px; margin-top: 4px; }
+  .ok { color: #8fce8f; font-size: 10px; margin-top: 6px; }
   .hint { font-size: 10px; color: #666; margin-top: 6px; }
-  .stat { display: flex; justify-content: space-between; font-size: 11px; padding: 2px 0; }
-  .stat .k { color: #777; }
-  .stat .v { color: #ddd; }
+  .transport { display: flex; gap: 8px; align-items: center; font-size: 10px; margin-bottom: 12px; }
+  .transport .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+  .transport .dot.on { background: #8fce8f; box-shadow: 0 0 6px #8fce8f; }
+  .transport .dot.off { background: #6a3a3a; }
 </style>
 </head>
 <body>
 <div class="box">
-  <h1>BondCoin · v5</h1>
+  <h1>BondCoin · v5.1</h1>
 
   <div class="row">
     <span class="label">Balance (confirmed)</span>
@@ -217,51 +218,118 @@
     <div class="panel"><div class="blockList" id="blockList"></div></div>
   </details>
 
-  <details id="p2pDetails">
+  <details id="p2pDetails" open>
     <summary>P2P Network · <span id="peerCountSum">0</span> connected</summary>
     <div class="panel">
       <div style="font-size:11px;color:#777;margin-bottom:12px;">
         Peer ID: <span class="addr" id="myIdDisplay">—</span>
       </div>
-      <div style="font-size:11px;color:#8fce8f;margin-bottom:12px;" id="trackerStatus">Joining room…</div>
+
+      <div class="transport">
+        <span class="dot" id="dotBC"></span>
+        <span style="color:#888;">BroadcastChannel (same browser)</span>
+      </div>
+      <div class="transport">
+        <span class="dot" id="dotTracker"></span>
+        <span style="color:#888;">Tracker (public internet)</span>
+      </div>
+      <div class="transport">
+        <span class="dot" id="dotManual"></span>
+        <span style="color:#888;">Manual signaling</span>
+      </div>
+
+      <div style="font-size:11px;margin-bottom:12px;" id="trackerStatus">initializing…</div>
+
       <div class="field">
         <label>Network secret (optional — peers must match)</label>
         <input id="netSecret" placeholder="leave blank for public network" />
         <div class="miniBtns"><button id="applySecretBtn">Apply</button></div>
-        <div class="hint">If set, only peers who paste the same secret can connect. Kills drive-by Sybils.</div>
+        <div class="hint">Different secrets mean completely separate networks.</div>
       </div>
+
+      <details style="margin-top:12px;">
+        <summary>Manual signaling (no tracker needed)</summary>
+        <div class="panel">
+          <div class="field">
+            <label>Host · create offer → send to peer</label>
+            <textarea id="hostOffer" readonly placeholder="offer appears here"></textarea>
+            <div class="miniBtns">
+              <button id="createOfferBtn">Create Offer</button>
+              <button id="copyOfferBtn" disabled>Copy</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Host · paste peer's answer → connect</label>
+            <textarea id="hostAnswer" placeholder="paste answer from peer"></textarea>
+            <div class="miniBtns"><button id="applyAnswerBtn">Apply Answer</button></div>
+          </div>
+          <div class="field">
+            <label>Guest · paste host's offer</label>
+            <textarea id="guestOffer" placeholder="paste offer from host"></textarea>
+            <div class="miniBtns"><button id="acceptOfferBtn">Accept &amp; Create Answer</button></div>
+          </div>
+          <div class="field">
+            <label>Guest · send this answer to host</label>
+            <textarea id="guestAnswer" readonly placeholder="answer appears here"></textarea>
+            <div class="miniBtns"><button id="copyAnswerBtn" disabled>Copy</button></div>
+          </div>
+          <div class="miniBtns">
+            <button id="resetManualBtn">Reset manual signaling</button>
+          </div>
+        </div>
+      </details>
+
       <div class="peersList" id="peersList"></div>
     </div>
   </details>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bittorrent-tracker@9.19.0/dist/bittorrent-tracker.min.js"></script>
+<!-- Tracker library with CDN + local fallback -->
+<script>
+  // Load tracker from CDN, with a local file fallback
+  (function () {
+    function tryLoad(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('failed: ' + src));
+        document.head.appendChild(s);
+      });
+    }
+    window.__trackerLoadPromise = tryLoad('https://cdn.jsdelivr.net/npm/bittorrent-tracker@9.19.0/dist/bittorrent-tracker.min.js')
+      .catch(() => tryLoad('bittorrent-tracker.min.js'))
+      .catch(() => {
+        window.__trackerLoadError = 'tracker library unavailable (CDN + local both failed)';
+      });
+  })();
+</script>
 
 <script>
-(function () {
+(async function () {
+  await window.__trackerLoadPromise;
+
   // ============================================================
-  // CONFIG — v5 hardening
+  // CONFIG
   // ============================================================
-  const CHAIN_KEY = 'bondcoin_v5_chain';
-  const WALLET_KEY = 'bondcoin_v5_wallet';
-  const PEER_KEY  = 'bondcoin_v5_peerid';
-  const SECRET_KEY = 'bondcoin_v5_secret';
+  const CHAIN_KEY = 'bondcoin_v51_chain';
+  const WALLET_KEY = 'bondcoin_v51_wallet';
+  const PEER_KEY  = 'bondcoin_v51_peerid';
+  const SECRET_KEY = 'bondcoin_v51_secret';
   const COIN_PRICE_PLN = 11.62;
   const SAT_PER_BOND = 100000000;
 
-  // Consensus
-  const DIFF_LEN = 4;                 // starts at "0000"
-  const TARGET_BLOCK_SECONDS = 30;    // aim for one block every 30 s
-  const RETARGET_INTERVAL = 20;       // retarget every 20 blocks
-  const BLOCK_REWARD_BOND = 50;       // 50 BOND per block
-  const HALVING_INTERVAL = 210000;    // halve every 210,000 blocks
-  const COINBASE_MATURITY = 100;      // mined reward spendable after 100 blocks
-  const MIN_FEE_SAT = 1000;           // 0.00001 BOND minimum fee
+  const TARGET_BLOCK_SECONDS = 30;
+  const RETARGET_INTERVAL = 20;
+  const BLOCK_REWARD_BOND = 50;
+  const HALVING_INTERVAL = 210000;
+  const COINBASE_MATURITY = 100;
+  const MIN_FEE_SAT = 1000;
   const MAX_MEMPOOL = 500;
   const PER_SENDER_MEMPOOL = 20;
   const MAX_TXS_PER_BLOCK = 40;
-  const FINALITY_DEPTH = 6;           // show "final" when 6 blocks deep
-  const CHECKPOINT_DEPTH = 2000;      // checkpoint every 2000 blocks (client refuses rewrites below)
+  const FINALITY_DEPTH = 6;
+  const CHECKPOINT_DEPTH = 2000;
 
   const GPU_W = 128, GPU_H = 128, GPU_ITERS = 8;
   const GPU_HASHES_PER_PASS = GPU_W * GPU_H * GPU_ITERS;
@@ -272,7 +340,7 @@
     'wss://tracker.btorrent.xyz',
     'wss://tracker.webtorrent.dev'
   ];
-  const ROOM = 'bondcoin-v5-main';
+  const ROOM = 'bondcoin-v51-main';
 
   // ============================================================
   // STATE
@@ -294,13 +362,13 @@
   let rateSamples = [];
   let lastRateTime = 0, lastHashCount = 0;
   let myPeerId = '';
-  let myNonce = 0;
-  let lastTipHash = '';
   let netSecret = '';
 
   const peers = [];
   const peerKeyToPeer = new Map();
   let trackerClient = null;
+  let broadcastChannel = null;
+  const peerIdToPeer = new Map();
 
   const $ = id => document.getElementById(id);
   const balanceConfEl = $('balanceConfirmed'), balanceUnconfEl = $('balanceUnconfirmed');
@@ -322,6 +390,13 @@
   const pendingListEl = $('pendingList');
   const trackerStatusEl = $('trackerStatus');
   const netSecretEl = $('netSecret');
+  const dotBC = $('dotBC'), dotTracker = $('dotTracker'), dotManual = $('dotManual');
+  const hostOfferEl = $('hostOffer'), hostAnswerEl = $('hostAnswer');
+  const guestOfferEl = $('guestOffer'), guestAnswerEl = $('guestAnswer');
+  const createOfferBtn = $('createOfferBtn'), copyOfferBtn = $('copyOfferBtn');
+  const applyAnswerBtn = $('applyAnswerBtn');
+  const acceptOfferBtn = $('acceptOfferBtn'), copyAnswerBtn = $('copyAnswerBtn');
+  const resetManualBtn = $('resetManualBtn');
 
   priceEl.textContent = COIN_PRICE_PLN.toFixed(2) + ' zł';
 
@@ -381,7 +456,6 @@
   function blockHeader32(prevH8, txrH8, nonce) {
     return prevH8 + txrH8 + pad7(nonce) + '\x80' + '\u0000'.repeat(8);
   }
-  function sha256Hex32(str) { return sha256Hex(str); }
 
   function fmtBond(sat) { return (sat / SAT_PER_BOND).toFixed(8); }
   function fmtPln(sat)  { return ((sat / SAT_PER_BOND) * COIN_PRICE_PLN).toFixed(2) + ' zł'; }
@@ -407,31 +481,11 @@
   // ============================================================
   // DIFFICULTY / WORK
   // ============================================================
-  // Difficulty is stored as a hex prefix length + a leading nibble value.
-  // We represent it as { hex: "0000", value: <number> } where "value" is
-  // the probability of a hash meeting it, i.e. 16^(-len) * (nibble/16 + 1/16)
-  // Simplified: we store the hex string, and compute work per block as
-  // 16^(len). A block with prefix "0000" has work 65536.
-  function workOfHex(hex) {
-    // work = 16^len — treat as a big number via logarithm
-    return Math.pow(16, hex.length);
-  }
-  // Cumulative work over chain (sum of 16^len per block)
+  function workOfHex(hex) { return Math.pow(16, hex.length); }
   function cumulativeWork(c) {
     let w = 0;
     for (let i = 1; i < c.length; i++) w += workOfHex(c[i].difficulty || '0000');
     return w;
-  }
-
-  // Retarget: given previous `RETARGET_INTERVAL` blocks, compute new diff len.
-  // Uses median-of-last-11 timestamps for the tip to prevent timestamp games.
-  function medianOfLast11(c) {
-    const n = c.length;
-    const from = Math.max(1, n - 11);
-    const times = [];
-    for (let i = from; i < n; i++) times.push(c[i].timestamp);
-    times.sort((a, b) => a - b);
-    return times[Math.floor(times.length / 2)];
   }
   function computeExpectedDifficulty(c) {
     if (c.length < RETARGET_INTERVAL + 1) return '0000';
@@ -440,11 +494,11 @@
     const span = c[end].timestamp - c[start].timestamp;
     const expected = RETARGET_INTERVAL * TARGET_BLOCK_SECONDS * 1000;
     const curLen = (c[end].difficulty || '0000').length;
-    if (span <= 0) return '0'.repeat(curLen + 1);
+    if (span <= 0) return '0'.repeat(Math.min(curLen + 1, 8));
     const ratio = expected / span;
     let newLen = curLen + Math.floor(Math.log2(ratio));
     if (newLen < 3) newLen = 3;
-    if (newLen > 8) newLen = 8;      // cap — GPU can't handle more in a browser
+    if (newLen > 8) newLen = 8;
     return '0'.repeat(newLen);
   }
 
@@ -452,16 +506,14 @@
   // WALLET
   // ============================================================
   async function generateWallet() {
-    const kp = await crypto.subtle.generateKey(
-      { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']
-    );
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
     const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
     await setWalletFromJwk(jwk);
   }
   async function setWalletFromJwk(jwk) {
     const priv = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
-    const pubJwk = { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y };
-    myKeyPair = priv; myPubJwk = pubJwk;
+    myKeyPair = priv;
+    myPubJwk = { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y };
     const x = hexToBuf(jwk.x), y = hexToBuf(jwk.y);
     const concat = new Uint8Array(64);
     concat.set(x, 0); concat.set(y, 32);
@@ -523,10 +575,9 @@
   // ============================================================
   // LEDGER
   // ============================================================
-  // Returns { balance, lastNonce, pendingBalance, spendable } for an address
-  function computeAddressState(addr, upToIndex = chain.length - 1) {
+  function computeAddressState(addr) {
     let bal = 0, lastNonce = -1;
-    for (let i = 1; i <= upToIndex; i++) {
+    for (let i = 1; i < chain.length; i++) {
       const blk = chain[i];
       if (blk.reward && blk.reward.kind === 'coin' && blk.minerId === addr && blk.reward.spendable) {
         bal += blk.reward.bond_sat;
@@ -544,30 +595,25 @@
     if (!myAddress) return;
     const conf = computeAddressState(myAddress);
     balanceConfirmed = conf.balance;
-    // Unconfirmed = confirmed + pending incoming - pending outgoing
     let extra = 0;
     for (const tx of mempool) {
       if (tx.to === myAddress) extra += tx.amount;
       if (tx.from === myAddress) extra -= (tx.amount + tx.fee);
     }
     balanceUnconfirmed = balanceConfirmed + extra;
-    myNonce = conf.lastNonce + 1;
     updateUI();
   }
 
-  // Block reward is fixed per height (halving), independent of hash
   function blockReward(height) {
     const halvings = Math.floor(height / HALVING_INTERVAL);
-    const reward = BLOCK_REWARD_BOND / Math.pow(2, halvings);
-    return Math.floor(reward * SAT_PER_BOND);
+    return Math.floor((BLOCK_REWARD_BOND / Math.pow(2, halvings)) * SAT_PER_BOND);
   }
 
   // ============================================================
-  // TX ROOT — strict order, no sorting
+  // TX ROOT
   // ============================================================
   function computeTxRoot(txs) {
     if (!txs || txs.length === 0) return sha256Hex('empty');
-    // Concatenate in order, do NOT sort
     let s = '';
     for (const t of txs) s += sha256Hex(canonicalTx(t) + (t.sig || ''));
     return sha256Hex(s);
@@ -576,7 +622,7 @@
   // ============================================================
   // BLOCKCHAIN
   // ============================================================
-  const GENESIS_HASH = sha256Hex('bondcoin-genesis-v5');
+  const GENESIS_HASH = sha256Hex('bondcoin-genesis-v51');
   function createGenesis() {
     return {
       index: 0, prevHash: '0'.repeat(64), timestamp: 1700000000000, nonce: 0,
@@ -596,8 +642,7 @@
     const txRoot = computeTxRoot(block.txs);
     if (txRoot !== block.txRoot) return false;
     const msg = blockHeader32(block.prevHash.slice(0, 8), txRoot.slice(0, 8), block.nonce);
-    if (sha256Hex32(msg) !== block.hash) return false;
-    // Reward check
+    if (sha256Hex(msg) !== block.hash) return false;
     if (!block.reward || block.reward.kind !== 'coin') return false;
     if (block.reward.bond_sat !== blockReward(block.index)) return false;
     return true;
@@ -605,24 +650,14 @@
 
   async function validateBlockAsync(block, parent) {
     if (!validateBlock(block, parent)) return false;
-    for (const tx of block.txs) {
-      if (!(await verifyTx(tx))) return false;
-    }
-    // Check coinbase maturity
-    if (block.reward.spendable) {
-      if (block.index < COINBASE_MATURITY) return false;
-      if (!block.reward.spendableAt) return false;
-      if (block.index < block.reward.spendableAt) return false;
-    }
+    for (const tx of block.txs) if (!(await verifyTx(tx))) return false;
     return true;
   }
 
   async function validateChainAsync(c) {
     if (!Array.isArray(c) || c.length === 0) return false;
     if (c[0].hash !== GENESIS_HASH) return false;
-    for (let i = 1; i < c.length; i++) {
-      if (!(await validateBlockAsync(c[i], c[i - 1]))) return false;
-    }
+    for (let i = 1; i < c.length; i++) if (!(await validateBlockAsync(c[i], c[i - 1]))) return false;
     return true;
   }
 
@@ -634,25 +669,18 @@
     } catch (e) {}
     return [createGenesis()];
   }
-
   function tip() { return chain[chain.length - 1]; }
 
   // ============================================================
   // MEMPOOL
   // ============================================================
   async function tryAcceptTx(tx, fromPeer) {
-    if (!(await verifyTx(tx))) { log('tx rejected: invalid', 'err'); return false; }
+    if (!(await verifyTx(tx))) { log('tx rejected: invalid signature', 'err'); return false; }
     if (mempool.some(t => t.sig === tx.sig)) return false;
-    // Per-sender cap
     let senderCount = 0;
     for (const t of mempool) if (t.from === tx.from) senderCount++;
     if (senderCount >= PER_SENDER_MEMPOOL) { log('tx rejected: sender mempool full', 'err'); return false; }
-    // Global cap
-    if (mempool.length >= MAX_MEMPOOL) {
-      // Evict lowest-fee
-      mempool.sort((a, b) => b.fee - a.fee);
-      mempool.pop();
-    }
+    if (mempool.length >= MAX_MEMPOOL) { mempool.sort((a, b) => b.fee - a.fee); mempool.pop(); }
     const st = computeAddressState(tx.from);
     let pendDebit = 0, pendNonceMax = -1;
     for (const t of mempool) {
@@ -662,7 +690,7 @@
     if (st.balance - pendDebit < tx.amount + tx.fee) { log('tx rejected: insufficient balance', 'err'); return false; }
     mempool.push(tx);
     updateUI(); renderPending();
-    if (!fromPeer) broadcastTx(tx);
+    if (!fromPeer) broadcastAll({ type: 'tx', tx });
     return true;
   }
 
@@ -678,24 +706,17 @@
     return true;
   }
 
-  // Fork choice: longest **cumulative work** wins
   async function tryAcceptChain(candidate) {
-    if (!Array.isArray(candidate)) return false;
-    if (candidate.length < 1) return false;
-    // Checkpoint: cannot rewrite below (length - CHECKPOINT_DEPTH)
+    if (!Array.isArray(candidate) || candidate.length < 1) return false;
     if (chain.length > CHECKPOINT_DEPTH) {
       const cpIndex = chain.length - CHECKPOINT_DEPTH;
       if (candidate.length <= cpIndex) return false;
-      if (candidate[cpIndex].hash !== chain[cpIndex].hash) {
-        log('rejecting chain: rewrites checkpoint', 'err');
-        return false;
-      }
+      if (candidate[cpIndex].hash !== chain[cpIndex].hash) { log('reject: rewrites checkpoint', 'err'); return false; }
     }
     const candWork = cumulativeWork(candidate);
     const curWork = cumulativeWork(chain);
     if (candWork <= curWork) return false;
     if (!(await validateChainAsync(candidate))) return false;
-
     const oldLen = chain.length;
     chain = candidate;
     saveChain();
@@ -708,8 +729,6 @@
   }
 
   function onChainChanged(newBlock) {
-    // Maturity: mark newly mature coinbases as spendable in our in-memory view
-    // (stored in block.reward.spendableAt once, then we just check age)
     for (let i = 1; i < chain.length; i++) {
       const b = chain[i];
       if (b.reward && b.reward.kind === 'coin' && !b.reward.spendableAt && chain.length - 1 - i >= COINBASE_MATURITY) {
@@ -726,13 +745,7 @@
       const who = newBlock.minerId === myAddress ? 'you' : shortId(newBlock.minerId);
       log('block #' + newBlock.index + ' ✓ +' + fmtBond(r.bond_sat) + ' BOND · ' + who, 'coin');
     }
-    // Reorg warning
-    if (lastTipHash && newBlock && newBlock.hash !== lastTipHash && newBlock.index <= lastTipHashHeight) {
-      log('⚠ reorg detected at height ' + newBlock.index, 'warn');
-    }
-    lastTipHash = tip().hash;
   }
-  let lastTipHashHeight = 0;
 
   // ============================================================
   // RENDER
@@ -744,15 +757,12 @@
     hashesEl.textContent = totalHashes.toLocaleString();
     foundEl.textContent = foundBlocks;
     const h = Math.max(0, chain.length - 1);
-    chainHeightEl.textContent = h;
-    chainHeightSum.textContent = h;
-    lastTipHashHeight = h;
+    chainHeightEl.textContent = h; chainHeightSum.textContent = h;
     cumWorkEl.textContent = cumulativeWork(chain).toLocaleString();
     difficultyEl.textContent = tip().difficulty || '0000';
     pendingCountEl.textContent = mempool.length;
     const open = peers.filter(p => p.state === 'open').length;
-    peerCountEl.textContent = open;
-    peerCountSum.textContent = open;
+    peerCountEl.textContent = open; peerCountSum.textContent = open;
   }
 
   function log(msg, cls) {
@@ -765,7 +775,7 @@
   }
 
   function showHash(h) {
-    const len = DIFF_LEN;
+    const len = 4;
     hashEl.innerHTML = '<span class="prefix">' + h.slice(0, len) + '</span>' + h.slice(len);
   }
 
@@ -817,7 +827,310 @@
   }
 
   // ============================================================
-  // CPU WORKER
+  // TRANSPORTS
+  // ============================================================
+  // Every transport is a "peer" with the same interface:
+  //   { state, label, send(obj), close() }
+  // broadcastAll sends to every open transport.
+
+  function addTransportPeer(tp) {
+    peers.push(tp);
+    renderPeersList();
+    updateUI();
+  }
+  function removeTransportPeer(tp) {
+    const i = peers.indexOf(tp);
+    if (i >= 0) peers.splice(i, 1);
+    renderPeersList();
+    updateUI();
+  }
+  function broadcastAll(msg) {
+    for (const p of peers) {
+      if (p.state === 'open') {
+        try { p.send(msg); } catch (e) {}
+      }
+    }
+  }
+
+  // ---------- Transport 1: BroadcastChannel (same browser, offline) ----------
+  function initBroadcastChannel() {
+    try {
+      broadcastChannel = new BroadcastChannel('bondcoin-v51');
+      broadcastChannel.onmessage = ev => {
+        try { handlePeerMessage(ev.data, bcPeer); } catch (e) { console.error(e); }
+      };
+      const bcPeer = {
+        state: 'open',
+        label: 'local-bc',
+        kind: 'broadcast',
+        send: msg => { try { broadcastChannel.postMessage(msg); } catch (e) {} },
+        close: () => { try { broadcastChannel.close(); } catch (e) {} }
+      };
+      addTransportPeer(bcPeer);
+      dotBC.classList.add('on');
+      log('BroadcastChannel active (same-browser tabs)', 'peer');
+    } catch (e) {
+      dotBC.classList.add('off');
+      log('BroadcastChannel unavailable', 'info');
+    }
+  }
+
+  // ---------- Transport 2: WebRTC via tracker ----------
+  const RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+
+  function loadOrCreatePeerId() {
+    let id = null;
+    try { id = localStorage.getItem(PEER_KEY); } catch (e) {}
+    if (!id) {
+      id = (crypto.randomUUID && crypto.randomUUID()) || (Math.random().toString(36).slice(2) + Date.now().toString(36));
+      try { localStorage.setItem(PEER_KEY, id); } catch (e) {}
+    }
+    return id;
+  }
+  function binToHex(b) { return Array.from(b, x => x.toString(16).padStart(2, '0')).join(''); }
+  function roomInfoHash(name) {
+    const h = sha256Hex(name);
+    const out = new Uint8Array(20);
+    for (let i = 0; i < 20; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
+    return out;
+  }
+  const TRACKER_PEER_ID = new Uint8Array(20);
+  for (let i = 0; i < 20; i++) TRACKER_PEER_ID[i] = Math.floor(Math.random() * 256);
+
+  function wireDataChannel(peer, dc) {
+    peer.dc = dc;
+    peer.send = msg => { if (dc.readyState === 'open') dc.send(JSON.stringify(msg)); };
+    peer.close = () => { try { dc.close(); } catch (e) {} try { peer.pc.close(); } catch (e) {} };
+    dc.onopen = () => {
+      peer.state = 'open';
+      renderPeersList(); updateUI();
+      log('peer connected · ' + shortId(peer.remoteId || peer.label), 'peer');
+      const secHash = netSecret ? sha256Hex('sec:' + netSecret) : '';
+      peer.send({ type: 'hello', height: chain.length - 1, peerId: myAddress, secHash });
+    };
+    dc.onmessage = ev => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'hello' && msg.peerId) peer.label = msg.peerId;
+        handlePeerMessage(msg, peer);
+      } catch (e) { console.error(e); }
+    };
+    dc.onclose = () => { peer.state = 'closed'; renderPeersList(); updateUI(); };
+    dc.onerror = () => {};
+  }
+  function newPeerConnection(remoteIdHex) {
+    const pc = new RTCPeerConnection(RTC_CFG);
+    const peer = { pc, dc: null, label: remoteIdHex, state: 'connecting', remoteId: remoteIdHex, kind: 'webrtc' };
+    pc.onconnectionstatechange = () => {
+      peer.state = pc.connectionState === 'connected' ? 'open'
+                 : (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') ? 'closed'
+                 : peer.state;
+      renderPeersList(); updateUI();
+    };
+    pc.ondatachannel = ev => wireDataChannel(peer, ev.channel);
+    addTransportPeer(peer);
+    return peer;
+  }
+  async function waitIceComplete(pc) {
+    if (pc.iceGatheringState === 'complete') return;
+    await new Promise(resolve => {
+      const check = () => {
+        if (pc.iceGatheringState === 'complete') { pc.removeEventListener('icegatheringstatechange', check); resolve(); }
+      };
+      pc.addEventListener('icegatheringstatechange', check);
+      setTimeout(resolve, 2500);
+    });
+  }
+
+  function startTrackerClient() {
+    if (window.__trackerLoadError || typeof WebTorrentTracker === 'undefined') {
+      dotTracker.classList.add('off');
+      trackerStatusEl.textContent = 'tracker unavailable — use manual signaling or BroadcastChannel';
+      trackerStatusEl.style.color = '#ce8f8f';
+      log('tracker unavailable: ' + (window.__trackerLoadError || 'library not loaded'), 'warn');
+      return;
+    }
+    trackerStatusEl.textContent = 'joining room…';
+    try {
+      trackerClient = new WebTorrentTracker(TRACKERS, {
+        infoHash: roomInfoHash(ROOM + (netSecret ? ':' + netSecret : '')),
+        peerId: TRACKER_PEER_ID, announce: true, rtcConfig: RTC_CFG
+      });
+    } catch (e) {
+      dotTracker.classList.add('off');
+      trackerStatusEl.textContent = 'tracker init failed';
+      trackerStatusEl.style.color = '#ce8f8f';
+      return;
+    }
+    trackerClient.on('error', err => log('tracker error: ' + err.message, 'err'));
+    trackerClient.on('warning', () => {});
+    trackerClient.on('update', () => {
+      dotTracker.classList.add('on');
+      trackerStatusEl.textContent = 'in room · ' + peers.filter(p => p.kind === 'webrtc').length + ' webrtc peer(s)';
+      trackerStatusEl.style.color = '#8fce8f';
+    });
+    trackerClient.on('peer', (peerIdBuf) => {
+      const hex = binToHex(peerIdBuf);
+      if (peerKeyToPeer.has(hex)) return;
+      log('tracker found peer · ' + shortId(hex), 'peer');
+      initiatePeerConnection(peerIdBuf);
+    });
+    trackerClient.on('signal', async (peerIdBuf, data) => {
+      const hex = binToHex(peerIdBuf);
+      let peer = peerKeyToPeer.get(hex);
+      if (!peer) { peer = newPeerConnection(hex); peerKeyToPeer.set(hex, peer); }
+      try {
+        if (data.offer) {
+          await peer.pc.setRemoteDescription(data.offer);
+          const answer = await peer.pc.createAnswer();
+          await peer.pc.setLocalDescription(answer);
+          await waitIceComplete(peer.pc);
+          trackerClient.answer(peerIdBuf, peer.pc.localDescription);
+        } else if (data.answer) {
+          if (peer.pc.signalingState === 'have-local-offer') await peer.pc.setRemoteDescription(data.answer);
+        } else if (data.candidate) {
+          try { await peer.pc.addIceCandidate(data.candidate); } catch (e) {}
+        }
+      } catch (e) { log('signal error: ' + e.message, 'err'); }
+    });
+    dotTracker.classList.add('on');
+    trackerStatusEl.textContent = 'in room · waiting for peers';
+    trackerStatusEl.style.color = '#8fce8f';
+  }
+  async function initiatePeerConnection(remoteIdBuf) {
+    const hex = binToHex(remoteIdBuf);
+    if (peerKeyToPeer.has(hex)) return;
+    const peer = newPeerConnection(hex);
+    peerKeyToPeer.set(hex, peer);
+    peer.dc = peer.pc.createDataChannel('bondcoin');
+    wireDataChannel(peer, peer.dc);
+    try {
+      const offer = await peer.pc.createOffer();
+      await peer.pc.setLocalDescription(offer);
+      await waitIceComplete(peer.pc);
+      trackerClient.offer(remoteIdBuf, peer.pc.localDescription);
+    } catch (e) { log('offer error: ' + e.message, 'err'); }
+  }
+
+  // ---------- Transport 3: Manual copy/paste signaling ----------
+  let pendingPC = null, pendingDC = null;
+  async function createOffer() {
+    if (pendingPC && pendingPC.signalingState === 'have-local-offer') {
+      log('offer already pending — paste answer or reset', 'info'); return;
+    }
+    if (pendingPC) { try { pendingPC.close(); } catch (e) {} }
+    const pc = new RTCPeerConnection(RTC_CFG);
+    pendingPC = pc;
+    const peer = newPeerConnection('manual-' + Math.random().toString(36).slice(2, 8));
+    peer.pc = pc;
+    pendingDC = pc.createDataChannel('bondcoin');
+    wireDataChannel(peer, pendingDC);
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await waitIceComplete(pc);
+      hostOfferEl.value = btoa(JSON.stringify(pc.localDescription));
+      copyOfferBtn.disabled = false;
+      dotManual.classList.add('on');
+      log('manual offer created ✓', 'peer');
+    } catch (e) {
+      log('create offer failed: ' + e.message, 'err');
+      try { pc.close(); } catch (e) {}
+      pendingPC = null; pendingDC = null;
+    }
+  }
+  async function applyAnswer() {
+    if (!pendingPC) { log('no pending offer', 'info'); return; }
+    const st = pendingPC.signalingState;
+    if (st === 'stable') { log('already stable', 'info'); return; }
+    if (st !== 'have-local-offer') { log('cannot apply answer in state ' + st, 'info'); return; }
+    const text = hostAnswerEl.value.trim();
+    if (!text) { log('paste answer first', 'info'); return; }
+    try {
+      const desc = JSON.parse(atob(text));
+      if (desc.type !== 'answer') { log('wrong type: ' + desc.type, 'err'); return; }
+      await pendingPC.setRemoteDescription(desc);
+      log('answer applied ✓', 'peer');
+      pendingPC = null; pendingDC = null;
+    } catch (e) { log('invalid answer: ' + e.message, 'err'); }
+  }
+  async function acceptOffer() {
+    const text = guestOfferEl.value.trim();
+    if (!text) { log('paste offer first', 'info'); return; }
+    let desc;
+    try { desc = JSON.parse(atob(text)); } catch (e) { log('not valid base64 JSON', 'err'); return; }
+    if (desc.type !== 'offer') { log('wrong type: ' + desc.type, 'err'); return; }
+    if (pendingPC) { try { pendingPC.close(); } catch (e) {} }
+    const pc = new RTCPeerConnection(RTC_CFG);
+    pendingPC = pc;
+    const peer = newPeerConnection('manual-' + Math.random().toString(36).slice(2, 8));
+    peer.pc = pc;
+    pc.ondatachannel = ev => {
+      pendingDC = ev.channel;
+      wireDataChannel(peer, pendingDC);
+    };
+    try {
+      await pc.setRemoteDescription(desc);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await waitIceComplete(pc);
+      guestAnswerEl.value = btoa(JSON.stringify(pc.localDescription));
+      copyAnswerBtn.disabled = false;
+      dotManual.classList.add('on');
+      log('answer created ✓ — send it to host', 'peer');
+      pendingPC = null; pendingDC = null;
+    } catch (e) { log('accept failed: ' + e.message, 'err'); }
+  }
+  function resetManual() {
+    if (pendingPC) { try { pendingPC.close(); } catch (e) {} }
+    pendingPC = null; pendingDC = null;
+    hostOfferEl.value = ''; hostAnswerEl.value = '';
+    guestOfferEl.value = ''; guestAnswerEl.value = '';
+    copyOfferBtn.disabled = true; copyAnswerBtn.disabled = true;
+    log('manual signaling reset', 'info');
+  }
+  async function copyText(ta) {
+    try { await navigator.clipboard.writeText(ta.value); log('copied', 'info'); }
+    catch (e) { ta.select(); document.execCommand('copy'); }
+  }
+
+  createOfferBtn.onclick = () => createOffer().catch(e => log('offer error: ' + e.message, 'err'));
+  applyAnswerBtn.onclick = () => applyAnswer().catch(e => log('answer error: ' + e.message, 'err'));
+  acceptOfferBtn.onclick = () => acceptOffer().catch(e => log('accept error: ' + e.message, 'err'));
+  copyOfferBtn.onclick = () => copyText(hostOfferEl);
+  copyAnswerBtn.onclick = () => copyText(guestAnswerEl);
+  resetManualBtn.onclick = resetManual;
+
+  // ============================================================
+  // MESSAGE HANDLING (transport-agnostic)
+  // ============================================================
+  async function handlePeerMessage(msg, peer) {
+    switch (msg.type) {
+      case 'hello': {
+        const expected = netSecret ? sha256Hex('sec:' + netSecret) : '';
+        if (expected && msg.secHash !== expected) {
+          log('peer rejected: wrong secret · ' + shortId(peer.label), 'err');
+          try { peer.close(); } catch (e) {}
+          return;
+        }
+        log('peer hello · ' + shortId(peer.label) + ' @ h=' + msg.height, 'peer');
+        if (msg.height > chain.length - 1) peer.send({ type: 'chain_req' });
+        else if (msg.height < chain.length - 1) peer.send({ type: 'chain_resp', chain });
+        break;
+      }
+      case 'chain_req': peer.send({ type: 'chain_resp', chain }); break;
+      case 'chain_resp': await tryAcceptChain(msg.chain); break;
+      case 'block':
+        if (msg.block && !(await tryAcceptBlock(msg.block, peer))) peer.send({ type: 'chain_req' });
+        break;
+      case 'tx':
+        if (msg.tx) await tryAcceptTx(msg.tx, peer);
+        break;
+    }
+  }
+
+  // ============================================================
+  // MINING
   // ============================================================
   const workerCode = `
     let mining = false, nonce = 0, hashCount = 0, lastReport = 0, prevH8 = '', txrH8 = '', diffLen = 4;
@@ -865,9 +1178,6 @@
     return new Worker(URL.createObjectURL(blob));
   }
 
-  // ============================================================
-  // GPU MINER
-  // ============================================================
   const VERT_SRC = `#version 300 es
 in vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
@@ -954,7 +1264,6 @@ void main() {
   fragColor = vec4(0.0);
 }
 `;
-
   function createGPUMiner(onBatch) {
     const canvas = document.createElement('canvas');
     canvas.width = GPU_W; canvas.height = GPU_H;
@@ -969,9 +1278,7 @@ void main() {
     function compile(type, src) {
       const s = gl.createShader(type);
       gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-        console.error('shader:', gl.getShaderInfoLog(s)); gl.deleteShader(s); return null;
-      }
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error('shader:', gl.getShaderInfoLog(s)); gl.deleteShader(s); return null; }
       return s;
     }
     const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
@@ -1000,10 +1307,8 @@ void main() {
     let running = false, base = 0, rafId = 0;
     let curPrevH8 = '0'.repeat(8), curTxrH8 = '0'.repeat(8);
     function setDiff(hex) {
-      const len = hex.length;
-      const val = parseInt(hex, 16) >>> 0;
-      gl.uniform1ui(uDiffVal, val);
-      gl.uniform1i(uDiffLen, len);
+      gl.uniform1ui(uDiffVal, parseInt(hex, 16) >>> 0);
+      gl.uniform1i(uDiffLen, hex.length);
     }
     function frame() {
       if (!running) return;
@@ -1029,14 +1334,10 @@ void main() {
         setDiff(diffHex);
       },
       start() { if (running) return; running = true; rafId = requestAnimationFrame(frame); },
-      stop()  { running = false; if (rafId) cancelAnimationFrame(rafId); },
-      dispose() { this.stop(); canvas.remove(); }
+      stop()  { running = false; if (rafId) cancelAnimationFrame(rafId); }
     };
   }
 
-  // ============================================================
-  // MINING
-  // ============================================================
   function tickRate() {
     const now = performance.now();
     if (now - lastRateTime > 800) {
@@ -1047,8 +1348,7 @@ void main() {
       if (rateSamples.length > 5) rateSamples.shift();
       const avg = Math.round(rateSamples.reduce((a, b) => a + b, 0) / rateSamples.length);
       hashrateEl.textContent = fmtRate(avg);
-      lastRateTime = now;
-      lastHashCount = totalHashes;
+      lastRateTime = now; lastHashCount = totalHashes;
     }
   }
 
@@ -1076,7 +1376,7 @@ void main() {
     const t = tip();
     if (prevH8 !== t.hash.slice(0, 8)) return;
     for (const n of foundNonces) {
-      const h = sha256Hex32(blockHeader32(prevH8, txrH8, n));
+      const h = sha256Hex(blockHeader32(prevH8, txrH8, n));
       if (!h.startsWith(t.difficulty || '0000')) continue;
       await finalizeBlock(n, h, txrH8, t.difficulty || '0000');
     }
@@ -1084,19 +1384,16 @@ void main() {
 
   async function finalizeBlock(nonce, hash, txrH8, diffHex) {
     const t = tip();
-    const txRoot = computeTxRoot(mempool.slice(0, MAX_TXS_PER_BLOCK));
-    if (txRoot.slice(0, 8) !== txrH8) return;
     const txs = mempool.slice(0, MAX_TXS_PER_BLOCK);
+    const txRoot = computeTxRoot(txs);
+    if (txRoot.slice(0, 8) !== txrH8) return;
     const reward = {
-      kind: 'coin',
-      bond_sat: blockReward(t.index + 1),
-      spendableAt: (t.index + 1) + COINBASE_MATURITY,
-      spendable: false
+      kind: 'coin', bond_sat: blockReward(t.index + 1),
+      spendableAt: (t.index + 1) + COINBASE_MATURITY, spendable: false
     };
     const newBlock = {
       index: t.index + 1, prevHash: t.hash, timestamp: Date.now(),
-      nonce, hash, txRoot, minerId: myAddress, txs, reward,
-      difficulty: diffHex
+      nonce, hash, txRoot, minerId: myAddress, txs, reward, difficulty: diffHex
     };
     if (!(await validateBlockAsync(newBlock, t))) { log('block failed validation', 'err'); return; }
     chain.push(newBlock);
@@ -1107,7 +1404,7 @@ void main() {
     const included = new Set(txs.map(x => x.sig));
     mempool = mempool.filter(tx => !included.has(tx.sig));
     onChainChanged(newBlock);
-    broadcastBlock(newBlock);
+    broadcastAll({ type: 'block', block: newBlock });
   }
 
   async function restartMiningForNewTip() {
@@ -1133,10 +1430,7 @@ void main() {
     const txr = computeTxRoot(mempool).slice(0, 8);
     const nextDiff = computeExpectedDifficulty(chain);
     if (mode === 'gpu') {
-      if (!gpu) {
-        gpu = createGPUMiner(handleGPUBatch);
-        if (!gpu) { log('gpu unavailable · cpu fallback', 'info'); setMode('cpu'); }
-      }
+      if (!gpu) { gpu = createGPUMiner(handleGPUBatch); if (!gpu) { log('gpu unavailable', 'info'); setMode('cpu'); } }
       if (gpu) {
         mining = true;
         startBtn.disabled = true; stopBtn.disabled = false;
@@ -1167,7 +1461,6 @@ void main() {
     if (mode === 'gpu' && gpu) gpu.stop();
     else if (worker) worker.postMessage({ type: 'stop' });
   }
-
   function setMode(m) {
     if (mining) return;
     mode = m;
@@ -1217,7 +1510,7 @@ void main() {
     const fee = Math.round(parseFloat(sendFeeEl.value) * SAT_PER_BOND);
     if (!/^[0-9a-f]{40}$/.test(to)) { sendStatusEl.textContent = 'invalid recipient'; sendStatusEl.className = 'warn'; return; }
     if (!Number.isFinite(amount) || amount <= 0) { sendStatusEl.textContent = 'invalid amount'; sendStatusEl.className = 'warn'; return; }
-    if (!Number.isFinite(fee) || fee < MIN_FEE_SAT) { sendStatusEl.textContent = 'fee too low (min ' + fmtBond(MIN_FEE_SAT) + ')'; sendStatusEl.className = 'warn'; return; }
+    if (!Number.isFinite(fee) || fee < MIN_FEE_SAT) { sendStatusEl.textContent = 'fee too low'; sendStatusEl.className = 'warn'; return; }
     const st = computeAddressState(myAddress);
     let pendDebit = 0, pendNonceMax = -1;
     for (const t of mempool) {
@@ -1225,200 +1518,34 @@ void main() {
     }
     const nextNonce = Math.max(st.lastNonce, pendNonceMax) + 1;
     if (st.balance - pendDebit < amount + fee) {
-      sendStatusEl.textContent = 'insufficient balance (have ' + fmtBond(st.balance - pendDebit) + ')';
-      sendStatusEl.className = 'warn'; return;
+      sendStatusEl.textContent = 'insufficient balance'; sendStatusEl.className = 'warn'; return;
     }
     const tx = { from: myAddress, to, amount, fee, nonce: nextNonce };
     try {
       await signTx(tx);
-      if (!(await verifyTx(tx))) { sendStatusEl.textContent = 'signature self-check failed'; sendStatusEl.className = 'warn'; return; }
+      if (!(await verifyTx(tx))) { sendStatusEl.textContent = 'self-check failed'; sendStatusEl.className = 'warn'; return; }
       await tryAcceptTx(tx, false);
-      sendStatusEl.textContent = 'signed & broadcast · tx nonce ' + nextNonce;
+      sendStatusEl.textContent = 'signed & broadcast · nonce ' + nextNonce;
       sendStatusEl.className = 'ok';
       sendToEl.value = '';
-    } catch (e) {
-      sendStatusEl.textContent = 'sign error: ' + e.message; sendStatusEl.className = 'warn';
-    }
+    } catch (e) { sendStatusEl.textContent = 'error: ' + e.message; sendStatusEl.className = 'warn'; }
   };
 
   // ============================================================
-  // P2P
+  // SECRET
   // ============================================================
-  const RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
-
-  function loadOrCreatePeerId() {
-    let id = null;
-    try { id = localStorage.getItem(PEER_KEY); } catch (e) {}
-    if (!id) {
-      id = (crypto.randomUUID && crypto.randomUUID()) || (Math.random().toString(36).slice(2) + Date.now().toString(36));
-      try { localStorage.setItem(PEER_KEY, id); } catch (e) {}
-    }
-    return id;
-  }
-  function binToHex(b) { return Array.from(b, x => x.toString(16).padStart(2, '0')).join(''); }
-  function roomInfoHash(name) {
-    const h = sha256Hex(name);
-    const out = new Uint8Array(20);
-    for (let i = 0; i < 20; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
-    return out;
-  }
-  const ROOM_HASH = roomInfoHash(ROOM + (netSecret ? ':' + netSecret : ''));
-  const TRACKER_PEER_ID = new Uint8Array(20);
-  for (let i = 0; i < 20; i++) TRACKER_PEER_ID[i] = Math.floor(Math.random() * 256);
-
-  function newPeerConnection(remoteIdHex) {
-    const pc = new RTCPeerConnection(RTC_CFG);
-    const peer = { pc, dc: null, label: remoteIdHex, state: 'connecting', remoteId: remoteIdHex };
-    pc.onconnectionstatechange = () => {
-      peer.state = pc.connectionState === 'connected' ? 'open'
-                 : (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') ? 'closed'
-                 : peer.state;
-      renderPeersList(); updateUI();
-    };
-    pc.ondatachannel = ev => wireDataChannel(peer, ev.channel);
-    peers.push(peer);
-    peerKeyToPeer.set(remoteIdHex, peer);
-    renderPeersList(); updateUI();
-    return peer;
-  }
-  function wireDataChannel(peer, dc) {
-    peer.dc = dc;
-    dc.onopen = () => {
-      peer.state = 'open';
-      renderPeersList(); updateUI();
-      log('peer connected · ' + shortId(peer.remoteId || peer.label), 'peer');
-      // Secret handshake
-      const secHash = netSecret ? sha256Hex('sec:' + netSecret) : '';
-      sendTo(peer, { type: 'hello', height: chain.length - 1, peerId: myAddress, secHash });
-    };
-    dc.onmessage = ev => {
-      try {
-        const msg = JSON.parse(ev.data);
-        if (msg.type === 'hello' && msg.peerId) peer.label = msg.peerId;
-        handlePeerMessage(msg, peer);
-      } catch (e) { console.error(e); }
-    };
-    dc.onclose = () => { peer.state = 'closed'; renderPeersList(); updateUI(); };
-    dc.onerror = () => {};
-  }
-  async function waitIceComplete(pc) {
-    if (pc.iceGatheringState === 'complete') return;
-    await new Promise(resolve => {
-      const check = () => {
-        if (pc.iceGatheringState === 'complete') { pc.removeEventListener('icegatheringstatechange', check); resolve(); }
-      };
-      pc.addEventListener('icegatheringstatechange', check);
-      setTimeout(resolve, 2500);
-    });
-  }
-  function sendTo(peer, msg) {
-    if (peer.dc && peer.dc.readyState === 'open') { try { peer.dc.send(JSON.stringify(msg)); } catch (e) {} }
-  }
-  function broadcast(msg) { for (const p of peers) sendTo(p, msg); }
-  function broadcastBlock(b) { broadcast({ type: 'block', block: b }); }
-  function broadcastTx(tx) { broadcast({ type: 'tx', tx }); }
-
-  async function handlePeerMessage(msg, peer) {
-    switch (msg.type) {
-      case 'hello': {
-        // Secret check
-        const expected = netSecret ? sha256Hex('sec:' + netSecret) : '';
-        if (expected && msg.secHash !== expected) {
-          log('peer rejected: wrong network secret · ' + shortId(peer.label), 'err');
-          try { peer.pc.close(); } catch (e) {}
-          return;
-        }
-        log('peer hello · ' + shortId(peer.label) + ' @ height ' + msg.height, 'peer');
-        if (msg.height > chain.length - 1) sendTo(peer, { type: 'chain_req' });
-        else if (msg.height < chain.length - 1) sendTo(peer, { type: 'chain_resp', chain });
-        break;
-      }
-      case 'chain_req': sendTo(peer, { type: 'chain_resp', chain }); break;
-      case 'chain_resp': await tryAcceptChain(msg.chain); break;
-      case 'block':
-        if (msg.block && !(await tryAcceptBlock(msg.block, peer))) {
-          sendTo(peer, { type: 'chain_req' });
-        }
-        break;
-      case 'tx':
-        if (msg.tx) await tryAcceptTx(msg.tx, peer);
-        break;
-    }
-  }
-
-  function startTrackerClient() {
-    if (typeof WebTorrentTracker === 'undefined') {
-      trackerStatusEl.textContent = 'tracker library failed to load';
-      trackerStatusEl.style.color = '#ce8f8f';
-      return;
-    }
-    trackerStatusEl.textContent = 'Joining room…';
-    try {
-      trackerClient = new WebTorrentTracker(TRACKERS, {
-        infoHash: roomInfoHash(ROOM + (netSecret ? ':' + netSecret : '')),
-        peerId: TRACKER_PEER_ID, announce: true, rtcConfig: RTC_CFG
-      });
-    } catch (e) { trackerStatusEl.textContent = 'tracker init failed'; trackerStatusEl.style.color = '#ce8f8f'; return; }
-    trackerClient.on('error', err => log('tracker error: ' + err.message, 'err'));
-    trackerClient.on('warning', () => {});
-    trackerClient.on('update', () => {
-      trackerStatusEl.textContent = 'In room · ' + peers.length + ' peer(s) discovered';
-      trackerStatusEl.style.color = '#8fce8f';
-    });
-    trackerClient.on('peer', (peerIdBuf) => {
-      const hex = binToHex(peerIdBuf);
-      if (peerKeyToPeer.has(hex)) return;
-      log('tracker found peer · ' + shortId(hex), 'peer');
-      initiatePeerConnection(peerIdBuf);
-    });
-    trackerClient.on('signal', async (peerIdBuf, data) => {
-      const hex = binToHex(peerIdBuf);
-      const peer = peerKeyToPeer.get(hex) || newPeerConnection(hex);
-      try {
-        if (data.offer) {
-          await peer.pc.setRemoteDescription(data.offer);
-          const answer = await peer.pc.createAnswer();
-          await peer.pc.setLocalDescription(answer);
-          await waitIceComplete(peer.pc);
-          trackerClient.answer(peerIdBuf, peer.pc.localDescription);
-        } else if (data.answer) {
-          if (peer.pc.signalingState === 'have-local-offer') {
-            await peer.pc.setRemoteDescription(data.answer);
-          }
-        } else if (data.candidate) {
-          try { await peer.pc.addIceCandidate(data.candidate); } catch (e) {}
-        }
-      } catch (e) { log('signal error: ' + e.message, 'err'); }
-    });
-    trackerStatusEl.textContent = 'In room · waiting for peers';
-    trackerStatusEl.style.color = '#8fce8f';
-  }
-  async function initiatePeerConnection(remoteIdBuf) {
-    const hex = binToHex(remoteIdBuf);
-    if (peerKeyToPeer.has(hex)) return;
-    const peer = newPeerConnection(hex);
-    peer.dc = peer.pc.createDataChannel('bondcoin');
-    wireDataChannel(peer, peer.dc);
-    try {
-      const offer = await peer.pc.createOffer();
-      await peer.pc.setLocalDescription(offer);
-      await waitIceComplete(peer.pc);
-      trackerClient.offer(remoteIdBuf, peer.pc.localDescription);
-    } catch (e) { log('offer error: ' + e.message, 'err'); }
-  }
-
   $('applySecretBtn').onclick = () => {
     if (mining) { log('stop mining first', 'err'); return; }
     netSecret = netSecretEl.value.trim();
     try { localStorage.setItem(SECRET_KEY, netSecret); } catch (e) {}
-    log('network secret ' + (netSecret ? 'set' : 'cleared') + ' — restart to rejoin', 'info');
+    log('secret ' + (netSecret ? 'set' : 'cleared') + ' — reload to rejoin room', 'info');
     if (trackerClient) { try { trackerClient.destroy(); } catch (e) {} trackerClient = null; }
-    for (const p of peers) { try { p.pc.close(); } catch (e) {} }
-    peers.length = 0; peerKeyToPeer.clear(); renderPeersList();
-    if (!netSecret || confirm('Reconnect with the new secret?')) startTrackerClient();
+    for (const p of peers.slice()) { if (p.kind === 'webrtc') try { p.close(); } catch (e) {} }
   };
 
-  // GPU probe
+  // ============================================================
+  // PROBE
+  // ============================================================
   let gpuSupported = false;
   try { const probe = document.createElement('canvas'); gpuSupported = !!probe.getContext('webgl2'); } catch (e) {}
   if (!gpuSupported) { modeGpu.disabled = true; modeGpu.title = 'WebGL2 not available'; }
@@ -1426,22 +1553,22 @@ void main() {
   // ============================================================
   // INIT
   // ============================================================
-  async function init() {
-    try { netSecret = localStorage.getItem(SECRET_KEY) || ''; } catch (e) {}
-    netSecretEl.value = netSecret;
-    myPeerId = loadOrCreatePeerId();
-    myIdDisplay.textContent = myPeerId;
-    chain = loadChain();
-    await loadOrCreateWallet();
-    recomputeWallet();
-    updateUI(); renderBlockList(); renderPeersList(); renderPending();
-    log('chain loaded · height ' + (chain.length - 1), 'info');
-    if (chain.length >= RETARGET_INTERVAL + 1) {
-      log('next difficulty: ' + computeExpectedDifficulty(chain), 'info');
-    }
-    startTrackerClient();
-  }
-  init().catch(e => log('init error: ' + e.message, 'err'));
+  try { netSecret = localStorage.getItem(SECRET_KEY) || ''; } catch (e) {}
+  netSecretEl.value = netSecret;
+  myPeerId = loadOrCreatePeerId();
+  myIdDisplay.textContent = myPeerId;
+  chain = loadChain();
+  await loadOrCreateWallet();
+  recomputeWallet();
+  updateUI(); renderBlockList(); renderPeersList(); renderPending();
+  log('chain loaded · height ' + (chain.length - 1), 'info');
+
+  // Start all transports in parallel
+  initBroadcastChannel();
+  startTrackerClient();
+  // Manual signaling is always available (offline-safe)
+  dotManual.classList.add('on');
+  log('manual signaling ready', 'info');
 })();
 </script>
 </body>
