@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BondCoin v5.3</title>
+<title>BondCoin v5.4</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   body { min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -95,11 +95,15 @@
 </head>
 <body>
 <div class="box">
-  <h1>BondCoin · v5.3</h1>
+  <h1>BondCoin · v5.4</h1>
 
   <div class="row">
     <span class="label">Balance (confirmed)</span>
     <span><span class="val big confirmed" id="balanceConfirmed">0.00000000</span> <span class="sub">BOND</span></span>
+  </div>
+  <div class="row">
+    <span class="label">Locked (unmatured rewards)</span>
+    <span><span class="val" id="balanceLocked" style="color:#e0a040">0.00000000</span> <span class="sub">BOND</span></span>
   </div>
   <div class="row">
     <span class="label">Balance (unconfirmed)</span>
@@ -284,7 +288,6 @@
   </details>
 </div>
 
-<!-- webconnect: auto P2P via public MQTT/NOSTR signaling -->
 <script src="https://cdn.jsdelivr.net/npm/webconnect@0.0.10/dist/umd/webconnect.js"></script>
 
 <script>
@@ -292,10 +295,10 @@
   // ============================================================
   // CONFIG
   // ============================================================
-  const CHAIN_KEY = 'bondcoin_v53_chain';
-  const WALLET_KEY = 'bondcoin_v53_wallet';
-  const PEER_KEY  = 'bondcoin_v53_peerid';
-  const SECRET_KEY = 'bondcoin_v53_secret';
+  const CHAIN_KEY = 'bondcoin_v54_chain';
+  const WALLET_KEY = 'bondcoin_v54_wallet';
+  const PEER_KEY  = 'bondcoin_v54_peerid';
+  const SECRET_KEY = 'bondcoin_v54_secret';
   const COIN_PRICE_PLN = 11.62;
   const SAT_PER_BOND = 100000000;
 
@@ -315,7 +318,7 @@
   const GPU_HASHES_PER_PASS = GPU_W * GPU_H * GPU_ITERS;
   const GPU_NONCE_MOD = 10000000;
 
-  const ROOM = 'bondcoin-v53-main';
+  const ROOM = 'bondcoin-v54-main';
 
   // ============================================================
   // STATE
@@ -328,6 +331,7 @@
   let myRecovery = '';
   let balanceConfirmed = 0;
   let balanceUnconfirmed = 0;
+  let balanceLocked = 0;
   let totalHashes = 0;
   let foundBlocks = 0;
   let mining = false;
@@ -345,6 +349,7 @@
 
   const $ = id => document.getElementById(id);
   const balanceConfEl = $('balanceConfirmed'), balanceUnconfEl = $('balanceUnconfirmed');
+  const balanceLockedEl = $('balanceLocked');
   const plnValueEl = $('plnValue'), priceEl = $('priceDisplay');
   const hashesEl = $('hashes'), hashrateEl = $('hashrate');
   const foundEl = $('found'), nonceEl = $('nonce'), hashEl = $('hash');
@@ -549,11 +554,12 @@
   // LEDGER
   // ============================================================
   function computeAddressState(addr) {
-    let bal = 0, lastNonce = -1;
+    let bal = 0, lastNonce = -1, locked = 0;
     for (let i = 1; i < chain.length; i++) {
       const blk = chain[i];
-      if (blk.reward && blk.reward.kind === 'coin' && blk.minerId === addr && blk.reward.spendable) {
-        bal += blk.reward.bond_sat;
+      if (blk.reward && blk.reward.kind === 'coin' && blk.minerId === addr) {
+        if (blk.reward.spendable) bal += blk.reward.bond_sat;
+        else locked += blk.reward.bond_sat;
       }
       if (!blk.txs) continue;
       for (const tx of blk.txs) {
@@ -561,13 +567,14 @@
         if (tx.to === addr)   { bal += tx.amount; }
       }
     }
-    return { balance: bal, lastNonce };
+    return { balance: bal, lastNonce, locked };
   }
 
   function recomputeWallet() {
     if (!myAddress) return;
     const conf = computeAddressState(myAddress);
     balanceConfirmed = conf.balance;
+    balanceLocked = conf.locked;
     let extra = 0;
     for (const tx of mempool) {
       if (tx.to === myAddress) extra += tx.amount;
@@ -595,7 +602,7 @@
   // ============================================================
   // BLOCKCHAIN
   // ============================================================
-  const GENESIS_HASH = sha256Hex('bondcoin-genesis-v53');
+  const GENESIS_HASH = sha256Hex('bondcoin-genesis-v54');
   function createGenesis() {
     return {
       index: 0, prevHash: '0'.repeat(64), timestamp: 1700000000000, nonce: 0,
@@ -717,7 +724,8 @@
     if (newBlock) {
       const r = newBlock.reward;
       const who = newBlock.minerId === myAddress ? 'you' : shortId(newBlock.minerId);
-      log('block #' + newBlock.index + ' ✓ +' + fmtBond(r.bond_sat) + ' BOND · ' + who, 'coin');
+      const maturity = newBlock.index + COINBASE_MATURITY;
+      log('block #' + newBlock.index + ' ✓ +' + fmtBond(r.bond_sat) + ' BOND (locked, matures at #' + maturity + ') · ' + who, 'coin');
     }
   }
 
@@ -727,6 +735,7 @@
   function updateUI() {
     balanceConfEl.textContent = fmtBond(balanceConfirmed);
     balanceUnconfEl.textContent = fmtBond(balanceUnconfirmed);
+    balanceLockedEl.textContent = fmtBond(balanceLocked);
     plnValueEl.textContent = fmtPln(balanceConfirmed);
     hashesEl.textContent = totalHashes.toLocaleString();
     foundEl.textContent = foundBlocks;
@@ -814,11 +823,10 @@
     }
   }
 
-  // ---------- Transport 1: BroadcastChannel ----------
   let broadcastChannel = null;
   function initBroadcastChannel() {
     try {
-      broadcastChannel = new BroadcastChannel('bondcoin-v53');
+      broadcastChannel = new BroadcastChannel('bondcoin-v54');
       const bcPeer = {
         state: 'open', label: 'local-bc', kind: 'broadcast',
         send: msg => { try { broadcastChannel.postMessage(msg); } catch (e) {} },
@@ -836,7 +844,6 @@
     }
   }
 
-  // ---------- Transport 2: webconnect (MQTT/NOSTR signaling) ----------
   function initWebConnect() {
     if (typeof webconnect === 'undefined') {
       dotWebConnect.classList.add('off');
@@ -849,7 +856,6 @@
       webconnectInstance = webconnect({
         appName: 'bondcoin',
         channelName: ROOM + (netSecret ? ':' + netSecret : ''),
-        // default public MQTT broker is used automatically
       });
 
       const wcPeer = {
@@ -892,7 +898,6 @@
     }
   }
 
-  // ---------- Transport 3: manual ----------
   const RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
   let pendingPC = null, pendingDC = null;
 
@@ -1411,16 +1416,26 @@ void main() {
   }
 
   function stopMining() {
-    if (!mining) return;
+    if (!mining) {
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      modeCpu.disabled = false;
+      modeGpu.disabled = !gpuSupported;
+      hashrateEl.textContent = '0 H/s';
+      return;
+    }
     mining = false;
     miningSessionId++;
-    startBtn.disabled = false; stopBtn.disabled = true;
-    modeCpu.disabled = false; modeGpu.disabled = !gpuSupported;
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    modeCpu.disabled = false;
+    modeGpu.disabled = !gpuSupported;
     hashrateEl.textContent = '0 H/s';
     log('mining stopped', 'info');
-    if (mode === 'gpu' && gpu) gpu.stop();
-    else if (worker) worker.postMessage({ type: 'stop' });
+    if (mode === 'gpu' && gpu) { try { gpu.stop(); } catch (e) {} }
+    else if (worker) { try { worker.postMessage({ type: 'stop' }); } catch (e) {} }
   }
+
   function setMode(m) {
     if (mining) return;
     mode = m;
@@ -1450,13 +1465,21 @@ void main() {
     try { await navigator.clipboard.writeText(myAddress); log('address copied', 'info'); } catch (e) {}
   };
   $('newWalletBtn').onclick = async () => {
-    if (mining) { log('stop mining first', 'err'); return; }
-    await generateWallet(); log('new wallet', 'info');
+    if (mining) stopMining();
+    await new Promise(r => setTimeout(r, 100));
+    await generateWallet();
+    log('new wallet', 'info');
   };
   $('importBtn').onclick = async () => {
-    if (mining) { log('stop mining first', 'err'); return; }
-    try { await importWalletFromRecovery(importKeyEl.value.trim()); importKeyEl.value = ''; log('wallet imported', 'info'); }
-    catch (e) { log('import failed: ' + e.message, 'err'); }
+    if (mining) stopMining();
+    await new Promise(r => setTimeout(r, 100));
+    try {
+      await importWalletFromRecovery(importKeyEl.value.trim());
+      importKeyEl.value = '';
+      log('wallet imported', 'info');
+    } catch (e) {
+      log('import failed: ' + e.message, 'err');
+    }
   };
 
   // ============================================================
@@ -1495,11 +1518,14 @@ void main() {
   // SECRET
   // ============================================================
   $('applySecretBtn').onclick = () => {
-    if (mining) { log('stop mining first', 'err'); return; }
+    if (mining) stopMining();
     netSecret = netSecretEl.value.trim();
     try { localStorage.setItem(SECRET_KEY, netSecret); } catch (e) {}
     log('secret ' + (netSecret ? 'set' : 'cleared') + ' — reload to rejoin room', 'info');
-    if (webconnectInstance) { try { webconnectInstance.Disconnect(); } catch (e) {} webconnectInstance = null; }
+    if (webconnectInstance) {
+      try { webconnectInstance.Disconnect(); } catch (e) {}
+      webconnectInstance = null;
+    }
   };
 
   // ============================================================
