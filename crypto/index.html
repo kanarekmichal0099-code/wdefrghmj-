@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BondCoin v5.1</title>
+<title>BondCoin v5.2</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   body { min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -95,7 +95,7 @@
 </head>
 <body>
 <div class="box">
-  <h1>BondCoin · v5.1</h1>
+  <h1>BondCoin · v5.2</h1>
 
   <div class="row">
     <span class="label">Balance (confirmed)</span>
@@ -284,9 +284,7 @@
   </details>
 </div>
 
-<!-- Tracker library with CDN + local fallback -->
 <script>
-  // Load tracker from CDN, with a local file fallback
   (function () {
     function tryLoad(src) {
       return new Promise((resolve, reject) => {
@@ -299,9 +297,7 @@
     }
     window.__trackerLoadPromise = tryLoad('https://cdn.jsdelivr.net/npm/bittorrent-tracker@9.19.0/dist/bittorrent-tracker.min.js')
       .catch(() => tryLoad('bittorrent-tracker.min.js'))
-      .catch(() => {
-        window.__trackerLoadError = 'tracker library unavailable (CDN + local both failed)';
-      });
+      .catch(() => { window.__trackerLoadError = 'tracker library unavailable (CDN + local both failed)'; });
   })();
 </script>
 
@@ -312,10 +308,10 @@
   // ============================================================
   // CONFIG
   // ============================================================
-  const CHAIN_KEY = 'bondcoin_v51_chain';
-  const WALLET_KEY = 'bondcoin_v51_wallet';
-  const PEER_KEY  = 'bondcoin_v51_peerid';
-  const SECRET_KEY = 'bondcoin_v51_secret';
+  const CHAIN_KEY = 'bondcoin_v52_chain';
+  const WALLET_KEY = 'bondcoin_v52_wallet';
+  const PEER_KEY  = 'bondcoin_v52_peerid';
+  const SECRET_KEY = 'bondcoin_v52_secret';
   const COIN_PRICE_PLN = 11.62;
   const SAT_PER_BOND = 100000000;
 
@@ -340,7 +336,7 @@
     'wss://tracker.btorrent.xyz',
     'wss://tracker.webtorrent.dev'
   ];
-  const ROOM = 'bondcoin-v51-main';
+  const ROOM = 'bondcoin-v52-main';
 
   // ============================================================
   // STATE
@@ -363,12 +359,12 @@
   let lastRateTime = 0, lastHashCount = 0;
   let myPeerId = '';
   let netSecret = '';
+  let miningSessionId = 0;      // ← NEW: rejects stale worker results
 
   const peers = [];
   const peerKeyToPeer = new Map();
   let trackerClient = null;
   let broadcastChannel = null;
-  const peerIdToPeer = new Map();
 
   const $ = id => document.getElementById(id);
   const balanceConfEl = $('balanceConfirmed'), balanceUnconfEl = $('balanceUnconfirmed');
@@ -622,7 +618,7 @@
   // ============================================================
   // BLOCKCHAIN
   // ============================================================
-  const GENESIS_HASH = sha256Hex('bondcoin-genesis-v51');
+  const GENESIS_HASH = sha256Hex('bondcoin-genesis-v52');
   function createGenesis() {
     return {
       index: 0, prevHash: '0'.repeat(64), timestamp: 1700000000000, nonce: 0,
@@ -691,6 +687,8 @@
     mempool.push(tx);
     updateUI(); renderPending();
     if (!fromPeer) broadcastAll({ type: 'tx', tx });
+    // NEW: mempool changed → restart mining so the next block commits to the new tx set
+    if (mining) restartMiningForNewTip();
     return true;
   }
 
@@ -765,7 +763,12 @@
     peerCountEl.textContent = open; peerCountSum.textContent = open;
   }
 
+  // NEW: debounced log prevents flooding the UI with identical messages
+  let lastLogMsg = '', lastLogTime = 0;
   function log(msg, cls) {
+    const now = performance.now();
+    if (msg === lastLogMsg && now - lastLogTime < 2000) return;
+    lastLogMsg = msg; lastLogTime = now;
     const d = document.createElement('div');
     if (cls) d.className = cls;
     d.textContent = msg;
@@ -829,42 +832,24 @@
   // ============================================================
   // TRANSPORTS
   // ============================================================
-  // Every transport is a "peer" with the same interface:
-  //   { state, label, send(obj), close() }
-  // broadcastAll sends to every open transport.
-
-  function addTransportPeer(tp) {
-    peers.push(tp);
-    renderPeersList();
-    updateUI();
-  }
-  function removeTransportPeer(tp) {
-    const i = peers.indexOf(tp);
-    if (i >= 0) peers.splice(i, 1);
-    renderPeersList();
-    updateUI();
-  }
+  function addTransportPeer(tp) { peers.push(tp); renderPeersList(); updateUI(); }
   function broadcastAll(msg) {
     for (const p of peers) {
-      if (p.state === 'open') {
-        try { p.send(msg); } catch (e) {}
-      }
+      if (p.state === 'open') { try { p.send(msg); } catch (e) {} }
     }
   }
 
-  // ---------- Transport 1: BroadcastChannel (same browser, offline) ----------
+  // ---------- Transport 1: BroadcastChannel ----------
   function initBroadcastChannel() {
     try {
-      broadcastChannel = new BroadcastChannel('bondcoin-v51');
-      broadcastChannel.onmessage = ev => {
-        try { handlePeerMessage(ev.data, bcPeer); } catch (e) { console.error(e); }
-      };
+      broadcastChannel = new BroadcastChannel('bondcoin-v52');
       const bcPeer = {
-        state: 'open',
-        label: 'local-bc',
-        kind: 'broadcast',
+        state: 'open', label: 'local-bc', kind: 'broadcast',
         send: msg => { try { broadcastChannel.postMessage(msg); } catch (e) {} },
         close: () => { try { broadcastChannel.close(); } catch (e) {} }
+      };
+      broadcastChannel.onmessage = ev => {
+        try { handlePeerMessage(ev.data, bcPeer); } catch (e) { console.error(e); }
       };
       addTransportPeer(bcPeer);
       dotBC.classList.add('on');
@@ -875,7 +860,7 @@
     }
   }
 
-  // ---------- Transport 2: WebRTC via tracker ----------
+  // ---------- Transport 2: tracker WebRTC ----------
   const RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
 
   function loadOrCreatePeerId() {
@@ -902,8 +887,7 @@
     peer.send = msg => { if (dc.readyState === 'open') dc.send(JSON.stringify(msg)); };
     peer.close = () => { try { dc.close(); } catch (e) {} try { peer.pc.close(); } catch (e) {} };
     dc.onopen = () => {
-      peer.state = 'open';
-      renderPeersList(); updateUI();
+      peer.state = 'open'; renderPeersList(); updateUI();
       log('peer connected · ' + shortId(peer.remoteId || peer.label), 'peer');
       const secHash = netSecret ? sha256Hex('sec:' + netSecret) : '';
       peer.send({ type: 'hello', height: chain.length - 1, peerId: myAddress, secHash });
@@ -1012,12 +996,10 @@
     } catch (e) { log('offer error: ' + e.message, 'err'); }
   }
 
-  // ---------- Transport 3: Manual copy/paste signaling ----------
+  // ---------- Transport 3: manual ----------
   let pendingPC = null, pendingDC = null;
   async function createOffer() {
-    if (pendingPC && pendingPC.signalingState === 'have-local-offer') {
-      log('offer already pending — paste answer or reset', 'info'); return;
-    }
+    if (pendingPC && pendingPC.signalingState === 'have-local-offer') { log('offer already pending', 'info'); return; }
     if (pendingPC) { try { pendingPC.close(); } catch (e) {} }
     const pc = new RTCPeerConnection(RTC_CFG);
     pendingPC = pc;
@@ -1041,9 +1023,7 @@
   }
   async function applyAnswer() {
     if (!pendingPC) { log('no pending offer', 'info'); return; }
-    const st = pendingPC.signalingState;
-    if (st === 'stable') { log('already stable', 'info'); return; }
-    if (st !== 'have-local-offer') { log('cannot apply answer in state ' + st, 'info'); return; }
+    if (pendingPC.signalingState !== 'have-local-offer') { log('cannot apply answer in state ' + pendingPC.signalingState, 'info'); return; }
     const text = hostAnswerEl.value.trim();
     if (!text) { log('paste answer first', 'info'); return; }
     try {
@@ -1065,10 +1045,7 @@
     pendingPC = pc;
     const peer = newPeerConnection('manual-' + Math.random().toString(36).slice(2, 8));
     peer.pc = pc;
-    pc.ondatachannel = ev => {
-      pendingDC = ev.channel;
-      wireDataChannel(peer, pendingDC);
-    };
+    pc.ondatachannel = ev => { pendingDC = ev.channel; wireDataChannel(peer, pendingDC); };
     try {
       await pc.setRemoteDescription(desc);
       const answer = await pc.createAnswer();
@@ -1102,7 +1079,7 @@
   resetManualBtn.onclick = resetManual;
 
   // ============================================================
-  // MESSAGE HANDLING (transport-agnostic)
+  // MESSAGE HANDLING
   // ============================================================
   async function handlePeerMessage(msg, peer) {
     switch (msg.type) {
@@ -1130,10 +1107,11 @@
   }
 
   // ============================================================
-  // MINING
+  // MINING — with session ID, tx snapshot, locked difficulty
   // ============================================================
   const workerCode = `
-    let mining = false, nonce = 0, hashCount = 0, lastReport = 0, prevH8 = '', txrH8 = '', diffLen = 4;
+    let mining = false, nonce = 0, hashCount = 0, lastReport = 0;
+    let prevH8 = '', txrH8 = '', diffLen = 4, diffHex = '0000', sessionId = 0;
     async function sha256Hex(msg) {
       const buf = new TextEncoder().encode(msg);
       const h = await crypto.subtle.digest('SHA-256', buf);
@@ -1142,10 +1120,10 @@
     function pad7(n) { return String(n).padStart(7, '0'); }
     async function loop() {
       if (!mining) return;
+      const mySession = sessionId;
       let found = null, lastHash = '';
       const batch = 300;
-      const ph = prevH8, tr = txrH8;
-      const target = '0'.repeat(diffLen);
+      const ph = prevH8, tr = txrH8, target = '0'.repeat(diffLen);
       for (let i = 0; i < batch && mining; i++) {
         const msg = ph + tr + pad7(nonce) + '\\u0080\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000';
         const hash = await sha256Hex(msg);
@@ -1159,7 +1137,12 @@
         hashCount = 0; lastReport = now;
       }
       if (found) {
-        self.postMessage({ type: 'found', ...found, prevH8: ph, txrH8: tr });
+        if (mySession === sessionId) {
+          self.postMessage({
+            type: 'found', nonce: found.nonce, hash: found.hash,
+            prevH8: ph, txrH8: tr, diffHex: diffHex, sessionId: mySession
+          });
+        }
         nonce = Math.floor(Math.random() * 10000000);
       }
       if (mining) setTimeout(loop, 0);
@@ -1167,9 +1150,12 @@
     self.onmessage = e => {
       const d = e.data;
       if (d.type === 'start') {
-        mining = false; prevH8 = d.prevHash8; txrH8 = d.txRoot8; diffLen = d.diffLen || 4;
+        mining = false;
+        prevH8 = d.prevHash8; txrH8 = d.txRoot8;
+        diffLen = d.diffLen || 4; diffHex = d.diffHex || '0000';
+        sessionId = d.sessionId || 0;
         nonce = d.nonce || 0; hashCount = 0; lastReport = 0;
-        setTimeout(() => { mining = true; loop(); }, 10);
+        setTimeout(() => { if (sessionId === d.sessionId) { mining = true; loop(); } }, 10);
       } else if (d.type === 'stop') { mining = false; }
     };
   `;
@@ -1264,6 +1250,7 @@ void main() {
   fragColor = vec4(0.0);
 }
 `;
+
   function createGPUMiner(onBatch) {
     const canvas = document.createElement('canvas');
     canvas.width = GPU_W; canvas.height = GPU_H;
@@ -1306,13 +1293,14 @@ void main() {
     const nonces = [];
     let running = false, base = 0, rafId = 0;
     let curPrevH8 = '0'.repeat(8), curTxrH8 = '0'.repeat(8);
+    let curDiffHex = '0000', sessionId = 0, txsSnapshot = [];
     function setDiff(hex) {
       gl.uniform1ui(uDiffVal, parseInt(hex, 16) >>> 0);
       gl.uniform1i(uDiffLen, hex.length);
     }
     function frame() {
       if (!running) return;
-      const ph = curPrevH8, tr = curTxrH8;
+      const ph = curPrevH8, tr = curTxrH8, sid = sessionId, dh = curDiffHex, txs = txsSnapshot;
       gl.uniform1ui(uBase, base);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.readPixels(0, 0, GPU_W, GPU_H, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
@@ -1321,18 +1309,19 @@ void main() {
         if (pixels[i + 3] !== 0) nonces.push((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2]);
       }
       base = (base + GPU_HASHES_PER_PASS) % GPU_NONCE_MOD;
-      onBatch(GPU_HASHES_PER_PASS, nonces, ph, tr);
+      onBatch(GPU_HASHES_PER_PASS, nonces, ph, tr, sid, dh, txs);
       rafId = requestAnimationFrame(frame);
     }
     return {
       setHeaders(prevH8, txrH8, diffHex) {
-        curPrevH8 = prevH8; curTxrH8 = txrH8;
+        curPrevH8 = prevH8; curTxrH8 = txrH8; curDiffHex = diffHex;
         const [phi, plo] = hex8ToUints(prevH8);
         const [thi, tlo] = hex8ToUints(txrH8);
         gl.uniform1ui(uPrevHi, phi); gl.uniform1ui(uPrevLo, plo);
         gl.uniform1ui(uTxrHi, thi); gl.uniform1ui(uTxrLo, tlo);
         setDiff(diffHex);
       },
+      setSession(sid, txs) { sessionId = sid; txsSnapshot = txs.slice(); },
       start() { if (running) return; running = true; rafId = requestAnimationFrame(frame); },
       stop()  { running = false; if (rafId) cancelAnimationFrame(rafId); }
     };
@@ -1360,42 +1349,67 @@ void main() {
       if (d.lastHash) showHash(d.lastHash);
       tickRate();
       hashesEl.textContent = totalHashes.toLocaleString();
+      return;
     }
     if (d.type === 'found') {
+      if (d.sessionId !== miningSessionId) return;   // stale result, drop silently
       const t = tip();
-      if (d.prevH8 !== t.hash.slice(0, 8)) return;
-      await finalizeBlock(d.nonce, d.hash, d.txrH8, t.difficulty || '0000');
+      if (d.prevH8 !== t.hash.slice(0, 8)) { restartMiningForNewTip(); return; }
+      await finalizeBlock(d.nonce, d.hash, d.txrH8, d.diffHex, d.sessionId, null);
     }
   }
 
-  async function handleGPUBatch(hashes, foundNonces, prevH8, txrH8) {
+  async function handleGPUBatch(hashes, foundNonces, prevH8, txrH8, sessionId, diffHex, txsSnapshot) {
     totalHashes += hashes;
     hashesEl.textContent = totalHashes.toLocaleString();
     tickRate();
     if (!foundNonces.length) return;
+    if (sessionId !== miningSessionId) return;
     const t = tip();
-    if (prevH8 !== t.hash.slice(0, 8)) return;
+    if (prevH8 !== t.hash.slice(0, 8)) { restartMiningForNewTip(); return; }
     for (const n of foundNonces) {
       const h = sha256Hex(blockHeader32(prevH8, txrH8, n));
-      if (!h.startsWith(t.difficulty || '0000')) continue;
-      await finalizeBlock(n, h, txrH8, t.difficulty || '0000');
+      if (!h.startsWith(diffHex)) continue;
+      await finalizeBlock(n, h, txrH8, diffHex, sessionId, txsSnapshot);
     }
   }
 
-  async function finalizeBlock(nonce, hash, txrH8, diffHex) {
+  async function finalizeBlock(nonce, hash, txrH8, diffHex, sessionId, txsSnapshot) {
+    if (sessionId !== miningSessionId) return;
     const t = tip();
-    const txs = mempool.slice(0, MAX_TXS_PER_BLOCK);
+
+    // Use txs from the mining session (safe), or current mempool if null
+    const txs = txsSnapshot || mempool.slice(0, MAX_TXS_PER_BLOCK);
     const txRoot = computeTxRoot(txs);
-    if (txRoot.slice(0, 8) !== txrH8) return;
+    if (txRoot.slice(0, 8) !== txrH8) {
+      // Mempool changed since mining began. Restart; don't log spam.
+      restartMiningForNewTip();
+      return;
+    }
+
+    const nextIndex = t.index + 1;
     const reward = {
-      kind: 'coin', bond_sat: blockReward(t.index + 1),
-      spendableAt: (t.index + 1) + COINBASE_MATURITY, spendable: false
+      kind: 'coin', bond_sat: blockReward(nextIndex),
+      spendableAt: nextIndex + COINBASE_MATURITY, spendable: false
     };
     const newBlock = {
-      index: t.index + 1, prevHash: t.hash, timestamp: Date.now(),
+      index: nextIndex, prevHash: t.hash, timestamp: Date.now(),
       nonce, hash, txRoot, minerId: myAddress, txs, reward, difficulty: diffHex
     };
-    if (!(await validateBlockAsync(newBlock, t))) { log('block failed validation', 'err'); return; }
+
+    if (!validateBlock(newBlock, t)) {
+      log('block failed validation (sync) — restarting', 'err');
+      debugBlockValidation(newBlock, t);
+      restartMiningForNewTip();
+      return;
+    }
+    if (!(await validateBlockAsync(newBlock, t))) {
+      log('block failed validation (async) — restarting', 'err');
+      restartMiningForNewTip();
+      return;
+    }
+    if (sessionId !== miningSessionId) return;   // another block arrived during await
+
     chain.push(newBlock);
     saveChain();
     foundBlocks++;
@@ -1407,18 +1421,39 @@ void main() {
     broadcastAll({ type: 'block', block: newBlock });
   }
 
+  function debugBlockValidation(block, parent) {
+    const txRoot = computeTxRoot(block.txs);
+    if (txRoot !== block.txRoot) log('debug: txRoot mismatch', 'err');
+    const msg = blockHeader32(block.prevHash.slice(0, 8), txRoot.slice(0, 8), block.nonce);
+    if (sha256Hex(msg) !== block.hash) log('debug: hash mismatch', 'err');
+    if (!block.hash.startsWith(block.difficulty)) log('debug: difficulty mismatch', 'err');
+    if (block.reward.bond_sat !== blockReward(block.index)) log('debug: reward mismatch', 'err');
+    if (block.index !== parent.index + 1) log('debug: index mismatch', 'err');
+    if (block.prevHash !== parent.hash) log('debug: prevHash mismatch', 'err');
+  }
+
   async function restartMiningForNewTip() {
     if (!mining) return;
     const t = tip();
     const ph = t.hash.slice(0, 8);
-    const txr = computeTxRoot(mempool).slice(0, 8);
+    const txs = mempool.slice(0, MAX_TXS_PER_BLOCK);
+    const txr = computeTxRoot(txs).slice(0, 8);
     const nextDiff = computeExpectedDifficulty(chain);
+    miningSessionId++;
+    const sid = miningSessionId;
     if (mode === 'gpu' && gpu) {
       gpu.setHeaders(ph, txr, nextDiff);
+      gpu.setSession(sid, txs);
     } else if (worker) {
       worker.postMessage({ type: 'stop' });
       setTimeout(() => {
-        if (mining) worker.postMessage({ type: 'start', prevHash8: ph, txRoot8: txr, diffLen: nextDiff.length, nonce: 0 });
+        if (mining && sid === miningSessionId) {
+          worker.postMessage({
+            type: 'start', sessionId: sid,
+            prevHash8: ph, txRoot8: txr,
+            diffLen: nextDiff.length, diffHex: nextDiff, nonce: 0
+          });
+        }
       }, 30);
     }
   }
@@ -1427,17 +1462,25 @@ void main() {
     if (mining) return;
     const t = tip();
     const ph = t.hash.slice(0, 8);
-    const txr = computeTxRoot(mempool).slice(0, 8);
+    const txs = mempool.slice(0, MAX_TXS_PER_BLOCK);
+    const txr = computeTxRoot(txs).slice(0, 8);
     const nextDiff = computeExpectedDifficulty(chain);
+    miningSessionId++;
+    const sid = miningSessionId;
+
     if (mode === 'gpu') {
-      if (!gpu) { gpu = createGPUMiner(handleGPUBatch); if (!gpu) { log('gpu unavailable', 'info'); setMode('cpu'); } }
+      if (!gpu) {
+        gpu = createGPUMiner(handleGPUBatch);
+        if (!gpu) { log('gpu unavailable', 'info'); setMode('cpu'); }
+      }
       if (gpu) {
         mining = true;
         startBtn.disabled = true; stopBtn.disabled = false;
         modeCpu.disabled = true; modeGpu.disabled = true;
         rateSamples = []; lastRateTime = performance.now(); lastHashCount = totalHashes;
         gpu.setHeaders(ph, txr, nextDiff);
-        log('gpu mining started · diff ' + nextDiff, 'info');
+        gpu.setSession(sid, txs);
+        log('gpu mining started · diff ' + nextDiff + ' · session ' + sid, 'info');
         gpu.start();
         return;
       }
@@ -1447,13 +1490,18 @@ void main() {
     startBtn.disabled = true; stopBtn.disabled = false;
     modeCpu.disabled = true; modeGpu.disabled = true;
     rateSamples = []; lastRateTime = performance.now(); lastHashCount = totalHashes;
-    log('cpu mining started · diff ' + nextDiff, 'info');
-    worker.postMessage({ type: 'start', prevHash8: ph, txRoot8: txr, diffLen: nextDiff.length, nonce: 0 });
+    log('cpu mining started · diff ' + nextDiff + ' · session ' + sid, 'info');
+    worker.postMessage({
+      type: 'start', sessionId: sid,
+      prevHash8: ph, txRoot8: txr,
+      diffLen: nextDiff.length, diffHex: nextDiff, nonce: 0
+    });
   }
 
   function stopMining() {
     if (!mining) return;
     mining = false;
+    miningSessionId++;   // invalidate any in-flight results
     startBtn.disabled = false; stopBtn.disabled = true;
     modeCpu.disabled = false; modeGpu.disabled = !gpuSupported;
     hashrateEl.textContent = '0 H/s';
@@ -1563,10 +1611,8 @@ void main() {
   updateUI(); renderBlockList(); renderPeersList(); renderPending();
   log('chain loaded · height ' + (chain.length - 1), 'info');
 
-  // Start all transports in parallel
   initBroadcastChannel();
   startTrackerClient();
-  // Manual signaling is always available (offline-safe)
   dotManual.classList.add('on');
   log('manual signaling ready', 'info');
 })();
