@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BondCoin v5.4</title>
+<title>BondCoin v5.5</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   body { min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -95,7 +95,7 @@
 </head>
 <body>
 <div class="box">
-  <h1>BondCoin · v5.4</h1>
+  <h1>BondCoin · v5.5</h1>
 
   <div class="row">
     <span class="label">Balance (confirmed)</span>
@@ -295,10 +295,10 @@
   // ============================================================
   // CONFIG
   // ============================================================
-  const CHAIN_KEY = 'bondcoin_v54_chain';
-  const WALLET_KEY = 'bondcoin_v54_wallet';
-  const PEER_KEY  = 'bondcoin_v54_peerid';
-  const SECRET_KEY = 'bondcoin_v54_secret';
+  const CHAIN_KEY = 'bondcoin_v55_chain';
+  const WALLET_KEY = 'bondcoin_v55_wallet';
+  const PEER_KEY  = 'bondcoin_v55_peerid';
+  const SECRET_KEY = 'bondcoin_v55_secret';
   const COIN_PRICE_PLN = 11.62;
   const SAT_PER_BOND = 100000000;
 
@@ -318,7 +318,7 @@
   const GPU_HASHES_PER_PASS = GPU_W * GPU_H * GPU_ITERS;
   const GPU_NONCE_MOD = 10000000;
 
-  const ROOM = 'bondcoin-v54-main';
+  const ROOM = 'bondcoin-v55-main';
 
   // ============================================================
   // STATE
@@ -602,7 +602,7 @@
   // ============================================================
   // BLOCKCHAIN
   // ============================================================
-  const GENESIS_HASH = sha256Hex('bondcoin-genesis-v54');
+  const GENESIS_HASH = sha256Hex('bondcoin-genesis-v55');
   function createGenesis() {
     return {
       index: 0, prevHash: '0'.repeat(64), timestamp: 1700000000000, nonce: 0,
@@ -826,7 +826,7 @@
   let broadcastChannel = null;
   function initBroadcastChannel() {
     try {
-      broadcastChannel = new BroadcastChannel('bondcoin-v54');
+      broadcastChannel = new BroadcastChannel('bondcoin-v55');
       const bcPeer = {
         state: 'open', label: 'local-bc', kind: 'broadcast',
         send: msg => { try { broadcastChannel.postMessage(msg); } catch (e) {} },
@@ -898,29 +898,74 @@
     }
   }
 
-  const RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
-  let pendingPC = null, pendingDC = null;
+  // ---------- Transport 3: manual signaling (fixed) ----------
+  const RTC_CFG = { iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:global.stun.twilio.com:3478' }
+  ] };
 
-  function newManualPeer(remoteLabel) {
+  let pendingPC = null;
+  let pendingDC = null;
+  let pendingCandidates = [];
+
+  function sdpToBase64(sdp) {
+    return btoa(unescape(encodeURIComponent(JSON.stringify(sdp))));
+  }
+  function base64ToSdp(b64) {
+    return JSON.parse(decodeURIComponent(escape(atob(b64.trim()))));
+  }
+
+  function setManualStatus(msg, isError) {
+    log(msg, isError ? 'err' : 'peer');
+  }
+
+  async function waitIceComplete(pc) {
+    if (pc.iceGatheringState === 'complete') return;
+    await new Promise(resolve => {
+      const check = () => {
+        if (pc.iceGatheringState === 'complete') {
+          pc.removeEventListener('icegatheringstatechange', check);
+          resolve();
+        }
+      };
+      pc.addEventListener('icegatheringstatechange', check);
+      setTimeout(resolve, 4000);
+    });
+  }
+
+  function newManualPeer(label) {
     const pc = new RTCPeerConnection(RTC_CFG);
-    const peer = { pc, dc: null, label: remoteLabel, state: 'connecting', kind: 'manual' };
+    const peer = {
+      pc, dc: null, label: label, state: 'connecting', kind: 'manual'
+    };
     pc.onconnectionstatechange = () => {
       peer.state = pc.connectionState === 'connected' ? 'open'
-                 : (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') ? 'closed'
+                 : (['disconnected','failed','closed'].includes(pc.connectionState)) ? 'closed'
                  : peer.state;
       renderPeersList(); updateUI();
+      if (peer.state === 'open') setManualStatus('manual peer connected · ' + shortId(peer.label), false);
+      else if (peer.state === 'closed') setManualStatus('manual peer disconnected · ' + shortId(peer.label), false);
     };
-    pc.ondatachannel = ev => wireDataChannel(peer, ev.channel);
+    pc.ondatachannel = ev => wireManualDC(peer, ev.channel);
+    pc.onicecandidate = () => {};
     addTransportPeer(peer);
     return peer;
   }
-  function wireDataChannel(peer, dc) {
+
+  function wireManualDC(peer, dc) {
     peer.dc = dc;
-    peer.send = msg => { if (dc.readyState === 'open') dc.send(JSON.stringify(msg)); };
-    peer.close = () => { try { dc.close(); } catch (e) {} try { peer.pc.close(); } catch (e) {} };
+    peer.send = msg => {
+      if (dc.readyState === 'open') { try { dc.send(JSON.stringify(msg)); } catch (e) {} }
+    };
+    peer.close = () => {
+      try { dc.close(); } catch (e) {}
+      try { peer.pc.close(); } catch (e) {}
+    };
     dc.onopen = () => {
-      peer.state = 'open'; renderPeersList(); updateUI();
-      log('manual peer connected · ' + shortId(peer.label), 'peer');
+      peer.state = 'open';
+      renderPeersList(); updateUI();
+      setManualStatus('manual peer connected · ' + shortId(peer.label), false);
       const secHash = netSecret ? sha256Hex('sec:' + netSecret) : '';
       peer.send({ type: 'hello', height: chain.length - 1, peerId: myAddress, secHash });
     };
@@ -934,94 +979,107 @@
     dc.onclose = () => { peer.state = 'closed'; renderPeersList(); updateUI(); };
     dc.onerror = () => {};
   }
-  async function waitIceComplete(pc) {
-    if (pc.iceGatheringState === 'complete') return;
-    await new Promise(resolve => {
-      const check = () => {
-        if (pc.iceGatheringState === 'complete') { pc.removeEventListener('icegatheringstatechange', check); resolve(); }
-      };
-      pc.addEventListener('icegatheringstatechange', check);
-      setTimeout(resolve, 2500);
-    });
-  }
-  async function createOffer() {
-    if (pendingPC && pendingPC.signalingState === 'have-local-offer') { log('offer already pending', 'info'); return; }
-    if (pendingPC) { try { pendingPC.close(); } catch (e) {} }
+
+  async function createManualOffer() {
+    if (pendingPC) { try { pendingPC.close(); } catch (e) {} pendingPC = null; pendingDC = null; pendingCandidates = []; }
     const pc = new RTCPeerConnection(RTC_CFG);
     pendingPC = pc;
-    const peer = newManualPeer('manual-' + Math.random().toString(36).slice(2, 8));
+    const peer = newManualPeer('host-' + Math.random().toString(36).slice(2, 8));
     peer.pc = pc;
     pendingDC = pc.createDataChannel('bondcoin');
-    wireDataChannel(peer, pendingDC);
+    wireManualDC(peer, pendingDC);
     try {
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       await waitIceComplete(pc);
-      hostOfferEl.value = btoa(JSON.stringify(pc.localDescription));
+      hostOfferEl.value = sdpToBase64(pc.localDescription);
       copyOfferBtn.disabled = false;
       dotManual.classList.add('on');
-      log('manual offer created ✓', 'peer');
+      setManualStatus('manual offer created ✓ — copy it and send to guest', false);
     } catch (e) {
-      log('create offer failed: ' + e.message, 'err');
+      setManualStatus('create offer failed: ' + e.message, true);
       try { pc.close(); } catch (e) {}
       pendingPC = null; pendingDC = null;
     }
   }
-  async function applyAnswer() {
-    if (!pendingPC) { log('no pending offer', 'info'); return; }
-    if (pendingPC.signalingState !== 'have-local-offer') { log('cannot apply answer', 'info'); return; }
+
+  async function applyManualAnswer() {
+    if (!pendingPC) { setManualStatus('no pending offer — click "Create Offer" first', true); return; }
+    if (pendingPC.signalingState === 'stable') { setManualStatus('connection already established — nothing to apply', true); return; }
+    if (pendingPC.signalingState !== 'have-local-offer') { setManualStatus('cannot apply answer — state is "' + pendingPC.signalingState + '"', true); return; }
     const text = hostAnswerEl.value.trim();
-    if (!text) { log('paste answer first', 'info'); return; }
-    try {
-      const desc = JSON.parse(atob(text));
-      if (desc.type !== 'answer') { log('wrong type: ' + desc.type, 'err'); return; }
-      await pendingPC.setRemoteDescription(desc);
-      log('answer applied ✓', 'peer');
-      pendingPC = null; pendingDC = null;
-    } catch (e) { log('invalid answer: ' + e.message, 'err'); }
-  }
-  async function acceptOffer() {
-    const text = guestOfferEl.value.trim();
-    if (!text) { log('paste offer first', 'info'); return; }
+    if (!text) { setManualStatus('paste the answer from guest first', true); return; }
+
     let desc;
-    try { desc = JSON.parse(atob(text)); } catch (e) { log('not valid base64 JSON', 'err'); return; }
-    if (desc.type !== 'offer') { log('wrong type: ' + desc.type, 'err'); return; }
-    if (pendingPC) { try { pendingPC.close(); } catch (e) {} }
+    try { desc = base64ToSdp(text); } catch (e) { setManualStatus('invalid base64 — did you paste the whole answer?', true); return; }
+    if (desc.type !== 'answer') { setManualStatus('wrong type: expected "answer", got "' + desc.type + '"', true); return; }
+
+    try {
+      await pendingPC.setRemoteDescription(desc);
+      for (const c of pendingCandidates) { try { await pendingPC.addIceCandidate(c); } catch (e) {} }
+      pendingCandidates = [];
+      setManualStatus('answer applied ✓ — handshake in progress', false);
+      pendingPC = null; pendingDC = null;
+    } catch (e) { setManualStatus('invalid answer: ' + e.message, true); }
+  }
+
+  async function acceptManualOffer() {
+    const text = guestOfferEl.value.trim();
+    if (!text) { setManualStatus('paste the offer from host first', true); return; }
+    let desc;
+    try { desc = base64ToSdp(text); } catch (e) { setManualStatus('invalid base64 — did you paste the whole offer?', true); return; }
+    if (desc.type !== 'offer') { setManualStatus('wrong type: expected "offer", got "' + desc.type + '"', true); return; }
+
+    if (pendingPC) { try { pendingPC.close(); } catch (e) {} pendingPC = null; pendingDC = null; pendingCandidates = []; }
     const pc = new RTCPeerConnection(RTC_CFG);
     pendingPC = pc;
-    const peer = newManualPeer('manual-' + Math.random().toString(36).slice(2, 8));
+    const peer = newManualPeer('guest-' + Math.random().toString(36).slice(2, 8));
     peer.pc = pc;
-    pc.ondatachannel = ev => { pendingDC = ev.channel; wireDataChannel(peer, pendingDC); };
+    pc.ondatachannel = ev => { pendingDC = ev.channel; wireManualDC(peer, pendingDC); };
+
     try {
       await pc.setRemoteDescription(desc);
+      for (const c of pendingCandidates) { try { await pc.addIceCandidate(c); } catch (e) {} }
+      pendingCandidates = [];
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       await waitIceComplete(pc);
-      guestAnswerEl.value = btoa(JSON.stringify(pc.localDescription));
+      guestAnswerEl.value = sdpToBase64(pc.localDescription);
       copyAnswerBtn.disabled = false;
       dotManual.classList.add('on');
-      log('answer created ✓ — send it to host', 'peer');
+      setManualStatus('answer created ✓ — copy it and send back to host', false);
       pendingPC = null; pendingDC = null;
-    } catch (e) { log('accept failed: ' + e.message, 'err'); }
+    } catch (e) {
+      setManualStatus('accept offer failed: ' + e.message, true);
+      try { pc.close(); } catch (e) {}
+      pendingPC = null; pendingDC = null;
+    }
   }
+
   function resetManual() {
     if (pendingPC) { try { pendingPC.close(); } catch (e) {} }
-    pendingPC = null; pendingDC = null;
+    pendingPC = null; pendingDC = null; pendingCandidates = [];
     hostOfferEl.value = ''; hostAnswerEl.value = '';
     guestOfferEl.value = ''; guestAnswerEl.value = '';
     copyOfferBtn.disabled = true; copyAnswerBtn.disabled = true;
-    log('manual signaling reset', 'info');
-  }
-  async function copyText(ta) {
-    try { await navigator.clipboard.writeText(ta.value); log('copied', 'info'); }
-    catch (e) { ta.select(); document.execCommand('copy'); }
+    setManualStatus('manual signaling reset', false);
   }
 
-  createOfferBtn.onclick = () => createOffer().catch(e => log('offer error: ' + e.message, 'err'));
-  applyAnswerBtn.onclick = () => applyAnswer().catch(e => log('answer error: ' + e.message, 'err'));
-  acceptOfferBtn.onclick = () => acceptOffer().catch(e => log('accept error: ' + e.message, 'err'));
-  copyOfferBtn.onclick = () => copyText(hostOfferEl);
-  copyAnswerBtn.onclick = () => copyText(guestAnswerEl);
+  async function copyToClipboard(el) {
+    try {
+      await navigator.clipboard.writeText(el.value);
+      setManualStatus('copied to clipboard ✓', false);
+    } catch (e) {
+      el.select(); document.execCommand('copy');
+      setManualStatus('copied (fallback) ✓', false);
+    }
+  }
+
+  createOfferBtn.onclick = () => createManualOffer().catch(e => setManualStatus('error: ' + e.message, true));
+  applyAnswerBtn.onclick = () => applyManualAnswer().catch(e => setManualStatus('error: ' + e.message, true));
+  acceptOfferBtn.onclick = () => acceptManualOffer().catch(e => setManualStatus('error: ' + e.message, true));
+  copyOfferBtn.onclick = () => copyToClipboard(hostOfferEl);
+  copyAnswerBtn.onclick = () => copyToClipboard(guestAnswerEl);
   resetManualBtn.onclick = resetManual;
 
   // ============================================================
@@ -1522,10 +1580,7 @@ void main() {
     netSecret = netSecretEl.value.trim();
     try { localStorage.setItem(SECRET_KEY, netSecret); } catch (e) {}
     log('secret ' + (netSecret ? 'set' : 'cleared') + ' — reload to rejoin room', 'info');
-    if (webconnectInstance) {
-      try { webconnectInstance.Disconnect(); } catch (e) {}
-      webconnectInstance = null;
-    }
+    if (webconnectInstance) { try { webconnectInstance.Disconnect(); } catch (e) {} webconnectInstance = null; }
   };
 
   // ============================================================
