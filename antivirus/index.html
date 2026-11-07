@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -5,12 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pobierz DimiNeter Antivirus</title>
     <style>
-        /* Reset i podstawowe style strony */
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
         }
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
@@ -18,35 +19,34 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh;
         }
 
-        /* Kontener główny */
         .download-container {
             text-align: center;
             background: rgba(30, 41, 59, 0.7);
             padding: 2.5rem;
             border-radius: 16px;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3),
+                        0 8px 10px -6px rgba(0, 0, 0, 0.3);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.1);
             max-width: 400px;
-            width: 100%;
+            width: calc(100% - 32px);
         }
 
-        /* Nagłówek i tekst */
         h1 {
             font-size: 1.8rem;
             margin-bottom: 0.5rem;
             color: #38bdf8;
         }
+
         p {
             font-size: 0.95rem;
             color: #94a3b8;
             margin-bottom: 2rem;
         }
 
-        /* Stylizacja przycisku pobierania */
         .btn-download {
             display: inline-flex;
             align-items: center;
@@ -59,25 +59,20 @@
             font-size: 1rem;
             font-weight: 600;
             border-radius: 8px;
-            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
             box-shadow: 0 4px 6px -1px rgba(14, 165, 233, 0.4);
             cursor: pointer;
         }
 
-        /* Efekty po najechaniu myszką */
         .btn-download:hover {
             transform: translateY(-2px);
             box-shadow: 0 10px 15px -3px rgba(14, 165, 233, 0.5);
-            background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 100%);
         }
 
-        /* Efekt kliknięcia */
         .btn-download:active {
             transform: translateY(0);
-            box-shadow: 0 4px 6px -1px rgba(14, 165, 233, 0.4);
         }
 
-        /* Ikona pobierania (SVG) */
         .icon {
             width: 20px;
             height: 20px;
@@ -90,10 +85,12 @@
     <div class="download-container">
         <h1>DimiNeter Antivirus</h1>
         <p>Wersja 1.0.1 dla systemu Windows</p>
-        
-        <!-- Przycisk pobierania -->
-        <a href="DimiNeter-Antivirus-Setup.exe" download="DimiNeter-Antivirus-Setup.exe" class="btn-download">
-            <!-- Ikona pobierania -->
+
+        <a
+            href="/antivirus/DimiNeter-Antivirus-Setup.exe"
+            download="DimiNeter-Antivirus-Setup.exe"
+            class="btn-download"
+        >
             <svg class="icon" viewBox="0 0 24 24">
                 <path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>
             </svg>
