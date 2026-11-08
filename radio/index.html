@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23000000'/%3E%3Cpath d='M18 20h8v24h-8zm10 0h8v24h-8zm10 0h8v24h-8z' fill='%23f2f3f2'/%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="icon" href="radio-logo.png" type="image/png">
 <title>Diminet Radio</title>
 <style>
   :root {
@@ -31,7 +31,6 @@
   }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 
-  /* SIDEBAR */
   aside { background: var(--panel); border-radius: 8px; padding: 24px 12px; display: flex; flex-direction: column; gap: 24px; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 0 12px; font-weight: 700; font-size: 1.25rem; }
   .brand i { width: 32px; height: 32px; border-radius: 50%; background: var(--green); display: grid; place-items: center; }
@@ -46,7 +45,6 @@
   .promo b { display: block; margin-bottom: 6px; }
   .promo p { color: var(--sub); font-size: .875rem; line-height: 1.4; }
 
-  /* MAIN */
   main {
     border-radius: 8px; overflow-y: auto; position: relative;
     background: linear-gradient(180deg, var(--tint, #3b2d6b) 0, var(--panel) 460px);
@@ -146,7 +144,6 @@
   input[type=range]:hover { --hl: var(--green); }
   :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-  /* MOBILE */
   @media (max-width: 860px) {
     body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; padding: 0; gap: 0; }
     aside, .vol { display: none; }
@@ -165,7 +162,7 @@
 </head>
 <body>
   <aside>
-    <div class="brand"><i><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1v-7H5v-1a7 7 0 0 1 14 0v1h-2v7h1a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9z"/></svg></i>Diminet</div>
+    <div class="brand"><i><img src="radio-logo.png" width="100px" style="corner-radius: 100%"></i>Diminet</div>
     <nav>
       <a href="#" class="active"><svg viewBox="0 0 24 24"><path d="M12.5 3.2a1 1 0 0 0-1 0L3 8.1V21h6.5v-6.5h5V21H21V8.1l-8.5-4.9z"/></svg>Na żywo</a>
     </nav>
