@@ -44,7 +44,7 @@
     min-height: 290px;
   }
   .card:nth-child(1), .card:nth-child(4) { transform: translateY(18px); }
-  .card:nth-child(2), .card:nth-child(5) { transform: translateY(4px); }
+  .card:nth-child(2), .card:nth-child(5), .card:nth-child(8) { transform: translateY(4px); }
   .card:nth-child(3), .card:nth-child(6), .card:nth-child(7) { transform: translateY(-8px); }
   .card:hover, .card:focus-visible {
     transform: translateY(-6px) scale(1.01);
@@ -90,7 +90,8 @@
     <a class="card" href="../games/index.html" style="--a:#ff4d5a"><div class="art" data-i="console"></div><div class="info"><span class="name">Gry</span></div></a>
     <a class="card" href="../media/index.html" style="--a:#4fc3ff"><div class="art" data-i="camera"></div><div class="info"><span class="name">Media</span></div></a>
     <a class="card" href="../ptak/index.html" style="--a:#2ecc4f"><div class="art" data-i="check"></div><div class="info"><span class="name">Ptak</span></div></a>
-    <a class="card" href="../radio/index.html" style="--a:#e5483a"><div class="art" data-i="radio"></div><div class="info"><span class="name">Radio</span></div></a>
+    <a class="card" href="https://radio.diminet.online" style="--a:#e5483a"><div class="art" data-i="radio"></div><div class="info"><span class="name">Radio</span></div></a>
+    <a class="card" href="../ram/index.html" style="--a:#14b8a6"><div class="art" data-i="ram"></div><div class="info"><span class="name">Ram Downloader</span></div></a>
     <a class="card" href="../srump/index.html" style="--a:#b9772f"><div class="art" data-i="poop"></div><div class="info"><span class="name">Srump</span></div></a>
   </div>
 </main>
@@ -138,6 +139,7 @@
     camera: { th: 3, rows: ['..DDD..', 'KKKKKYK', 'KKWWWKK', 'KKWLWKK', 'KKWWWKK', 'KKKKKKK'], pal: { K: '#3b3f4a', D: '#22252d', W: '#cfd6e0', L: '#4fc3ff', Y: '#ffe14a' } },
     check: { th: 2, rows: ['......G', '.....GG', 'G...GG.', 'GG.GG..', '.GGG...', '..G....'], pal: { G: '#2ecc4f' } },
     radio: { th: 3, rows: ['......A', '.....A.', 'RRRRRRR', 'RGGRCCR', 'RGGRCCR', 'RRRRRRR'], pal: { A: '#cfd6e0', R: '#c4231a', G: '#2b2b2b', C: '#f6e7c1' } },
+    ram: { th: 3, rows: ['GGGGGGG', 'GKKGKKG', 'GKKGKKG', 'GGGGGGG', 'YYYGYYY'], pal: { G: '#1f9d55', K: '#22252d', Y: '#ffd93b' } },
     poop: { v: (function () {
       var a = [], c = '#8b5a2b', i, j;
       for (i = 1; i <= 5; i++) for (j = 1; j <= 5; j++) { if ((i == 1 || i == 5) && (j == 1 || j == 5)) continue; a.push([i, j, 1, c]); }
@@ -162,6 +164,8 @@
       sc: [['tree', 6], ['flo', 8, 0]] },
     radio: { R: 8.7, tp: 'g', hills: [[8, 3, 5, 2.5]], em: [8, 9], path: [[8, 16], [8, 12]], f: [],
       sc: [['tree', 4], ['flo', 6, 0]] },
+    ram: { R: 8.7, tp: 'g', hills: [[4, 4, 4.5, 2.4], [13, 5, 3.5, 2]], water: [[13, 13, 1.8]], em: [8, 8], path: [[8, 16], [8, 11]], f: [],
+      sc: [['tree', 4], ['rock', 5], ['flo', 4, 0]] },
     poop: { R: 8.7, tp: 'swamp', wc: '#4a9a78', hills: [[4, 4, 3.5, 2]], water: [[4, 12, 2.4], [13, 12, 2.1], [12, 3, 1.8]], em: [8, 8], f: [['mush', 10, 4], ['mush', 6, 13]],
       sc: [['tree', 5, '#3a6a3a'], ['mush', 2]] }
   };
@@ -175,6 +179,7 @@
     camera:  { a: '#3a6aa6', b: '#d4ecff', st: 0, orb: [310, 88, '#fffbe2'], cl: '#ffffff' },
     check:   { a: '#3c9bff', b: '#c4e9ff', st: 0, orb: [96, 88, '#fff7ae'], cl: '#ffffff' },
     radio:   { a: '#34102c', b: '#ff7d5a', st: 18, orb: [300, 120, '#ffe3a0'], cl: '#ffc2a0' },
+    ram:     { a: '#0b1f2e', b: '#2bb3a3', st: 40, orb: [300, 90, '#e6fff9'], cl: '#b8f0e6' },
     poop:    { a: '#16251f', b: '#6c8c58', st: 10, orb: [96, 88, '#dcec9a'], cl: '#a9c58a' }
   };
   function bgSky(id, idx) {

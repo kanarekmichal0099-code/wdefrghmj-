@@ -18,8 +18,17 @@
       background-position: center;
       background-repeat: no-repeat;
       background-size: 100% 100%;
+      cursor: pointer;
     }
   </style>
 </head>
-<body></body>
+<body>
+  <script>
+    document.body.addEventListener('click', function () {
+      if (confirm('Czy na pewno chcesz przejść na stronę główną?')) {
+        window.location.href = 'index.html';
+      }
+    });
+  </script>
+</body>
 </html>
