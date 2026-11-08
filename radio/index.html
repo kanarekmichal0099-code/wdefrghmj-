@@ -333,6 +333,25 @@
     border-top-color: var(--fg);
   }
 
+  .current-track {
+    position: absolute;
+    left: 50%;
+    top: -22px;
+    transform: translateX(-50%);
+    max-width: 220px;
+    width: 100%;
+    text-align: center;
+    font-size: .62rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+  body.playing .current-track { color: var(--fg); }
+
   .player-caption {
     writing-mode: vertical-rl;
     text-orientation: mixed;
@@ -509,6 +528,7 @@
 
       <div class="right-col">
         <div class="play-zone">
+          <div class="current-track" id="currentTrack">Na żywo</div>
           <div class="play-ring"></div>
           <div class="play-ring r2"></div>
           <div class="play-ring-dash"></div>
@@ -547,11 +567,35 @@
 
 <script>
   const SRC = 'https://eu4.fastcast4u.com/proxy/bondpley/stream';
+  const STREAM_INFO_URL = 'https://eu4.fastcast4u.com/external/rpc.php?m=streaminfo.get&username=bondpley&charset=UTF-8';
   const audio = document.getElementById('audio');
   const vol = document.getElementById('vol');
   const err = document.getElementById('error');
+  const currentTrack = document.getElementById('currentTrack');
   const body = document.body;
   let active = false;
+
+  function setCurrentTrack(label) {
+    if (!currentTrack) return;
+    currentTrack.textContent = label || 'Na żywo';
+    currentTrack.title = label || 'Na żywo';
+  }
+
+  async function updateTrack() {
+    try {
+      const res = await fetch(STREAM_INFO_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error('Status: ' + res.status);
+      const json = await res.json();
+      const item = Array.isArray(json && json.data) ? json.data[0] : null;
+      const song = item && (item.song || item.track?.title || item.rawmeta || '');
+      const artist = item && item.track?.artist;
+      const title = item && item.track?.title;
+      const label = song || (artist && title ? `${artist} - ${title}` : (title || 'Na żywo'));
+      setCurrentTrack(label || 'Na żywo');
+    } catch (e) {
+      setCurrentTrack('Brak danych');
+    }
+  }
 
   try { const v = localStorage.getItem('radio-vol'); if (v !== null) vol.value = v; } catch (e) {}
   function setVol() {
@@ -594,6 +638,8 @@
   const toggle = () => active ? stop() : play();
 
   document.getElementById('playBtn').addEventListener('click', toggle);
+  updateTrack();
+  setInterval(updateTrack, 30000);
 
   audio.addEventListener('playing', () => ui('playing'));
   audio.addEventListener('waiting', () => { if (active) ui('loading'); });
