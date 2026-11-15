@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiperrealistyczny Model AK-47 (3D Three.js)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; overflow: hidden; background-color: #090d16; color: #f3f4f6; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        .glass-panel { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+    </style>
+</head>
+<body class="select-none">
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay Layer -->
+    <div class="relative z-10 pointer-events-none w-full h-full flex flex-col justify-between p-4 md:p-6">
+        
+        <!-- Top Header Bar -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pointer-events-auto">
+            <div class="glass-panel px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-600/30 border border-amber-500/50 flex items-center justify-center text-amber-400 font-bold text-lg">
+                    <i class="fa-solid fa-crosshairs"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-wide text-white">AK-47 Kalashnikov</h1>
+                    <p class="text-xs text-slate-400">Interaktywny Model Proceduralny 3D • Cal. 7.62x39mm</p>
+                </div>
+            </div>
+
+            <!-- Quick Toggles -->
+            <div class="glass-panel px-4 py-2 rounded-2xl shadow-2xl flex items-center gap-2">
+                <button id="btn-bolt" onclick="rackBolt()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 transition flex items-center gap-2 border border-amber-500/40">
+                    <i class="fa-solid fa-gun"></i> Przeładuj
+                </button>
+                <button id="btn-wireframe" onclick="toggleWireframe()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-cube"></i> Siatka
+                </button>
+                <button id="btn-lighting" onclick="toggleLightingMode()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-lightbulb"></i> <span id="lighting-label">Studio</span>
+                </button>
+                <button onclick="resetCamera()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-camera-rotate"></i> Reset
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Grid / Sidebars -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 my-auto pointer-events-none">
+            
+            <!-- Left Panel: Component Inspection & Specs -->
+            <div class="md:col-span-1 pointer-events-auto flex flex-col gap-4 max-h-[75vh] overflow-y-auto custom-scrollbar pr-1">
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl">
+                    <h2 class="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check"></i> Inspekcja Komponentów
+                    </h2>
+                    <div id="parts-list" class="flex flex-col gap-2">
+                        <!-- Dynamic parts buttons populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Exploded View Slider -->
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl">
+                    <div class="flex justify-between items-center mb-2">
+                        <label for="explode-slider" class="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-arrows-split-up-and-left"></i> Widok Rozstrzelony
+                        </label>
+                        <span id="explode-value" class="text-xs font-mono text-amber-400">0%</span>
+                    </div>
+                    <input id="explode-slider" type="range" min="0" max="100" value="0" oninput="updateExplodedView(this.value)" class="w-full accent-amber-500 bg-slate-700 rounded-lg appearance-none h-2 cursor-pointer">
+                </div>
+            </div>
+
+            <!-- Spacer for Center 3D view -->
+            <div class="hidden md:block md:col-span-2"></div>
+
+            <!-- Right Panel: Specifications & Info Card -->
+            <div class="md:col-span-1 pointer-events-auto">
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl flex flex-col gap-4">
+                    <div>
+                        <h2 id="info-title" class="text-base font-bold text-white mb-1">Karabinek AK-47</h2>
+                        <p id="info-subtitle" class="text-xs text-amber-400 font-medium">Automat Kałasznikowa wz. 1947</p>
+                    </div>
+                    <p id="info-desc" class="text-xs text-slate-300 leading-relaxed">
+                        Kliknij na dowolną część modelu na liście po lewej stronie, aby dowiedzieć się więcej o jej konstrukcji, historii i specyfikacji technicznej.
+                    </p>
+                    <div class="border-t border-slate-700/60 pt-3 flex flex-col gap-2">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Masa (bez magazynka):</span>
+                            <span class="font-mono text-slate-200">3.47 kg</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Długość całkowita:</span>
+                            <span class="font-mono text-slate-200">870 mm</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Prędkość początkowa:</span>
+                            <span class="font-mono text-slate-200">715 m/s</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Szybkostrzelność:</span>
+                            <span class="font-mono text-slate-200">600 strz./min</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Bottom Footer Bar -->
+        <footer class="flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-400 glass-panel px-4 py-2.5 rounded-xl pointer-events-auto shadow-xl">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-circle-info text-amber-400"></i>
+                <span>Obrót: Lewy przycisk myszy | Przesunięcie: Prawy przycisk myszy | Zoom: Rolka</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Silnik 3D Aktywny</span>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Notification / Message Box -->
+    <div id="msg-box" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border border-amber-500/50 text-white px-5 py-3 rounded-xl shadow-2xl backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 text-sm flex items-center gap-3">
+        <i class="fa-solid fa-circle-check text-amber-400 text-lg"></i>
+        <span id="msg-text">Komunikat systemowy</span>
+    </div>
+
+    <!-- Three.js Scene Logic -->
+    <script>
+        // --- Globals & State ---
+        let scene, camera, renderer, controls;
+        let akGroup;
+        let parts = {};
+        let basePositions = {};
+        let boltCarrierMesh;
+        let isRacking = false;
+        let rackProgress = 0;
+        let isWireframe = false;
+        let lightingMode = 0;
+        let ambientLight, directionalLight, rimLight;
+
+        // Part metadata for inspection
+        const partInfo = {
+            stock: {
+                title: "Kolba drewniana ze stopką",
+                subtitle: "Profilowana kolba ze sklejki brzozowej",
+                desc: "Charakterystycznie opadająca kolba AK-47 ze stalową stopką i schowkiem na przybornik. Umożliwia pewny chwyt i tłumienie odrzutu naboju 7.62x39mm."
+            },
+            receiver: {
+                title: "Komora zamkowa",
+                subtitle: "Frezowany szkielet ze stali oksydowanej",
+                desc: "Masywna komora zamkowa typu 3 z charakterystycznymi podłużnymi wyfrezowaniami nad gniazdem magazynka, bezpiecznikiem skrzydełkowym oraz zespołem celownika krzywiznowego."
+            },
+            dustCover: {
+                title: "Pokrywa komory zamkowej",
+                subtitle: "Zaokrąglona osłona z żebrami wzmacniającymi",
+                desc: "Tłoczona ze stali pokrywa z charakterystycznymi przetłoczeniami usztywniającymi oraz wycięciem po prawej stronie na suwadło i wyrzut łusek."
+            },
+            boltCarrier: {
+                title: "Suwadło z rączką przeładowania",
+                subtitle: "Chromowany zespół ruchomy",
+                desc: "Wykonane z polerowanej stali suwadło połączone z tłokiem gazowym. Charakterystyczna zagięta ku górze rączka przeładowania po prawej stronie broni."
+            },
+            handguard: {
+                title: "Łoże i nakładka rury gazowej",
+                subtitle: "Wentylowane okładziny drewniane",
+                desc: "Dwuczęściowe łoże z wyżłobieniami na palce i otworami wentylacyjnymi, izolujące dłoń strzelca od nagrzewającej się lufy i rury gazowej."
+            },
+            barrel: {
+                title: "Lufa, komora gazowa i wycior",
+                subtitle: "Lufa 415 mm ze skośnym kompensatorem",
+                desc: "Zespół lufy z rurą gazową, skośnym kolankiem gazowym, podstawą muszki z osłoną pierścieniową, stalowym wyciorem pod lufą oraz skośnym osłabiaczem podrzutu."
+            },
+            magazine: {
+                title: "Magazynek łukowy (30 naboi)",
+                subtitle: "Żebrowany stalowy magazynek typu 'banan'",
+                desc: "Kultowy stalowy magazynek o wyraźnym łukowym profilu wynikającym ze stożkowatości łuski 7.62x39mm. Posiada tłoczone żebra wzmacniające."
+            },
+            triggerGroup: {
+                title: "Spust, kabłąk i zatrzask magazynka",
+                subtitle: "Mechanizm spustowy i dźwignia zwalniacza",
+                desc: "Wyprofilowany język spustowy osłonięty stalowym kabłąkiem, połączony z dźwignią zatrzasku magazynka umieszczoną tuż przed kabłąkiem."
+            },
+            grip: {
+                title: "Chwyt pistoletowy",
+                subtitle: "Ryflowany chwyt pod kątem ergonomii",
+                desc: "Wąski, wygodny chwyt pistoletowy z poprzecznymi nacięciami poprawiającymi pewność trzymania broni w trudnych warunkach."
+            }
+        };
+
+        // --- Procedural Textures (Wood & Brushed/Gunmetal Steel) ---
+        function createWoodTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            // Rich reddish-amber Soviet laminate base
+            const grad = ctx.createLinearGradient(0, 0, 512, 512);
+            grad.addColorStop(0, '#9a3b14');
+            grad.addColorStop(0.5, '#7c2d0d');
+            grad.addColorStop(1, '#5c1f07');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 512, 512);
+            
+            // Detailed wood grain fibers
+            for (let i = 0; i < 180; i++) {
+                ctx.beginPath();
+                let y = Math.random() * 512;
+                ctx.moveTo(0, y);
+                ctx.bezierCurveTo(
+                    170, y + (Math.random() * 24 - 12),
+                    340, y + (Math.random() * 24 - 12),
+                    512, y + (Math.random() * 10 - 5)
+                );
+                ctx.lineWidth = Math.random() * 3.5 + 0.5;
+                ctx.strokeStyle = Math.random() > 0.4 ? 'rgba(42, 13, 3, 0.45)' : 'rgba(194, 92, 34, 0.35)';
+                ctx.stroke();
+            }
+
+            // Subtle laminate layers
+            for (let y = 0; y < 512; y += 16) {
+                ctx.fillStyle = 'rgba(30, 10, 2, 0.12)';
+                ctx.fillRect(0, y, 512, 3);
+            }
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            return texture;
+        }
+
+        function createMetalBumpTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#808080';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Micro scratches and brushed steel grain
+            for (let i = 0; i < 1500; i++) {
+                const x = Math.random() * 256;
+                const y = Math.random() * 256;
+                const len = Math.random() * 30 + 5;
+                ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + len, y);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        // --- Initialization ---
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090d16);
+            scene.fog = new THREE.FogExp2(0x090d16, 0.014);
+
+            camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(1.5, 3.2, 16.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.25;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 4;
+            controls.maxDistance = 32;
+            controls.target.set(0.5, -0.3, 0);
+
+            setupLighting();
+
+            // Subtle studio grid & shadow catcher
+            const gridHelper = new THREE.GridHelper(40, 40, 0x1e293b, 0x0f172a);
+            gridHelper.position.y = -4.2;
+            scene.add(gridHelper);
+
+            const floorGeo = new THREE.PlaneGeometry(60, 60);
+            const floorMat = new THREE.ShadowMaterial({ opacity: 0.45 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -4.19;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            buildAK47();
+            populatePartsList();
+
+            window.addEventListener('resize', onWindowResize, false);
+            animate();
+        }
+
+        // --- Lighting Modes ---
+        function setupLighting() {
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+            scene.add(ambientLight);
+
+            directionalLight = new THREE.DirectionalLight(0xfff8ef, 2.0);
+            directionalLight.position.set(8, 14, 12);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.bias = -0.0001;
+            scene.add(directionalLight);
+
+            rimLight = new THREE.DirectionalLight(0x60a5fa, 1.1);
+            rimLight.position.set(-10, 6, -10);
+            scene.add(rimLight);
+
+            const bottomFill = new THREE.DirectionalLight(0xf59e0b, 0.35);
+            bottomFill.position.set(0, -10, 5);
+            scene.add(bottomFill);
+        }
+
+        function toggleLightingMode() {
+            lightingMode = (lightingMode + 1) % 3;
+            const label = document.getElementById('lighting-label');
+            if (lightingMode === 0) {
+                scene.background.set(0x090d16);
+                scene.fog.color.set(0x090d16);
+                ambientLight.color.set(0xffffff);
+                ambientLight.intensity = 0.55;
+                directionalLight.color.set(0xfff8ef);
+                directionalLight.intensity = 2.0;
+                rimLight.color.set(0x60a5fa);
+                label.innerText = "Studio";
+                showNotification("Oświetlenie studyjne");
+            } else if (lightingMode === 1) {
+                scene.background.set(0x04070d);
+                scene.fog.color.set(0x04070d);
+                ambientLight.color.set(0x38bdf8);
+                ambientLight.intensity = 0.45;
+                directionalLight.color.set(0x7dd3fc);
+                directionalLight.intensity = 2.2;
+                rimLight.color.set(0x3b82f6);
+                label.innerText = "Taktyczne";
+                showNotification("Oświetlenie taktyczne");
+            } else {
+                scene.background.set(0x170d07);
+                scene.fog.color.set(0x170d07);
+                ambientLight.color.set(0xfdba74);
+                ambientLight.intensity = 0.5;
+                directionalLight.color.set(0xfb923c);
+                directionalLight.intensity = 2.3;
+                rimLight.color.set(0xfef08a);
+                label.innerText = "Zachód słońca";
+                showNotification("Oświetlenie pustynne");
+            }
+        }
+
+        // --- Helper to register part & its default position ---
+        function registerPart(id, group) {
+            akGroup.add(group);
+            parts[id] = group;
+            basePositions[id] = group.position.clone();
+        }
+
+        // --- High-Detail Procedural AK-47 Construction ---
+        function buildAK47() {
+            akGroup = new THREE.Group();
+
+            const woodTex = createWoodTexture();
+            const metalBump = createMetalBumpTexture();
+
+            // PBR Materials
+            const woodMat = new THREE.MeshStandardMaterial({
+                map: woodTex,
+                bumpMap: woodTex,
+                bumpScale: 0.015,
+                roughness: 0.38,
+                metalness: 0.05
+            });
+
+            const gunmetalMat = new THREE.MeshStandardMaterial({
+                color: 0x22262e,
+                bumpMap: metalBump,
+                bumpScale: 0.008,
+                roughness: 0.34,
+                metalness: 0.88
+            });
+
+            const darkSteelMat = new THREE.MeshStandardMaterial({
+                color: 0x15181e,
+                bumpMap: metalBump,
+                bumpScale: 0.01,
+                roughness: 0.42,
+                metalness: 0.85
+            });
+
+            const chromeBoltMat = new THREE.MeshStandardMaterial({
+                color: 0xd1d5db,
+                bumpMap: metalBump,
+                bumpScale: 0.004,
+                roughness: 0.18,
+                metalness: 0.96
+            });
+
+            const magSteelMat = new THREE.MeshStandardMaterial({
+                color: 0x2a2f38,
+                bumpMap: metalBump,
+                bumpScale: 0.012,
+                roughness: 0.4,
+                metalness: 0.82
+            });
+
+            // ==========================================
+            // 1. KOLBA (STOCK) - Authentic angled profile
+            // ==========================================
+            const stockGroup = new THREE.Group();
+            const stockShape = new THREE.Shape();
+            stockShape.moveTo(-2.6, 0.55);   // Upper tang entry
+            stockShape.lineTo(-7.6, 0.05);   // Comb top rear
+            stockShape.quadraticCurveTo(-7.8, -0.85, -7.7, -1.75); // Buttplate curve
+            stockShape.lineTo(-4.8, -0.95);  // Toe / lower curve
+            stockShape.quadraticCurveTo(-3.4, -0.55, -2.6, -0.45); // Neck into receiver
+            stockShape.closePath();
+
+            const stockGeo = new THREE.ExtrudeGeometry(stockShape, {
+                depth: 0.62,
+                bevelEnabled: true,
+                bevelSegments: 5,
+                steps: 2,
+                bevelSize: 0.14,
+                bevelThickness: 0.14
+            });
+            stockGeo.translate(0, 0, -0.31);
+            const stockMesh = new THREE.Mesh(stockGeo, woodMat);
+            stockMesh.castShadow = true;
+            stockMesh.receiveShadow = true;
+            stockGroup.add(stockMesh);
+
+            // Steel Buttplate (Stopka kolby)
+            const buttplateGeo = new THREE.BoxGeometry(0.16, 1.95, 0.78);
+            const buttplate = new THREE.Mesh(buttplateGeo, darkSteelMat);
+            buttplate.position.set(-7.75, -0.85, 0);
+            buttplate.rotation.z = -0.06;
+            buttplate.castShadow = true;
+            stockGroup.add(buttplate);
+
+            // Rear Sling Swivel (Ucho pasa nośnego)
+            const swivelGeo = new THREE.TorusGeometry(0.16, 0.035, 8, 16);
+            const swivel = new THREE.Mesh(swivelGeo, darkSteelMat);
+            swivel.position.set(-6.5, -1.42, 0);
+            swivel.rotation.x = Math.PI / 2;
+            stockGroup.add(swivel);
+
+            registerPart('stock', stockGroup);
+
+            // ==========================================
+            // 2. KOMORA ZAMKOWA (RECEIVER) - Milled Type 3
+            // ==========================================
+            const receiverGroup = new THREE.Group();
+
+            // Main milled lower receiver body
+            const recShape = new THREE.Shape();
+            recShape.moveTo(-2.65, 0.62);
+            recShape.lineTo(1.85, 0.62);
+            recShape.lineTo(1.85, -0.48);
+            recShape.lineTo(0.25, -0.48);
+            recShape.lineTo(-0.35, -0.58);
+            recShape.lineTo(-2.65, -0.48);
+            recShape.closePath();
+
+            const recGeo = new THREE.ExtrudeGeometry(recShape, {
+                depth: 0.84,
+                bevelEnabled: true,
+                bevelSegments: 2,
+                bevelSize: 0.04,
+                bevelThickness: 0.04
+            });
+            recGeo.translate(0, 0, -0.42);
+            const recMesh = new THREE.Mesh(recGeo, gunmetalMat);
+            recMesh.castShadow = true;
+            recMesh.receiveShadow = true;
+            receiverGroup.add(recMesh);
+
+            // Signature Type-3 Milled Lighting Cuts (Wyfrezowania po obu stronach)
+            const cutGeo = new THREE.BoxGeometry(1.75, 0.24, 0.94);
+            const cutMesh = new THREE.Mesh(cutGeo, darkSteelMat);
+            cutMesh.position.set(0.35, 0.05, 0);
+            receiverGroup.add(cutMesh);
+
+            // Rivets & Axis Pins (Nity i osie mechanizmu)
+            const pinPositions = [
+                [-2.2, 0.2], [-1.35, -0.15], [-0.65, -0.15], [1.45, 0.25], [1.45, -0.22]
+            ];
+            const pinGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.95, 12);
+            pinGeo.rotateX(Math.PI / 2);
+            pinPositions.forEach(([px, py]) => {
+                const pin = new THREE.Mesh(pinGeo, darkSteelMat);
+                pin.position.set(px, py, 0);
+                receiverGroup.add(pin);
+            });
+
+            // Selector Lever / Safety (Bezpiecznik skrzydełkowy po prawej stronie)
+            const safetyGroup = new THREE.Group();
+            const safetyPivot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 16), darkSteelMat);
+            safetyPivot.rotation.x = Math.PI / 2;
+            safetyPivot.position.set(-1.6, 0.12, 0.47);
+            safetyGroup.add(safetyPivot);
+
+            const safetyArm = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 0.04), darkSteelMat);
+            safetyArm.position.set(-0.6, 0.22, 0.48);
+            safetyArm.rotation.z = 0.09;
+            safetyGroup.add(safetyArm);
+
+            const safetyTab = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.26, 0.09), darkSteelMat);
+            safetyTab.position.set(0.42, 0.32, 0.49);
+            safetyGroup.add(safetyTab);
+            receiverGroup.add(safetyGroup);
+
+            // Rear Sight Block (Podstawa celownika krzywiznowego)
+            const rsbBase = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.58, 0.78), gunmetalMat);
+            rsbBase.position.set(1.75, 0.85, 0);
+            rsbBase.castShadow = true;
+            receiverGroup.add(rsbBase);
+
+            const sightLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, 0.42), darkSteelMat);
+            sightLeaf.position.set(1.55, 1.18, 0);
+            sightLeaf.rotation.z = -0.06;
+            receiverGroup.add(sightLeaf);
+
+            registerPart('receiver', receiverGroup);
+
+            // ==========================================
+            // 3. POKRYWA KOMORY ZAMKOWEJ (DUST COVER)
+            // ==========================================
+            const dustGroup = new THREE.Group();
+
+            // Curved top cover using half-cylinder + tapered profile
+            const coverGeo = new THREE.CylinderGeometry(0.43, 0.45, 3.85, 24, 1, false, 0, Math.PI);
+            coverGeo.rotateZ(Math.PI / 2);
+            coverGeo.rotateX(Math.PI / 2);
+            const coverMesh = new THREE.Mesh(coverGeo, gunmetalMat);
+            coverMesh.position.set(-0.68, 0.62, 0);
+            coverMesh.scale.set(1, 1.15, 0.98);
+            coverMesh.castShadow = true;
+            dustGroup.add(coverMesh);
+
+            // Stamped Reinforcing Ribs (Żebra usztywniające na pokrywie)
+            for (let i = 0; i < 4; i++) {
+                const ribGeo = new THREE.TorusGeometry(0.44, 0.025, 8, 20, Math.PI * 0.85);
+                ribGeo.rotateY(Math.PI / 2);
+                ribGeo.rotateZ(0.2);
+                const rib = new THREE.Mesh(ribGeo, gunmetalMat);
+                rib.position.set(-2.1 + i * 0.65, 0.62, 0);
+                rib.scale.set(1, 1.15, 0.98);
+                dustGroup.add(rib);
+            }
+
+            // Recoil spring guide button at the back
+            const buttonMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.22), darkSteelMat);
+            buttonMesh.position.set(-2.65, 0.72, 0);
+            dustGroup.add(buttonMesh);
+
+            registerPart('dustCover', dustGroup);
+
+            // ==========================================
+            // 4. SUWADŁO Z RĄCZKĄ PRZEŁADOWANIA (BOLT CARRIER)
+            // ==========================================
+            const boltGroup = new THREE.Group();
+
+            // Polished steel bolt body visible in ejection port
+            const boltBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.65, 16), chromeBoltMat);
+            boltBody.rotation.z = Math.PI / 2;
+            boltBody.position.set(0.35, 0.66, 0.24);
+            boltGroup.add(boltBody);
+
+            // Curved Charging Handle (Rączka przeładowania)
+            const handleStem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.48, 12), chromeBoltMat);
+            handleStem.rotation.x = Math.PI / 2;
+            handleStem.position.set(0.75, 0.65, 0.56);
+            boltGroup.add(handleStem);
+
+            const handleKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.07, 0.36, 12), chromeBoltMat);
+            handleKnob.position.set(0.75, 0.82, 0.78);
+            handleKnob.rotation.x = 0.25;
+            handleKnob.rotation.z = -0.15;
+            boltGroup.add(handleKnob);
+
+            boltCarrierMesh = boltGroup;
+            registerPart('boltCarrier', boltGroup);
+
+            // ==========================================
+            // 5. ŁOŻE I NAKŁADKA RURY GAZOWEJ (HANDGUARD)
+            // ==========================================
+            const handguardGroup = new THREE.Group();
+
+            // Lower wooden handguard with ergonomic palm swell
+            const lowerHgGeo = new THREE.CylinderGeometry(0.42, 0.48, 3.25, 20);
+            lowerHgGeo.rotateZ(Math.PI / 2);
+            const lowerHg = new THREE.Mesh(lowerHgGeo, woodMat);
+            lowerHg.position.set(3.85, 0.02, 0);
+            lowerHg.scale.set(1, 0.92, 1.18);
+            lowerHg.castShadow = true;
+            lowerHg.receiveShadow = true;
+            handguardGroup.add(lowerHg);
+
+            // Finger grooves on lower handguard
+            const grooveGeo = new THREE.BoxGeometry(2.5, 0.08, 1.16);
+            const groove = new THREE.Mesh(grooveGeo, darkSteelMat);
+            groove.position.set(3.85, 0.05, 0);
+            handguardGroup.add(groove);
+
+            // Upper wooden gas tube cover
+            const upperHgGeo = new THREE.CylinderGeometry(0.31, 0.33, 2.95, 20);
+            upperHgGeo.rotateZ(Math.PI / 2);
+            const upperHg = new THREE.Mesh(upperHgGeo, woodMat);
+            upperHg.position.set(3.75, 0.76, 0);
+            upperHg.scale.set(1, 0.95, 1.05);
+            upperHg.castShadow = true;
+            handguardGroup.add(upperHg);
+
+            // Steel Handguard Retainer Cap (Okucie przednie łoża)
+            const retainerCap = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.24, 20), darkSteelMat);
+            retainerCap.rotation.z = Math.PI / 2;
+            retainerCap.position.set(5.52, 0.08, 0);
+            retainerCap.scale.set(1, 1.05, 1.15);
+            handguardGroup.add(retainerCap);
+
+            registerPart('handguard', handguardGroup);
+
+            // ==========================================
+            // 6. LUFA, RURA GAZOWA I WYCIOR (BARREL)
+            // ==========================================
+            const barrelGroup = new THREE.Group();
+
+            // Main Rifled Barrel (Lufa główna)
+            const barrelGeo = new THREE.CylinderGeometry(0.19, 0.24, 9.6, 20);
+            barrelGeo.rotateZ(Math.PI / 2);
+            const barrelMesh = new THREE.Mesh(barrelGeo, darkSteelMat);
+            barrelMesh.position.set(6.5, 0.32, 0);
+            barrelMesh.castShadow = true;
+            barrelGroup.add(barrelMesh);
+
+            // Steel Gas Tube (Rura gazowa)
+            const gasTubeGeo = new THREE.CylinderGeometry(0.22, 0.22, 3.6, 16);
+            gasTubeGeo.rotateZ(Math.PI / 2);
+            const gasTube = new THREE.Mesh(gasTubeGeo, gunmetalMat);
+            gasTube.position.set(4.1, 0.82, 0);
+            barrelGroup.add(gasTube);
+
+            // 45-Degree Gas Block (Kolanko komory gazowej)
+            const gasBlockCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.55, 16), gunmetalMat);
+            gasBlockCollar.rotation.z = Math.PI / 2;
+            gasBlockCollar.position.set(6.35, 0.32, 0);
+            barrelGroup.add(gasBlockCollar);
+
+            const gasBlockPort = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.24, 0.78, 16), gunmetalMat);
+            gasBlockPort.position.set(6.15, 0.62, 0);
+            gasBlockPort.rotation.z = 0.65;
+            gasBlockPort.castShadow = true;
+            barrelGroup.add(gasBlockPort);
+
+            // Front Sight Base & Protective Hood (Podstawa muszki z osłoną pierścieniową)
+            const fsbCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.65, 16), gunmetalMat);
+            fsbCollar.rotation.z = Math.PI / 2;
+            fsbCollar.position.set(10.35, 0.32, 0);
+            barrelGroup.add(fsbCollar);
+
+            const fsbTower = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.68, 0.22), gunmetalMat);
+            fsbTower.position.set(10.35, 0.68, 0);
+            fsbTower.castShadow = true;
+            barrelGroup.add(fsbTower);
+
+            const sightHood = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.032, 10, 24), darkSteelMat);
+            sightHood.rotation.y = Math.PI / 2;
+            sightHood.position.set(10.35, 1.08, 0);
+            barrelGroup.add(sightHood);
+
+            const sightPost = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.22, 8), darkSteelMat);
+            sightPost.position.set(10.35, 0.98, 0);
+            barrelGroup.add(sightPost);
+
+            // Slant Muzzle Brake / Compensator (Skośny osłabiacz podrzutu)
+            const muzzleGeo = new THREE.CylinderGeometry(0.23, 0.23, 0.72, 20);
+            muzzleGeo.rotateZ(Math.PI / 2);
+            const muzzle = new THREE.Mesh(muzzleGeo, darkSteelMat);
+            muzzle.position.set(11.35, 0.32, 0);
+            muzzle.castShadow = true;
+            barrelGroup.add(muzzle);
+
+            // Bore opening (Czarny otwór wylotowy lufy)
+            const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 16), new THREE.MeshBasicMaterial({ color: 0x020202 }));
+            bore.rotation.z = Math.PI / 2;
+            bore.position.set(11.7, 0.32, 0);
+            barrelGroup.add(bore);
+
+            // Cleaning Rod under barrel (Stalowy wycior pod lufą)
+            const rodGeo = new THREE.CylinderGeometry(0.042, 0.042, 6.2, 12);
+            rodGeo.rotateZ(Math.PI / 2);
+            const cleaningRod = new THREE.Mesh(rodGeo, darkSteelMat);
+            cleaningRod.position.set(7.4, 0.02, 0);
+            barrelGroup.add(cleaningRod);
+
+            const rodHead = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.05, 0.22, 12), darkSteelMat);
+            rodHead.rotation.z = Math.PI / 2;
+            rodHead.position.set(10.55, 0.02, 0);
+            barrelGroup.add(rodHead);
+
+            registerPart('barrel', barrelGroup);
+
+            // ==========================================
+            // 7. MAGAZYNEK ŁUKOWY (CURVED BANANA MAGAZINE)
+            // ==========================================
+            const magGroup = new THREE.Group();
+
+            // Build true curved arc using CatmullRomCurve3 + ExtrudeGeometry
+            const magCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0.45, -0.35, 0),
+                new THREE.Vector3(0.68, -1.65, 0),
+                new THREE.Vector3(1.18, -2.95, 0),
+                new THREE.Vector3(1.92, -4.15, 0)
+            ]);
+
+            // Create custom curved magazine body via segmented sweep
+            const magSegments = 22;
+            for (let i = 0; i < magSegments; i++) {
+                const t = i / magSegments;
+                const pt = magCurve.getPoint(t);
+                const tangent = magCurve.getTangent(t);
+                const angle = Math.atan2(tangent.y, tangent.x) + Math.PI / 2;
+
+                const segGeo = new THREE.BoxGeometry(1.38, 0.26, 0.64);
+                const segMesh = new THREE.Mesh(segGeo, magSteelMat);
+                segMesh.position.copy(pt);
+                segMesh.rotation.z = angle;
+                segMesh.castShadow = true;
+                segMesh.receiveShadow = true;
+                magGroup.add(segMesh);
+
+                // Stamped horizontal ribs along magazine sides
+                if (i % 3 === 1 && i > 2 && i < magSegments - 2) {
+                    const ribGeo = new THREE.BoxGeometry(1.12, 0.07, 0.71);
+                    const ribMesh = new THREE.Mesh(ribGeo, darkSteelMat);
+                    ribMesh.position.copy(pt);
+                    ribMesh.rotation.z = angle;
+                    magGroup.add(ribMesh);
+                }
+            }
+
+            // Magazine Floorplate (Denko magazynka)
+            const floorPt = magCurve.getPoint(1);
+            const floorTan = magCurve.getTangent(1);
+            const floorAngle = Math.atan2(floorTan.y, floorTan.x) + Math.PI / 2;
+            const magFloorplate = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.14, 0.72), darkSteelMat);
+            magFloorplate.position.copy(floorPt);
+            magFloorplate.rotation.z = floorAngle;
+            magGroup.add(magFloorplate);
+
+            registerPart('magazine', magGroup);
+
+            // ==========================================
+            // 8. SPUST, KABŁĄK I ZATRZASK (TRIGGER GROUP)
+            // ==========================================
+            const triggerGroupObj = new THREE.Group();
+
+            // Trigger Guard (Stalowy kabłąk spustowy)
+            const guardCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-1.35, -0.48, 0),
+                new THREE.Vector3(-1.25, -1.08, 0),
+                new THREE.Vector3(-0.65, -1.12, 0),
+                new THREE.Vector3(-0.35, -0.52, 0)
+            ]);
+            const guardGeo = new THREE.TubeGeometry(guardCurve, 20, 0.055, 8, false);
+            const guardMesh = new THREE.Mesh(guardGeo, darkSteelMat);
+            guardMesh.scale.set(1, 1, 2.2);
+            guardMesh.castShadow = true;
+            triggerGroupObj.add(guardMesh);
+
+            // Curved Trigger Blade (Język spustowy)
+            const trigCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-0.92, -0.45, 0),
+                new THREE.Vector3(-0.98, -0.75, 0),
+                new THREE.Vector3(-0.82, -0.95, 0)
+            ]);
+            const trigGeo = new THREE.TubeGeometry(trigCurve, 12, 0.045, 8, false);
+            const trigMesh = new THREE.Mesh(trigGeo, darkSteelMat);
+            trigMesh.scale.set(1, 1, 1.5);
+            triggerGroupObj.add(trigMesh);
+
+            // Magazine Release Paddle (Dźwignia zatrzasku magazynka)
+            const magRelease = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.45, 0.24), darkSteelMat);
+            magRelease.position.set(-0.24, -0.72, 0);
+            magRelease.rotation.z = 0.25;
+            triggerGroupObj.add(magRelease);
+
+            registerPart('triggerGroup', triggerGroupObj);
+
+            // ==========================================
+            // 9. CHWYT PISTOLETowy (PISTOL GRIP)
+            // ==========================================
+            const gripGroup = new THREE.Group();
+
+            const gripShape = new THREE.Shape();
+            gripShape.moveTo(-2.35, -0.48);
+            gripShape.lineTo(-1.45, -0.48);
+            gripShape.lineTo(-2.05, -2.55);
+            gripShape.lineTo(-3.05, -2.42);
+            gripShape.closePath();
+
+            const gripGeo = new THREE.ExtrudeGeometry(gripShape, {
+                depth: 0.56,
+                bevelEnabled: true,
+                bevelSegments: 4,
+                bevelSize: 0.11,
+                bevelThickness: 0.11
+            });
+            gripGeo.translate(0, 0, -0.28);
+            const gripMesh = new THREE.Mesh(gripGeo, woodMat);
+            gripMesh.castShadow = true;
+            gripMesh.receiveShadow = true;
+            gripGroup.add(gripMesh);
+
+            // Grip checkering grooves (Nacięcia antypoślizgowe)
+            for (let g = 0; g < 6; g++) {
+                const checkGeo = new THREE.BoxGeometry(0.68, 0.04, 0.81);
+                const checkMesh = new THREE.Mesh(checkGeo, darkSteelMat);
+                checkMesh.position.set(-2.02 - g * 0.08, -0.95 - g * 0.22, 0);
+                checkMesh.rotation.z = 0.15;
+                gripGroup.add(checkMesh);
+            }
+
+            registerPart('grip', gripGroup);
+
+            // Center the entire weapon visually
+            akGroup.position.set(-1.8, 0.35, 0);
+            akGroup.rotation.y = -0.18;
+            scene.add(akGroup);
+        }
+
+        // --- Bolt Racking Animation ---
+        function rackBolt() {
+            if (isRacking) return;
+            isRacking = true;
+            rackProgress = 0;
+            showNotification("Przeładowanie zamka AK-47");
+        }
+
+        // --- UI & Interaction ---
+        function populatePartsList() {
+            const listContainer = document.getElementById('parts-list');
+            listContainer.innerHTML = '';
+
+            for (const [key, val] of Object.entries(partInfo)) {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/60 hover:bg-amber-600/30 hover:text-amber-400 hover:border-amber-500/40 text-slate-300 border border-slate-700/80 transition flex items-center justify-between group';
+                btn.innerHTML = `<span>${val.title}</span> <i class="fa-solid fa-chevron-right text-[10px] text-slate-500 group-hover:text-amber-400"></i>`;
+                btn.onclick = () => inspectPart(key);
+                listContainer.appendChild(btn);
+            }
+        }
+
+        function inspectPart(partId) {
+            const info = partInfo[partId];
+            if (!info) return;
+
+            document.getElementById('info-title').innerText = info.title;
+            document.getElementById('info-subtitle').innerText = info.subtitle;
+            document.getElementById('info-desc').innerText = info.desc;
+
+            const targetGroup = parts[partId];
+            if (targetGroup) {
+                for (const pKey in parts) {
+                    parts[pKey].scale.set(1, 1, 1);
+                }
+                targetGroup.scale.set(1.06, 1.06, 1.06);
+                setTimeout(() => {
+                    targetGroup.scale.set(1, 1, 1);
+                }, 450);
+
+                showNotification(`Inspekcja: ${info.title}`);
+            }
+        }
+
+        // --- Fixed Exploded View Animation (Relative to Base Positions) ---
+        function updateExplodedView(val) {
+            const f = val / 100;
+            document.getElementById('explode-value').innerText = `${val}%`;
+
+            const offsets = {
+                stock:        new THREE.Vector3(-f * 2.8, 0, 0),
+                receiver:     new THREE.Vector3(0, 0, 0),
+                dustCover:    new THREE.Vector3(-f * 0.4, f * 1.85, 0),
+                boltCarrier:  new THREE.Vector3(-f * 1.1, f * 0.95, f * 0.85),
+                handguard:    new THREE.Vector3(f * 1.6, f * 0.45, -f * 0.85),
+                barrel:       new THREE.Vector3(f * 3.4, 0, 0),
+                magazine:     new THREE.Vector3(f * 0.55, -f * 2.3, 0),
+                triggerGroup: new THREE.Vector3(0, -f * 1.1, 0),
+                grip:         new THREE.Vector3(-f * 0.45, -f * 1.8, 0)
+            };
+
+            for (const [key, offset] of Object.entries(offsets)) {
+                if (parts[key] && basePositions[key]) {
+                    parts[key].position.copy(basePositions[key]).add(offset);
+                }
+            }
+        }
+
+        // --- Wireframe Toggle ---
+        function toggleWireframe() {
+            isWireframe = !isWireframe;
+            const btn = document.getElementById('btn-wireframe');
+            if (isWireframe) {
+                btn.classList.add('bg-amber-600/40', 'border-amber-500', 'text-amber-300');
+                showNotification("Włączono widok siatki (Wireframe)");
+            } else {
+                btn.classList.remove('bg-amber-600/40', 'border-amber-500', 'text-amber-300');
+                showNotification("Wyłączono widok siatki");
+            }
+
+            scene.traverse((child) => {
+                if (child.isMesh && child.material) {
+                    child.material.wireframe = isWireframe;
+                }
+            });
+        }
+
+        // --- Camera Reset ---
+        function resetCamera() {
+            camera.position.set(1.5, 3.2, 16.5);
+            controls.target.set(0.5, -0.3, 0);
+            controls.update();
+            showNotification("Zresetowano kamerę");
+        }
+
+        // --- Notifications ---
+        function showNotification(text) {
+            const box = document.getElementById('msg-box');
+            document.getElementById('msg-text').innerText = text;
+            box.classList.remove('opacity-0', 'pointer-events-none');
+            box.classList.add('opacity-100');
+            
+            clearTimeout(window.notifTimeout);
+            window.notifTimeout = setTimeout(() => {
+                box.classList.remove('opacity-100');
+                box.classList.add('opacity-0', 'pointer-events-none');
+            }, 2200);
+        }
+
+        // --- Window Resize ---
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // --- Render Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+
+            // Bolt racking animation
+            if (isRacking && boltCarrierMesh && basePositions['boltCarrier']) {
+                rackProgress += 0.08;
+                const pullBack = Math.sin(rackProgress * Math.PI) * 1.95;
+                const explodeOffset = parts['boltCarrier'].position.clone().sub(basePositions['boltCarrier']);
+                // Apply temporary recoil travel on X
+                boltCarrierMesh.children.forEach(c => {
+                    if (!c.userData.origX) c.userData.origX = c.position.x;
+                    c.position.x = c.userData.origX - pullBack;
+                });
+
+                if (rackProgress >= 1) {
+                    isRacking = false;
+                    boltCarrierMesh.children.forEach(c => {
+                        c.position.x = c.userData.origX;
+                    });
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

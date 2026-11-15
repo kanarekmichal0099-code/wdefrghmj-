@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiperrealistyczny Model AWP .338 Lapua Magnum (3D Three.js)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; overflow: hidden; background-color: #090d16; color: #f3f4f6; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        .glass-panel { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+    </style>
+</head>
+<body class="select-none">
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay Layer -->
+    <div class="relative z-10 pointer-events-none w-full h-full flex flex-col justify-between p-4 md:p-6">
+        
+        <!-- Top Header Bar -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pointer-events-auto">
+            <div class="glass-panel px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600/30 border border-emerald-500/50 flex items-center justify-center text-emerald-400 font-bold text-lg">
+                    <i class="fa-solid fa-crosshairs"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-wide text-white">Accuracy International AWP</h1>
+                    <p class="text-xs text-slate-400">Interaktywny Model Proceduralny 3D • Cal. .338 Lapua Magnum</p>
+                </div>
+            </div>
+
+            <!-- Quick Toggles -->
+            <div class="glass-panel px-4 py-2 rounded-2xl shadow-2xl flex flex-wrap items-center gap-2">
+                <button id="btn-bolt" onclick="cycleBolt()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 transition flex items-center gap-2 border border-emerald-500/40">
+                    <i class="fa-solid fa-rotate"></i> Przeładuj zamek
+                </button>
+                <button id="btn-wireframe" onclick="toggleWireframe()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-cube"></i> Siatka
+                </button>
+                <button id="btn-lighting" onclick="toggleLightingMode()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-lightbulb"></i> <span id="lighting-label">Studio</span>
+                </button>
+                <button onclick="resetCamera()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-camera-rotate"></i> Reset
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Grid / Sidebars -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 my-auto pointer-events-none">
+            
+            <!-- Left Panel: Component Inspection & Specs -->
+            <div class="md:col-span-1 pointer-events-auto flex flex-col gap-4 max-h-[75vh] overflow-y-auto custom-scrollbar pr-1">
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl">
+                    <h2 class="text-sm font-semibold text-emerald-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check"></i> Inspekcja Komponentów
+                    </h2>
+                    <div id="parts-list" class="flex flex-col gap-2">
+                        <!-- Dynamic parts buttons populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Exploded View Slider -->
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl">
+                    <div class="flex justify-between items-center mb-2">
+                        <label for="explode-slider" class="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-arrows-split-up-and-left"></i> Widok Rozstrzelony
+                        </label>
+                        <span id="explode-value" class="text-xs font-mono text-emerald-400">0%</span>
+                    </div>
+                    <input id="explode-slider" type="range" min="0" max="100" value="0" oninput="updateExplodedView(this.value)" class="w-full accent-emerald-500 bg-slate-700 rounded-lg appearance-none h-2 cursor-pointer">
+                </div>
+            </div>
+
+            <!-- Spacer for Center 3D view -->
+            <div class="hidden md:block md:col-span-2"></div>
+
+            <!-- Right Panel: Specifications & Info Card -->
+            <div class="md:col-span-1 pointer-events-auto">
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl flex flex-col gap-4">
+                    <div>
+                        <h2 id="info-title" class="text-base font-bold text-white mb-1">Karabin Wyborowy AWP</h2>
+                        <p id="info-subtitle" class="text-xs text-emerald-400 font-medium">Accuracy International Arctic Warfare</p>
+                    </div>
+                    <p id="info-desc" class="text-xs text-slate-300 leading-relaxed">
+                        Wybierz dowolny element z listy po lewej stronie, aby zbadać jego konstrukcję, lub kliknij „Przeładuj zamek”, aby uruchomić realistyczną sekwencję obrotu i cofnięcia zamka czterotaktowego.
+                    </p>
+                    <div class="border-t border-slate-700/60 pt-3 flex flex-col gap-2">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Kaliber:</span>
+                            <span class="font-mono text-slate-200">.338 Lapua Magnum</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Zasięg skuteczny:</span>
+                            <span class="font-mono text-slate-200">1 500 m</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Prędkość wylotowa:</span>
+                            <span class="font-mono text-slate-200">914 m/s</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Masa (z lunetą):</span>
+                            <span class="font-mono text-slate-200">6.9 kg</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Bottom Footer Bar -->
+        <footer class="flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-400 glass-panel px-4 py-2.5 rounded-xl pointer-events-auto shadow-xl">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-circle-info text-emerald-400"></i>
+                <span>Obrót: Lewy przycisk myszy | Przesunięcie: Prawy przycisk myszy | Zoom: Rolka</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Silnik 3D Aktywny</span>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Notification / Message Box -->
+    <div id="msg-box" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border border-emerald-500/50 text-white px-5 py-3 rounded-xl shadow-2xl backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 text-sm flex items-center gap-3">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+        <span id="msg-text">Komunikat systemowy</span>
+    </div>
+
+    <!-- Three.js Scene Logic -->
+    <script>
+        // --- Globals & State ---
+        let scene, camera, renderer, controls;
+        let awpGroup;
+        let parts = {};
+        let basePositions = {};
+        let boltAssemblyGroup;
+        let isCyclingBolt = false;
+        let boltCycleProgress = 0;
+        let isWireframe = false;
+        let lightingMode = 0;
+        let ambientLight, directionalLight, rimLight;
+
+        // Part metadata for inspection
+        const partInfo = {
+            chassis: {
+                title: "Osada polimerowa Thumbhole (OD Green)",
+                subtitle: "Aluminiowy szkielet z okładzinami oliwkowymi",
+                desc: "Kultowe zielone łoże z otworem na kciuk (Thumbhole), regulowaną baką policzkową (Cheek Rest), wycięciem w dolnej części kolby (Butt Hook) oraz grubą stopką amortyzującą."
+            },
+            receiver: {
+                title: "Komora zamkowa i szyna Picatinny",
+                subtitle: "Monolityczny stalowy blok komory AI",
+                desc: "Płaskodenna stalowa komora zamkowa osadzona na stałe w aluminiowym szkielecie osady, wyposażona w integralną szynę montażową pod optykę dalekiego zasięgu."
+            },
+            bolt: {
+                title: "Zamek czterotaktowy (Bolt Action)",
+                subtitle: "6-ryglowy zamek z powiększoną kulką rączki",
+                desc: "Masywny trzon zamkowy z kanałami odprowadzającymi oblodzenie (de-icing flutes) oraz wygiętą ku tyłowi rączką z dużą polimerową kulką ułatwiającą obsługę w rękawicach."
+            },
+            scope: {
+                title: "Luneta celownicza Schmidt & Bender PM II",
+                subtitle: "Optyka 5-25x56 z wieżyczkami balistycznymi",
+                desc: "Taktyczna luneta snajperska o średnicy tubusu 34 mm i obiektywie 56 mm z osłoną przeciwsłoneczną, pokrętłem paralaksy, wieżyczkami elewacji i poprawki na wiatr oraz pierścieniem powiększenia."
+            },
+            barrel: {
+                title: "Ciężka lufa ryflowana i hamulec wylotowy",
+                subtitle: "Lufa pływająca 686 mm z kompensatorem",
+                desc: "Grubościenna, swobodnie pływająca lufa ze stali nierdzewnej z podłużnym ryflowaniem (fluting) zmniejszającym masę i przyspieszającym chłodzenie, zakończona dwukomorowym hamulcem wylotowym."
+            },
+            magazine: {
+                title: "Magazynek pudełkowy (5 / 10 naboi)",
+                subtitle: "Stalowy magazynek na naboje .338 Lapua",
+                desc: "Wypinany magazynek o prostym, zwartym profilu z przetłoczeniami bocznymi i wyeksponowanym nabojem kalibru .338 Lapua Magnum."
+            },
+            bipod: {
+                title: "Dwójnóg taktyczny (Bipod)",
+                subtitle: "Składany dwójnóg z regulacją wysokości",
+                desc: "Mocowany bezpośrednio do przedniego trzpienia aluminiowego szkieletu osady, z teleskopowymi goleniami zakończonymi antypoślizgowymi stopkami."
+            },
+            triggerGroup: {
+                title: "Dwustopniowy mechanizm spustowy",
+                subtitle: "Regulowany spust z dużym kabłąkiem zimowym",
+                desc: "Precyzyjny spust o sile nacisku 1.5–2 kg umieszczony wewnątrz powiększonego kabłąka przystosowanego do strzelania w grubych arktycznych rękawicach."
+            }
+        };
+
+        // --- Procedural Textures ---
+        function createPolymerTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            // Classic Accuracy International Olive Drab Green
+            ctx.fillStyle = '#3b492b';
+            ctx.fillRect(0, 0, 512, 512);
+            
+            // Fine matte polymer stipple noise
+            for (let i = 0; i < 18000; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(12,18,8,0.08)';
+                ctx.fillRect(x, y, 2, 2);
+            }
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            return texture;
+        }
+
+        function createBrushedMetalTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#808080';
+            ctx.fillRect(0, 0, 256, 256);
+
+            for (let i = 0; i < 1600; i++) {
+                const x = Math.random() * 256;
+                const y = Math.random() * 256;
+                const len = Math.random() * 34 + 6;
+                ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.14)';
+                ctx.lineWidth = 0.7;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + len, y);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        // --- Initialization ---
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090d16);
+            scene.fog = new THREE.FogExp2(0x090d16, 0.012);
+
+            camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(1.4, 3.0, 19.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.25;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 4.5;
+            controls.maxDistance = 38;
+            controls.target.set(0.8, 0.0, 0);
+
+            setupLighting();
+
+            // Studio Grid & Shadow Floor
+            const gridHelper = new THREE.GridHelper(48, 48, 0x1e293b, 0x0f172a);
+            gridHelper.position.y = -3.65;
+            scene.add(gridHelper);
+
+            const floorGeo = new THREE.PlaneGeometry(80, 80);
+            const floorMat = new THREE.ShadowMaterial({ opacity: 0.45 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -3.64;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            buildAWP();
+            populatePartsList();
+
+            window.addEventListener('resize', onWindowResize, false);
+            animate();
+        }
+
+        // --- Lighting Modes ---
+        function setupLighting() {
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.58);
+            scene.add(ambientLight);
+
+            directionalLight = new THREE.DirectionalLight(0xfff8ef, 2.1);
+            directionalLight.position.set(9, 15, 12);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.bias = -0.0001;
+            scene.add(directionalLight);
+
+            rimLight = new THREE.DirectionalLight(0x34d399, 1.05);
+            rimLight.position.set(-11, 7, -10);
+            scene.add(rimLight);
+
+            const bottomFill = new THREE.DirectionalLight(0x60a5fa, 0.35);
+            bottomFill.position.set(0, -10, 5);
+            scene.add(bottomFill);
+        }
+
+        function toggleLightingMode() {
+            lightingMode = (lightingMode + 1) % 3;
+            const label = document.getElementById('lighting-label');
+            if (lightingMode === 0) {
+                scene.background.set(0x090d16);
+                scene.fog.color.set(0x090d16);
+                ambientLight.color.set(0xffffff);
+                ambientLight.intensity = 0.58;
+                directionalLight.color.set(0xfff8ef);
+                directionalLight.intensity = 2.1;
+                rimLight.color.set(0x34d399);
+                label.innerText = "Studio";
+                showNotification("Oświetlenie studyjne");
+            } else if (lightingMode === 1) {
+                scene.background.set(0x04070d);
+                scene.fog.color.set(0x04070d);
+                ambientLight.color.set(0x38bdf8);
+                ambientLight.intensity = 0.45;
+                directionalLight.color.set(0x7dd3fc);
+                directionalLight.intensity = 2.2;
+                rimLight.color.set(0x3b82f6);
+                label.innerText = "Arktyczne";
+                showNotification("Oświetlenie arktyczne");
+            } else {
+                scene.background.set(0x140e08);
+                scene.fog.color.set(0x140e08);
+                ambientLight.color.set(0xfdba74);
+                ambientLight.intensity = 0.5;
+                directionalLight.color.set(0xfb923c);
+                directionalLight.intensity = 2.3;
+                rimLight.color.set(0xfef08a);
+                label.innerText = "Pustynne";
+                showNotification("Oświetlenie pustynne");
+            }
+        }
+
+        function registerPart(id, group) {
+            awpGroup.add(group);
+            parts[id] = group;
+            basePositions[id] = group.position.clone();
+        }
+
+        // --- High-Detail Procedural AWP Construction ---
+        function buildAWP() {
+            awpGroup = new THREE.Group();
+
+            const polyTex = createPolymerTexture();
+            const metalBump = createBrushedMetalTexture();
+
+            // PBR Materials
+            const odGreenMat = new THREE.MeshStandardMaterial({
+                map: polyTex,
+                bumpMap: polyTex,
+                bumpScale: 0.012,
+                roughness: 0.58,
+                metalness: 0.08
+            });
+
+            const darkPolymerMat = new THREE.MeshStandardMaterial({
+                color: 0x16191e,
+                roughness: 0.72,
+                metalness: 0.1
+            });
+
+            const matteBlackSteelMat = new THREE.MeshStandardMaterial({
+                color: 0x1c2026,
+                bumpMap: metalBump,
+                bumpScale: 0.008,
+                roughness: 0.34,
+                metalness: 0.88
+            });
+
+            const scopeAnodizedMat = new THREE.MeshStandardMaterial({
+                color: 0x14171c,
+                bumpMap: metalBump,
+                bumpScale: 0.005,
+                roughness: 0.28,
+                metalness: 0.85
+            });
+
+            const flutedBarrelMat = new THREE.MeshStandardMaterial({
+                color: 0x2b303a,
+                bumpMap: metalBump,
+                bumpScale: 0.006,
+                roughness: 0.26,
+                metalness: 0.92
+            });
+
+            const chromeBoltMat = new THREE.MeshStandardMaterial({
+                color: 0xdce2ea,
+                bumpMap: metalBump,
+                bumpScale: 0.004,
+                roughness: 0.16,
+                metalness: 0.96
+            });
+
+            const brassMat = new THREE.MeshStandardMaterial({
+                color: 0xd4af37,
+                roughness: 0.24,
+                metalness: 0.92
+            });
+
+            const lensGlassMat = new THREE.MeshStandardMaterial({
+                color: 0x059669,
+                emissive: 0x064e3b,
+                emissiveIntensity: 0.55,
+                roughness: 0.05,
+                metalness: 0.95
+            });
+
+            // ==========================================
+            // 1. OSADA POLIMEROWA THUMBHOLE (OD GREEN CHASSIS)
+            // ==========================================
+            const chassisGroup = new THREE.Group();
+
+            // Main Iconic AI Thumbhole Chassis Profile
+            const stockShape = new THREE.Shape();
+            stockShape.moveTo(-8.6, 0.22);    // Butt top
+            stockShape.lineTo(-4.1, 0.22);    // Cheekpiece front
+            stockShape.lineTo(-3.4, -0.05);   // Bridge above thumbhole
+            stockShape.lineTo(-1.8, -0.05);   // Receiver bed start
+            stockShape.lineTo(4.6, -0.05);    // Forend top
+            stockShape.lineTo(4.75, -0.58);   // Forend front slant
+            stockShape.lineTo(-1.3, -0.68);   // Magwell front
+            stockShape.lineTo(-2.35, -0.68);  // Behind magwell
+            stockShape.lineTo(-2.65, -2.05);  // Pistol grip front
+            stockShape.lineTo(-3.45, -2.02);  // Pistol grip bottom
+            stockShape.lineTo(-3.85, -1.15);  // Rear of thumbhole lower bridge
+            stockShape.lineTo(-4.85, -1.15);  // Butt hook front
+            stockShape.lineTo(-5.35, -1.78);  // Butt hook cutout
+            stockShape.lineTo(-8.6, -1.85);   // Butt toe
+            stockShape.closePath();
+
+            // Iconic Thumbhole Cutout inside the stock!
+            const thumbHole = new THREE.Path();
+            thumbHole.moveTo(-4.45, -0.22);
+            thumbHole.lineTo(-2.75, -0.22);
+            thumbHole.quadraticCurveTo(-2.45, -0.55, -2.85, -1.05);
+            thumbHole.lineTo(-3.45, -1.05);
+            thumbHole.quadraticCurveTo(-3.75, -0.65, -4.45, -0.65);
+            thumbHole.closePath();
+            stockShape.holes.push(thumbHole);
+
+            const chassisGeo = new THREE.ExtrudeGeometry(stockShape, {
+                depth: 0.78,
+                bevelEnabled: true,
+                bevelSegments: 4,
+                steps: 2,
+                bevelSize: 0.09,
+                bevelThickness: 0.09
+            });
+            chassisGeo.translate(0, 0, -0.39);
+            const chassisMesh = new THREE.Mesh(chassisGeo, odGreenMat);
+            chassisMesh.castShadow = true;
+            chassisMesh.receiveShadow = true;
+            chassisGroup.add(chassisMesh);
+
+            // Black Adjustable Cheek Rest (Baka policzkowa)
+            const cheekGeo = new THREE.BoxGeometry(2.65, 0.24, 0.92);
+            const cheekMesh = new THREE.Mesh(cheekGeo, darkPolymerMat);
+            cheekMesh.position.set(-6.1, 0.34, 0);
+            cheekMesh.castShadow = true;
+            chassisGroup.add(cheekMesh);
+
+            // Black Buttpad & Spacers (Stopka amortyzująca z podkładkami)
+            const spacerMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.08, 0.94), darkPolymerMat);
+            spacerMesh.position.set(-8.72, -0.82, 0);
+            chassisGroup.add(spacerMesh);
+
+            const buttPad = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.12, 0.96), darkPolymerMat);
+            buttPad.position.set(-8.98, -0.82, 0);
+            buttPad.castShadow = true;
+            chassisGroup.add(buttPad);
+
+            // Signature Chassis Side Bolts & Aluminum Bedding Spine
+            const spineBar = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 0.98), matteBlackSteelMat);
+            spineBar.position.set(1.4, -0.14, 0);
+            chassisGroup.add(spineBar);
+
+            [-3.9, -2.5, 0.8, 3.8].forEach(bx => {
+                const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.0, 12), matteBlackSteelMat);
+                bolt.rotation.x = Math.PI / 2;
+                bolt.position.set(bx, -0.38, 0);
+                chassisGroup.add(bolt);
+            });
+
+            registerPart('chassis', chassisGroup);
+
+            // ==========================================
+            // 2. KOMORA ZAMKOWA I SZYNA PICATINNY (RECEIVER)
+            // ==========================================
+            const receiverGroup = new THREE.Group();
+
+            // Flat-bottomed AI Receiver Body
+            const recBody = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.68, 0.84), matteBlackSteelMat);
+            recBody.position.set(-0.35, 0.28, 0);
+            recBody.castShadow = true;
+            receiverGroup.add(recBody);
+
+            // Rounded top receiver bridge
+            const recTopCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 4.2, 20), matteBlackSteelMat);
+            recTopCyl.rotation.z = Math.PI / 2;
+            recTopCyl.position.set(-0.35, 0.42, 0);
+            receiverGroup.add(recTopCyl);
+
+            // Ejection Port Cutout (Okno wyrzutowe po prawej)
+            const portBox = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.36, 0.16), new THREE.MeshBasicMaterial({ color: 0x06080b }));
+            portBox.position.set(-0.15, 0.44, 0.41);
+            receiverGroup.add(portBox);
+
+            // Integral Picatinny Scope Rail
+            const railBase = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.14, 0.52), matteBlackSteelMat);
+            railBase.position.set(-0.32, 0.86, 0);
+            receiverGroup.add(railBase);
+
+            for (let r = 0; r < 18; r++) {
+                const lug = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.56), matteBlackSteelMat);
+                lug.position.set(-2.35 + r * 0.24, 0.95, 0);
+                receiverGroup.add(lug);
+            }
+
+            registerPart('receiver', receiverGroup);
+
+            // ==========================================
+            // 3. ZAMEK CZTEROTAKTOWY (BOLT ASSEMBLY)
+            // ==========================================
+            boltAssemblyGroup = new THREE.Group();
+            // Pivot at barrel centerline so rotation lifts the bolt handle realistically
+            boltAssemblyGroup.position.set(-0.4, 0.44, 0);
+
+            // Fluted Bolt Body
+            const boltCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 3.2, 18), chromeBoltMat);
+            boltCyl.rotation.z = Math.PI / 2;
+            boltCyl.position.set(-0.2, 0, 0);
+            boltAssemblyGroup.add(boltCyl);
+
+            // Bolt Shroud at rear (Osłona iglicy z tyłu zamka)
+            const boltShroud = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.85, 16), matteBlackSteelMat);
+            boltShroud.rotation.z = Math.PI / 2;
+            boltShroud.position.set(-2.1, 0.02, 0);
+            boltAssemblyGroup.add(boltShroud);
+
+            // Swept-back Bolt Handle & Oversized Tactical Knob
+            const handleArm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 0.72, 12), matteBlackSteelMat);
+            handleArm.position.set(-1.55, -0.22, 0.52);
+            handleArm.rotation.x = 0.85;
+            handleArm.rotation.z = 0.32;
+            boltAssemblyGroup.add(handleArm);
+
+            const boltKnob = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 16), darkPolymerMat);
+            boltKnob.position.set(-1.72, -0.46, 0.78);
+            boltKnob.castShadow = true;
+            boltAssemblyGroup.add(boltKnob);
+
+            registerPart('bolt', boltAssemblyGroup);
+
+            // ==========================================
+            // 4. LUNETA CELOWNICZA (SCHMIDT & BENDER PM II)
+            // ==========================================
+            const scopeGroup = new THREE.Group();
+
+            // Scope Mount Rings & Unimount Base
+            const mountBase = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.22, 0.62), matteBlackSteelMat);
+            mountBase.position.set(-0.2, 1.08, 0);
+            scopeGroup.add(mountBase);
+
+            [-1.1, 0.7].forEach(rx => {
+                const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.38, 22), matteBlackSteelMat);
+                ring.rotation.z = Math.PI / 2;
+                ring.position.set(rx, 1.56, 0);
+                ring.castShadow = true;
+                scopeGroup.add(ring);
+            });
+
+            // 34mm Main Scope Tube
+            const mainTube = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 5.2, 24), scopeAnodizedMat);
+            mainTube.rotation.z = Math.PI / 2;
+            mainTube.position.set(-0.3, 1.56, 0);
+            mainTube.castShadow = true;
+            scopeGroup.add(mainTube);
+
+            // Eyepiece Bell (Okular z pierścieniem powiększenia)
+            const eyepiece = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.42, 1.65, 24), scopeAnodizedMat);
+            eyepiece.rotation.z = Math.PI / 2;
+            eyepiece.position.set(-3.4, 1.56, 0);
+            eyepiece.castShadow = true;
+            scopeGroup.add(eyepiece);
+
+            const magRing = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.28, 24), matteBlackSteelMat);
+            magRing.rotation.z = Math.PI / 2;
+            magRing.position.set(-2.65, 1.56, 0);
+            scopeGroup.add(magRing);
+
+            // Large 56mm Objective Bell + Sunshade (Obiektyw 56 mm z osłoną)
+            const objBell = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.38, 2.2, 28), scopeAnodizedMat);
+            objBell.rotation.z = Math.PI / 2;
+            objBell.position.set(2.55, 1.56, 0);
+            objBell.castShadow = true;
+            scopeGroup.add(objBell);
+
+            const sunShade = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.74, 1.6, 28), scopeAnodizedMat);
+            sunShade.rotation.z = Math.PI / 2;
+            sunShade.position.set(4.45, 1.56, 0);
+            sunShade.castShadow = true;
+            scopeGroup.add(sunShade);
+
+            // Emerald Coated Front & Rear Optical Lenses
+            const frontLens = new THREE.Mesh(new THREE.CylinderGeometry(0.67, 0.67, 0.05, 24), lensGlassMat);
+            frontLens.rotation.z = Math.PI / 2;
+            frontLens.position.set(5.1, 1.56, 0);
+            scopeGroup.add(frontLens);
+
+            const rearLens = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.05, 24), lensGlassMat);
+            rearLens.rotation.z = Math.PI / 2;
+            rearLens.position.set(-4.21, 1.56, 0);
+            scopeGroup.add(rearLens);
+
+            // Tactical Elevation, Windage & Parallax Turrets (Wieżyczki nastawcze)
+            const elevTurret = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.52, 24), matteBlackSteelMat);
+            elevTurret.position.set(-0.2, 2.08, 0);
+            elevTurret.castShadow = true;
+            scopeGroup.add(elevTurret);
+
+            const windTurret = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.46, 24), matteBlackSteelMat);
+            windTurret.rotation.x = Math.PI / 2;
+            windTurret.position.set(-0.2, 1.56, 0.48);
+            scopeGroup.add(windTurret);
+
+            const parallaxTurret = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.46, 24), matteBlackSteelMat);
+            parallaxTurret.rotation.x = Math.PI / 2;
+            parallaxTurret.position.set(-0.2, 1.56, -0.48);
+            scopeGroup.add(parallaxTurret);
+
+            registerPart('scope', scopeGroup);
+
+            // ==========================================
+            // 5. CIĘŻKA LUFA RYFLOWANA I HAMULEC WYLOTOWY
+            // ==========================================
+            const barrelGroup = new THREE.Group();
+
+            // Heavy Free-Floating Barrel (Ciężka lufa pływająca)
+            const barrelGeo = new THREE.CylinderGeometry(0.24, 0.32, 11.4, 24);
+            barrelGeo.rotateZ(Math.PI / 2);
+            const barrelMesh = new THREE.Mesh(barrelGeo, flutedBarrelMat);
+            barrelMesh.position.set(7.4, 0.44, 0);
+            barrelMesh.castShadow = true;
+            barrelGroup.add(barrelMesh);
+
+            // Longitudinal Fluting Grooves (Podłużne ryflowanie chłodzące lufy)
+            for (let f = 0; f < 6; f++) {
+                const angle = (f / 6) * Math.PI * 2;
+                const flute = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 6.2, 8), darkPolymerMat);
+                flute.rotation.z = Math.PI / 2;
+                flute.position.set(8.6, 0.44 + Math.cos(angle) * 0.255, Math.sin(angle) * 0.255);
+                barrelGroup.add(flute);
+            }
+
+            // Dual-Baffle Tactical Muzzle Brake (Dwukomorowy hamulec wylotowy AI)
+            const brakeBody = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.56, 0.64), matteBlackSteelMat);
+            brakeBody.position.set(13.65, 0.44, 0);
+            brakeBody.castShadow = true;
+            barrelGroup.add(brakeBody);
+
+            // Muzzle Brake Vent Ports (Komory gazowe hamulca)
+            [13.35, 13.95].forEach(vx => {
+                const port = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.32, 0.68), new THREE.MeshBasicMaterial({ color: 0x05070a }));
+                port.position.set(vx, 0.44, 0);
+                barrelGroup.add(port);
+            });
+
+            // Bore opening
+            const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 16), new THREE.MeshBasicMaterial({ color: 0x020202 }));
+            bore.rotation.z = Math.PI / 2;
+            bore.position.set(14.37, 0.44, 0);
+            barrelGroup.add(bore);
+
+            registerPart('barrel', barrelGroup);
+
+            // ==========================================
+            // 6. MAGAZYNEK PUDEŁKOWY .338 LAPUA MAGNUM
+            // ==========================================
+            const magGroup = new THREE.Group();
+
+            const magBody = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.45, 0.56), matteBlackSteelMat);
+            magBody.position.set(-0.25, -0.82, 0);
+            magBody.rotation.z = 0.08;
+            magBody.castShadow = true;
+            magGroup.add(magBody);
+
+            // Stamped side ribs & floorplate
+            const magFloor = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.14, 0.64), darkPolymerMat);
+            magFloor.position.set(-0.31, -1.54, 0);
+            magFloor.rotation.z = 0.08;
+            magGroup.add(magFloor);
+
+            // Visible .338 Lapua Magnum Brass Cartridge on top of magazine
+            const cartridgeBrass = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 1.15, 14), brassMat);
+            cartridgeBrass.rotation.z = Math.PI / 2;
+            cartridgeBrass.position.set(-0.35, -0.02, 0);
+            magGroup.add(cartridgeBrass);
+
+            const bulletTip = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.42, 14), new THREE.MeshStandardMaterial({ color: 0xb87333, roughness: 0.25, metalness: 0.9 }));
+            bulletTip.rotation.z = -Math.PI / 2;
+            bulletTip.position.set(0.42, -0.02, 0);
+            magGroup.add(bulletTip);
+
+            registerPart('magazine', magGroup);
+
+            // ==========================================
+            // 7. DWÓJNÓG TAKTYCZNY (FOLDING BIPOD)
+            // ==========================================
+            const bipodGroup = new THREE.Group();
+
+            // Spigot Mount Adapter at front of chassis
+            const spigotMount = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.42, 0.54), matteBlackSteelMat);
+            spigotMount.position.set(4.85, -0.35, 0);
+            bipodGroup.add(spigotMount);
+
+            // Left & Right Telescopic Bipod Legs
+            [-1, 1].forEach(side => {
+                const legGroup = new THREE.Group();
+                legGroup.position.set(4.85, -0.48, side * 0.22);
+                legGroup.rotation.x = side * 0.36;
+                legGroup.rotation.z = -0.18;
+
+                const upperLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.85, 14), matteBlackSteelMat);
+                upperLeg.position.y = -0.92;
+                upperLeg.castShadow = true;
+                legGroup.add(upperLeg);
+
+                const lowerLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.35, 14), chromeBoltMat);
+                lowerLeg.position.y = -2.25;
+                lowerLeg.castShadow = true;
+                legGroup.add(lowerLeg);
+
+                const rubberFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.24, 14), darkPolymerMat);
+                rubberFoot.position.y = -2.95;
+                legGroup.add(rubberFoot);
+
+                bipodGroup.add(legGroup);
+            });
+
+            registerPart('bipod', bipodGroup);
+
+            // ==========================================
+            // 8. MECHANIZM SPUSTOWY I KABŁĄK (TRIGGER GROUP)
+            // ==========================================
+            const triggerGroupObj = new THREE.Group();
+
+            // Large Arctic Winter Trigger Guard
+            const guardCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-2.45, -0.66, 0),
+                new THREE.Vector3(-2.25, -1.28, 0),
+                new THREE.Vector3(-1.45, -1.28, 0),
+                new THREE.Vector3(-1.25, -0.66, 0)
+            ]);
+            const guardGeo = new THREE.TubeGeometry(guardCurve, 20, 0.06, 10, false);
+            const guardMesh = new THREE.Mesh(guardGeo, matteBlackSteelMat);
+            guardMesh.scale.set(1, 1, 2.4);
+            guardMesh.castShadow = true;
+            triggerGroupObj.add(guardMesh);
+
+            // Two-Stage Curved Trigger Shoe
+            const trigCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-1.85, -0.62, 0),
+                new THREE.Vector3(-1.92, -0.92, 0),
+                new THREE.Vector3(-1.76, -1.12, 0)
+            ]);
+            const trigGeo = new THREE.TubeGeometry(trigCurve, 12, 0.048, 8, false);
+            const trigMesh = new THREE.Mesh(trigGeo, chromeBoltMat);
+            trigMesh.scale.set(1, 1, 1.6);
+            triggerGroupObj.add(trigMesh);
+
+            registerPart('triggerGroup', triggerGroupObj);
+
+            // Center & angle the AWP sniper rifle
+            awpGroup.position.set(-2.3, 0.2, 0);
+            awpGroup.rotation.y = -0.15;
+            scene.add(awpGroup);
+        }
+
+        // --- Bolt-Action Cycling Animation (Lift -> Pull Back -> Push Forward -> Lock Down) ---
+        function cycleBolt() {
+            if (isCyclingBolt) return;
+            isCyclingBolt = true;
+            boltCycleProgress = 0;
+            showNotification("Przeładowanie zamka czterotaktowego AWP");
+        }
+
+        // --- UI & Interaction ---
+        function populatePartsList() {
+            const listContainer = document.getElementById('parts-list');
+            listContainer.innerHTML = '';
+
+            for (const [key, val] of Object.entries(partInfo)) {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/60 hover:bg-emerald-600/30 hover:text-emerald-400 hover:border-emerald-500/40 text-slate-300 border border-slate-700/80 transition flex items-center justify-between group';
+                btn.innerHTML = `<span>${val.title}</span> <i class="fa-solid fa-chevron-right text-[10px] text-slate-500 group-hover:text-emerald-400"></i>`;
+                btn.onclick = () => inspectPart(key);
+                listContainer.appendChild(btn);
+            }
+        }
+
+        function inspectPart(partId) {
+            const info = partInfo[partId];
+            if (!info) return;
+
+            document.getElementById('info-title').innerText = info.title;
+            document.getElementById('info-subtitle').innerText = info.subtitle;
+            document.getElementById('info-desc').innerText = info.desc;
+
+            const targetGroup = parts[partId];
+            if (targetGroup) {
+                for (const pKey in parts) {
+                    parts[pKey].scale.set(1, 1, 1);
+                }
+                targetGroup.scale.set(1.06, 1.06, 1.06);
+                setTimeout(() => {
+                    targetGroup.scale.set(1, 1, 1);
+                }, 450);
+
+                showNotification(`Inspekcja: ${info.title}`);
+            }
+        }
+
+        // --- Exploded View Animation ---
+        function updateExplodedView(val) {
+            const f = val / 100;
+            document.getElementById('explode-value').innerText = `${val}%`;
+
+            const offsets = {
+                chassis:      new THREE.Vector3(-f * 1.4, -f * 0.85, 0),
+                receiver:     new THREE.Vector3(0, 0, 0),
+                bolt:         new THREE.Vector3(-f * 3.1, f * 0.25, f * 0.7),
+                scope:        new THREE.Vector3(0, f * 1.95, 0),
+                barrel:       new THREE.Vector3(f * 3.4, f * 0.2, 0),
+                magazine:     new THREE.Vector3(0, -f * 2.1, 0),
+                bipod:        new THREE.Vector3(f * 1.8, -f * 1.65, 0),
+                triggerGroup: new THREE.Vector3(-f * 0.5, -f * 1.4, 0)
+            };
+
+            for (const [key, offset] of Object.entries(offsets)) {
+                if (parts[key] && basePositions[key]) {
+                    parts[key].position.copy(basePositions[key]).add(offset);
+                }
+            }
+        }
+
+        // --- Wireframe Toggle ---
+        function toggleWireframe() {
+            isWireframe = !isWireframe;
+            const btn = document.getElementById('btn-wireframe');
+            if (isWireframe) {
+                btn.classList.add('bg-emerald-600/40', 'border-emerald-500', 'text-emerald-300');
+                showNotification("Włączono widok siatki (Wireframe)");
+            } else {
+                btn.classList.remove('bg-emerald-600/40', 'border-emerald-500', 'text-emerald-300');
+                showNotification("Wyłączono widok siatki");
+            }
+
+            scene.traverse((child) => {
+                if (child.isMesh && child.material) {
+                    child.material.wireframe = isWireframe;
+                }
+            });
+        }
+
+        // --- Camera Reset ---
+        function resetCamera() {
+            camera.position.set(1.4, 3.0, 19.5);
+            controls.target.set(0.8, 0.0, 0);
+            controls.update();
+            showNotification("Zresetowano kamerę");
+        }
+
+        // --- Notifications ---
+        function showNotification(text) {
+            const box = document.getElementById('msg-box');
+            document.getElementById('msg-text').innerText = text;
+            box.classList.remove('opacity-0', 'pointer-events-none');
+            box.classList.add('opacity-100');
+            
+            clearTimeout(window.notifTimeout);
+            window.notifTimeout = setTimeout(() => {
+                box.classList.remove('opacity-100');
+                box.classList.add('opacity-0', 'pointer-events-none');
+            }, 2200);
+        }
+
+        // --- Window Resize ---
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // --- Render Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+
+            // Realistic 4-stage Bolt-Action Animation (Unlock Up -> Pull Back -> Push Forward -> Lock Down)
+            if (isCyclingBolt && boltAssemblyGroup && basePositions['bolt']) {
+                boltCycleProgress += 0.028;
+                const p = boltCycleProgress;
+                const explodeVal = parseFloat(document.getElementById('explode-slider').value) / 100;
+                const baseExplodeX = basePositions['bolt'].x - explodeVal * 3.1;
+
+                let rotX = 0;
+                let pullX = 0;
+
+                if (p < 0.2) {
+                    // Stage 1: Lift bolt handle 60 degrees
+                    rotX = -(p / 0.2) * 1.05;
+                } else if (p < 0.5) {
+                    // Stage 2: Pull bolt rearward
+                    rotX = -1.05;
+                    pullX = ((p - 0.2) / 0.3) * 2.1;
+                } else if (p < 0.8) {
+                    // Stage 3: Push bolt forward
+                    rotX = -1.05;
+                    pullX = (1 - (p - 0.5) / 0.3) * 2.1;
+                } else if (p < 1.0) {
+                    // Stage 4: Lock bolt handle down
+                    rotX = -(1 - (p - 0.8) / 0.2) * 1.05;
+                } else {
+                    isCyclingBolt = false;
+                    rotX = 0;
+                    pullX = 0;
+                }
+
+                boltAssemblyGroup.rotation.x = rotX;
+                boltAssemblyGroup.position.x = baseExplodeX - pullX;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

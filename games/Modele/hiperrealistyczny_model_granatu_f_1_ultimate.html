@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiperrealistyczny Model Granatu F-1 • Ultimate Edition (3D Three.js)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; overflow: hidden; background-color: #060911; color: #f3f4f6; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        .glass-panel { background: rgba(11, 17, 32, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 3px; }
+    </style>
+</head>
+<body class="select-none">
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay Layer -->
+    <div class="relative z-10 pointer-events-none w-full h-full flex flex-col justify-between p-4 md:p-6">
+        
+        <!-- Top Header Bar -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pointer-events-auto">
+            <div class="glass-panel px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600/30 border border-emerald-500/50 flex items-center justify-center text-emerald-400 font-bold text-lg">
+                    <i class="fa-solid fa-bomb"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-wide text-white">Granat Odłamkowy F-1 (Ultimate)</h1>
+                    <p class="text-xs text-slate-400">Model Proceduralny 3D • Zapalnik UZRGM • Radziecka "Cytrynka"</p>
+                </div>
+            </div>
+
+            <!-- Quick Toggles -->
+            <div class="glass-panel px-4 py-2 rounded-2xl shadow-2xl flex flex-wrap items-center gap-2">
+                <button id="btn-pin" onclick="pullPin()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 transition flex items-center gap-2 border border-emerald-500/40">
+                    <i class="fa-solid fa-key"></i> Wyciągnij zawleczkę
+                </button>
+                <button id="btn-wireframe" onclick="toggleWireframe()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-cube"></i> Siatka
+                </button>
+                <button id="btn-lighting" onclick="toggleLightingMode()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-lightbulb"></i> <span id="lighting-label">Studio</span>
+                </button>
+                <button onclick="resetCamera()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-camera-rotate"></i> Reset
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Grid / Sidebars -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 my-auto pointer-events-none">
+            
+            <!-- Left Panel: Component Inspection & Specs -->
+            <div class="md:col-span-1 pointer-events-auto flex flex-col gap-4 max-h-[75vh] overflow-y-auto custom-scrollbar pr-1">
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl">
+                    <h2 class="text-sm font-semibold text-emerald-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check"></i> Inspekcja Komponentów
+                    </h2>
+                    <div id="parts-list" class="flex flex-col gap-2">
+                        <!-- Dynamic parts buttons populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Exploded View Slider -->
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl">
+                    <div class="flex justify-between items-center mb-2">
+                        <label for="explode-slider" class="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-arrows-split-up-and-left"></i> Widok Rozstrzelony
+                        </label>
+                        <span id="explode-value" class="text-xs font-mono text-emerald-400">0%</span>
+                    </div>
+                    <input id="explode-slider" type="range" min="0" max="100" value="0" oninput="updateExplodedView(this.value)" class="w-full accent-emerald-500 bg-slate-700 rounded-lg appearance-none h-2 cursor-pointer">
+                </div>
+            </div>
+
+            <!-- Spacer for Center 3D view -->
+            <div class="hidden md:block md:col-span-2"></div>
+
+            <!-- Right Panel: Specifications & Info Card -->
+            <div class="md:col-span-1 pointer-events-auto">
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl flex flex-col gap-4">
+                    <div>
+                        <h2 id="info-title" class="text-base font-bold text-white mb-1">Granat Odłamkowy F-1</h2>
+                        <p id="info-subtitle" class="text-xs text-emerald-400 font-medium">Radziecki granat obronny</p>
+                    </div>
+                    <p id="info-desc" class="text-xs text-slate-300 leading-relaxed">
+                        Wybierz dowolną część z listy po lewej stronie, aby zbadać jej budowę, lub kliknij „Wyciągnij zawleczkę”, aby aktywować mechanizm zapalnika UZRGM.
+                    </p>
+                    <div class="border-t border-slate-700/60 pt-3 flex flex-col gap-2">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Masa całkowita:</span>
+                            <span class="font-mono text-slate-200">600 g</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Masa ładunku (TNT):</span>
+                            <span class="font-mono text-slate-200">60 g</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Czas zwłoki:</span>
+                            <span class="font-mono text-slate-200">3.2 – 4.2 s</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Liczba odłamków:</span>
+                            <span class="font-mono text-slate-200">ok. 300 szt.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Bottom Footer Bar -->
+        <footer class="flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-400 glass-panel px-4 py-2.5 rounded-xl pointer-events-auto shadow-xl">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-circle-info text-emerald-400"></i>
+                <span>Obrót: Lewy przycisk myszy | Przesunięcie: Prawy przycisk myszy | Zoom: Rolka</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Silnik 3D Aktywny</span>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Notification / Message Box -->
+    <div id="msg-box" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border border-emerald-500/50 text-white px-5 py-3 rounded-xl shadow-2xl backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 text-sm flex items-center gap-3">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+        <span id="msg-text">Komunikat systemowy</span>
+    </div>
+
+    <!-- Three.js Scene Logic -->
+    <script>
+        // --- Globals & State ---
+        let scene, camera, renderer, controls;
+        let grenadeGroup;
+        let parts = {};
+        let basePositions = {};
+        let safetyPinGroup, strikerLeverMesh;
+        let isPinPulled = false;
+        let pinAnimProgress = 0;
+        let isWireframe = false;
+        let lightingMode = 0;
+        let ambientLight, directionalLight, rimLight;
+
+        const partInfo = {
+            body: {
+                title: "Żeliwny korpus odłamkowy (Skorupa)",
+                subtitle: "Rowkowana powłoka z żeliwa szarego",
+                desc: "Jajowata skorupa z żeliwa szarego pokryta precyzyjną siatką podłużnych i poprzecznych nacięć. Przy eksplozji rozpada się na około 300 zabójczych odłamków."
+            },
+            explosive: {
+                title: "Ładunek wybuchowy (TNT)",
+                subtitle: "60 gramów trotylu sprasowanego wewnątrz",
+                desc: "Centralnie umieszczony ładunek kruszący trotylu w postaci prasowanego bloku inicjowanego przez zapalnik."
+            },
+            fuzeBase: {
+                title: "Szyjka zapalnika UZRGM",
+                subtitle: "Metalowy korpus zapalnika z gwintem",
+                desc: "Standardowy radziecki uniwersalny zapalnik z mechanizmem iglicowym, sprężyną bojową oraz opóźniaczem prochowym."
+            },
+            lever: {
+                title: "Łyżka spustowa (Bezpiecznikowa)",
+                subtitle: "Profilowana stalowa dźwignia dociskowa",
+                desc: "Zatrzymuje iglicę w napiętym stanie do momentu rzucenia granatu. Po zwolnieniu łyżka odskakuje, uwalniając iglicę."
+            },
+            pin: {
+                title: "Zawleczka i kółko zabezpieczające",
+                subtitle: "Stalowa zawleczka z kółkiem transportowym",
+                desc: "Blokuje łyżkę spustową przed przypadkowym zwolnieniem. Przed rzutem zawleczka jest wyciągana za kółko."
+            },
+            basePlug: {
+                title: "Dolny korek gwintowany",
+                subtitle: "Technologiczny korek denny skorupy",
+                desc: "Uszczelniający korek w dnie granatu, przez który wprowadzany jest trotyl podczas procesu elaboracji."
+            }
+        };
+
+        // --- Procedural High-Detail Textures ---
+        function createOliveDrabTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = '#2c3622';
+            ctx.fillRect(0, 0, 512, 512);
+            
+            for (let i = 0; i < 30000; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(10,15,8,0.09)';
+                ctx.fillRect(x, y, 2, 2);
+            }
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            return texture;
+        }
+
+        function createBrushedMetalTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#808080';
+            ctx.fillRect(0, 0, 256, 256);
+
+            for (let i = 0; i < 1800; i++) {
+                const x = Math.random() * 256;
+                const y = Math.random() * 256;
+                const len = Math.random() * 34 + 6;
+                ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.15)';
+                ctx.lineWidth = 0.7;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + len, y);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        // --- Initialization ---
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x060911);
+            scene.fog = new THREE.FogExp2(0x060911, 0.012);
+
+            camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0.8, 2.4, 14.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.25;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 3.5;
+            controls.maxDistance = 28;
+            controls.target.set(0, 0, 0);
+
+            setupLighting();
+
+            const gridHelper = new THREE.GridHelper(40, 40, 0x1e293b, 0x0f172a);
+            gridHelper.position.y = -3.2;
+            scene.add(gridHelper);
+
+            const floorGeo = new THREE.PlaneGeometry(60, 60);
+            const floorMat = new THREE.ShadowMaterial({ opacity: 0.45 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -3.19;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            buildF1GrenadeUltimate();
+            populatePartsList();
+
+            window.addEventListener('resize', onWindowResize, false);
+            animate();
+        }
+
+        // --- Lighting Modes ---
+        function setupLighting() {
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            directionalLight = new THREE.DirectionalLight(0xfff8ef, 2.2);
+            directionalLight.position.set(8, 14, 10);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.bias = -0.0001;
+            scene.add(directionalLight);
+
+            rimLight = new THREE.DirectionalLight(0x34d399, 1.2);
+            rimLight.position.set(-10, 6, -10);
+            scene.add(rimLight);
+        }
+
+        function toggleLightingMode() {
+            lightingMode = (lightingMode + 1) % 3;
+            const label = document.getElementById('lighting-label');
+            if (lightingMode === 0) {
+                scene.background.set(0x060911);
+                scene.fog.color.set(0x060911);
+                ambientLight.color.set(0xffffff);
+                ambientLight.intensity = 0.6;
+                directionalLight.color.set(0xfff8ef);
+                directionalLight.intensity = 2.2;
+                rimLight.color.set(0x34d399);
+                label.innerText = "Studio";
+                showNotification("Oświetlenie studyjne");
+            } else if (lightingMode === 1) {
+                scene.background.set(0x03050a);
+                scene.fog.color.set(0x03050a);
+                ambientLight.color.set(0x38bdf8);
+                ambientLight.intensity = 0.45;
+                directionalLight.color.set(0x7dd3fc);
+                directionalLight.intensity = 2.3;
+                rimLight.color.set(0x3b82f6);
+                label.innerText = "Taktyczne";
+                showNotification("Oświetlenie taktyczne");
+            } else {
+                scene.background.set(0x140c06);
+                scene.fog.color.set(0x140c06);
+                ambientLight.color.set(0xfdba74);
+                ambientLight.intensity = 0.5;
+                directionalLight.color.set(0xfb923c);
+                directionalLight.intensity = 2.4;
+                rimLight.color.set(0xfef08a);
+                label.innerText = "Pustynne";
+                showNotification("Oświetlenie pustynne");
+            }
+        }
+
+        function registerPart(id, group) {
+            grenadeGroup.add(group);
+            parts[id] = group;
+            basePositions[id] = group.position.clone();
+        }
+
+        // --- Ultimate Procedural F-1 Construction ---
+        function buildF1GrenadeUltimate() {
+            grenadeGroup = new THREE.Group();
+
+            const oliveTex = createOliveDrabTexture();
+            const metalBump = createBrushedMetalTexture();
+
+            const castIronMat = new THREE.MeshStandardMaterial({
+                map: oliveTex,
+                bumpMap: oliveTex,
+                bumpScale: 0.03,
+                roughness: 0.55,
+                metalness: 0.25
+            });
+
+            const tntMat = new THREE.MeshStandardMaterial({
+                color: 0xc27803,
+                roughness: 0.42,
+                metalness: 0.08
+            });
+
+            const steelFuzeMat = new THREE.MeshStandardMaterial({
+                color: 0x222730,
+                bumpMap: metalBump,
+                bumpScale: 0.012,
+                roughness: 0.38,
+                metalness: 0.90
+            });
+
+            const brassPinMat = new THREE.MeshStandardMaterial({
+                color: 0xd4af37,
+                roughness: 0.24,
+                metalness: 0.95
+            });
+
+            const redStripeMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+            const yellowStripeMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4 });
+
+            // ==========================================
+            // 1. KORPUS ŻELIWNY (F-1 SHELL)
+            // ==========================================
+            const bodyGroup = new THREE.Group();
+
+            const bodyPoints = [
+                new THREE.Vector2(0.00, -1.95),
+                new THREE.Vector2(0.36, -1.95),
+                new THREE.Vector2(0.88, -1.45),
+                new THREE.Vector2(1.22, 0.00),
+                new THREE.Vector2(0.88, 1.25),
+                new THREE.Vector2(0.42, 1.78),
+                new THREE.Vector2(0.42, 2.15)
+            ];
+            const bodyGeo = new THREE.LatheGeometry(bodyPoints, 36);
+            const bodyMesh = new THREE.Mesh(bodyGeo, castIronMat);
+            bodyMesh.castShadow = true;
+            bodyMesh.receiveShadow = true;
+            bodyGroup.add(bodyMesh);
+
+            // Characteristic Yellow & Red Stencil Bands at the neck (jak na zdjęciu referencyjnym)
+            const redBand = new THREE.Mesh(new THREE.CylinderGeometry(0.445, 0.445, 0.12, 32), redStripeMat);
+            redBand.position.y = 1.72;
+            bodyGroup.add(redBand);
+
+            const yellowBand = new THREE.Mesh(new THREE.CylinderGeometry(0.448, 0.448, 0.18, 32), yellowStripeMat);
+            yellowBand.position.y = 1.86;
+            bodyGroup.add(yellowBand);
+
+            // Diamond / Waffle pineapple grid grooves
+            const grooveMat = new THREE.MeshStandardMaterial({ color: 0x10140c, roughness: 0.88 });
+            
+            for (let h = -1.4; h <= 1.0; h += 0.35) {
+                const r = Math.sin((h + 1.95) / 3.15 * Math.PI) * 1.18 + 0.12;
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.038, 8, 36), grooveMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = h;
+                bodyGroup.add(ring);
+            }
+
+            for (let v = 0; v < 16; v++) {
+                const ang = (v / 16) * Math.PI * 2;
+                const vGroove = new THREE.Mesh(new THREE.BoxGeometry(0.055, 2.85, 0.085), grooveMat);
+                vGroove.position.set(Math.cos(ang) * 0.95, -0.15, Math.sin(ang) * 0.95);
+                vGroove.rotation.y = -ang;
+                bodyGroup.add(vGroove);
+            }
+
+            registerPart('body', bodyGroup);
+
+            // ==========================================
+            // 2. ŁADUNEK WYBUCHOWY (TNT CORE)
+            // ==========================================
+            const explosiveGroup = new THREE.Group();
+            const tntMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.74, 2.85, 24), tntMat);
+            tntMesh.position.y = -0.25;
+            tntMesh.castShadow = true;
+            explosiveGroup.add(tntMesh);
+            registerPart('explosive', explosiveGroup);
+
+            // ==========================================
+            // 3. SZYJKA ZAPALNIKA (FUZE BASE)
+            // ==========================================
+            const fuzeGroup = new THREE.Group();
+            const fuzeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.41, 1.28, 22), steelFuzeMat);
+            fuzeBody.position.y = 2.45;
+            fuzeBody.castShadow = true;
+            fuzeGroup.add(fuzeBody);
+
+            const fuzeThreadRing = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.32, 22), steelFuzeMat);
+            fuzeThreadRing.position.y = 1.88;
+            fuzeGroup.add(fuzeThreadRing);
+            registerPart('fuzeBase', fuzeGroup);
+
+            // ==========================================
+            // 4. ŁYŻKA SPUSTOWA (STRIKER LEVER)
+            // ==========================================
+            const leverGroup = new THREE.Group();
+            const leverShape = new THREE.Shape();
+            leverShape.moveTo(0.38, 2.38);
+            leverShape.lineTo(0.58, 2.38);
+            leverShape.lineTo(0.52, 0.45);
+            leverShape.quadraticCurveTo(0.42, -0.45, 0.28, -1.25);
+            leverShape.lineTo(0.10, -1.25);
+            leverShape.lineTo(0.24, 0.45);
+            leverShape.lineTo(0.38, 2.38);
+            leverShape.closePath();
+
+            const leverGeo = new THREE.ExtrudeGeometry(leverShape, {
+                depth: 0.16,
+                bevelEnabled: true,
+                bevelSegments: 3,
+                bevelSize: 0.025,
+                bevelThickness: 0.025
+            });
+            leverGeo.translate(0, 0, -0.08);
+            const leverMesh = new THREE.Mesh(leverGeo, steelFuzeMat);
+            leverMesh.castShadow = true;
+            leverGroup.add(leverMesh);
+
+            // Striker rivet / pin head on top of lever
+            const leverRivet = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 12), steelFuzeMat);
+            leverRivet.position.set(0.45, 2.05, 0.08);
+            leverGroup.add(leverRivet);
+
+            strikerLeverMesh = leverGroup;
+            registerPart('lever', leverGroup);
+
+            // ==========================================
+            // 5. ZAWLECZKA I KÓŁKO (SAFETY PIN & RING)
+            // ==========================================
+            safetyPinGroup = new THREE.Group();
+            
+            // Krótki trzpień zawleczki pasujący idealnie do szyjki zapalnika
+            const pinShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.55, 14), brassPinMat);
+            pinShaft.rotation.z = Math.PI / 2;
+            pinShaft.position.set(0, 2.46, 0.12);
+            safetyPinGroup.add(pinShaft);
+
+            // Kółko zawleczki (split ring) obrócone o 90 stopni, oddalone nieco od granatu
+            const ringGeo = new THREE.TorusGeometry(0.40, 0.09, 14, 32);
+            const ringMesh = new THREE.Mesh(ringGeo, brassPinMat);
+            ringMesh.rotation.y = Math.PI / 2;
+            ringMesh.position.set(0, 2.46, 0.72);
+            safetyPinGroup.add(ringMesh);
+
+            registerPart('pin', safetyPinGroup);
+
+            // ==========================================
+            // 6. DOLNY KOREK TECHNOLOGICZNY (BASE PLUG)
+            // ==========================================
+            const basePlugGroup = new THREE.Group();
+            const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.40, 0.24, 22), steelFuzeMat);
+            plug.position.y = -2.06;
+            basePlugGroup.add(plug);
+            registerPart('basePlug', basePlugGroup);
+
+            grenadeGroup.position.set(0, 0, 0);
+            scene.add(grenadeGroup);
+        }
+
+        // --- Pull Safety Pin & Release Lever Animation ---
+        function pullPin() {
+            if (isPinPulled) return;
+            isPinPulled = true;
+            pinAnimProgress = 0;
+            showNotification("Wyciągnięto zawleczkę! Łyżka gotowa do odskoku.");
+        }
+
+        // --- UI & Interaction ---
+        function populatePartsList() {
+            const listContainer = document.getElementById('parts-list');
+            listContainer.innerHTML = '';
+
+            for (const [key, val] of Object.entries(partInfo)) {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/60 hover:bg-emerald-600/30 hover:text-emerald-400 hover:border-emerald-500/40 text-slate-300 border border-slate-700/80 transition flex items-center justify-between group';
+                btn.innerHTML = `<span>${val.title}</span> <i class="fa-solid fa-chevron-right text-[10px] text-slate-500 group-hover:text-emerald-400"></i>`;
+                btn.onclick = () => inspectPart(key);
+                listContainer.appendChild(btn);
+            }
+        }
+
+        function inspectPart(partId) {
+            const info = partInfo[partId];
+            if (!info) return;
+
+            document.getElementById('info-title').innerText = info.title;
+            document.getElementById('info-subtitle').innerText = info.subtitle;
+            document.getElementById('info-desc').innerText = info.desc;
+
+            const targetGroup = parts[partId];
+            if (targetGroup) {
+                for (const pKey in parts) {
+                    parts[pKey].scale.set(1, 1, 1);
+                }
+                targetGroup.scale.set(1.08, 1.08, 1.08);
+                setTimeout(() => {
+                    targetGroup.scale.set(1, 1, 1);
+                }, 450);
+
+                showNotification(`Inspekcja: ${info.title}`);
+            }
+        }
+
+        // --- Exploded View Animation ---
+        function updateExplodedView(val) {
+            const f = val / 100;
+            document.getElementById('explode-value').innerText = `${val}%`;
+
+            const offsets = {
+                body:        new THREE.Vector3(0, 0, 0),
+                explosive:   new THREE.Vector3(f * 2.4, f * 0.8, 0),
+                fuzeBase:    new THREE.Vector3(0, f * 1.85, 0),
+                lever:       new THREE.Vector3(0, f * 2.2, f * 1.4),
+                pin:         new THREE.Vector3(0, f * 1.85, f * 2.6),
+                basePlug:    new THREE.Vector3(0, -f * 1.6, 0)
+            };
+
+            for (const [key, offset] of Object.entries(offsets)) {
+                if (parts[key] && basePositions[key]) {
+                    parts[key].position.copy(basePositions[key]).add(offset);
+                }
+            }
+        }
+
+        // --- Wireframe Toggle ---
+        function toggleWireframe() {
+            isWireframe = !isWireframe;
+            const btn = document.getElementById('btn-wireframe');
+            if (isWireframe) {
+                btn.classList.add('bg-emerald-600/40', 'border-emerald-500', 'text-emerald-300');
+                showNotification("Włączono widok siatki (Wireframe)");
+            } else {
+                btn.classList.remove('bg-emerald-600/40', 'border-emerald-500', 'text-emerald-300');
+                showNotification("Wyłączono widok siatki");
+            }
+
+            scene.traverse((child) => {
+                if (child.isMesh && child.material) {
+                    child.material.wireframe = isWireframe;
+                }
+            });
+        }
+
+        // --- Camera Reset ---
+        function resetCamera() {
+            camera.position.set(0.8, 2.4, 14.5);
+            controls.target.set(0, 0, 0);
+            controls.update();
+            showNotification("Zresetowano kamerę");
+        }
+
+        // --- Notifications ---
+        function showNotification(text) {
+            const box = document.getElementById('msg-box');
+            document.getElementById('msg-text').innerText = text;
+            box.classList.remove('opacity-0', 'pointer-events-none');
+            box.classList.add('opacity-100');
+            
+            clearTimeout(window.notifTimeout);
+            window.notifTimeout = setTimeout(() => {
+                box.classList.remove('opacity-100');
+                box.classList.add('opacity-0', 'pointer-events-none');
+            }, 2200);
+        }
+
+        // --- Window Resize ---
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // --- Render Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+
+            // Pin Pull & Lever Release Animation
+            if (isPinPulled && safetyPinGroup && strikerLeverMesh && basePositions['pin']) {
+                pinAnimProgress += 0.04;
+                const p = pinAnimProgress;
+                const explodeVal = parseFloat(document.getElementById('explode-slider').value) / 100;
+
+                if (p < 0.5) {
+                    const pullDist = (p / 0.5) * 2.2;
+                    safetyPinGroup.position.z = basePositions['pin'].z + explodeVal * 2.6 + pullDist;
+                } else if (p < 1.0) {
+                    const dropP = (p - 0.5) / 0.5;
+                    strikerLeverMesh.position.y = basePositions['lever'].y + explodeVal * 2.2 - dropP * 2.5;
+                    strikerLeverMesh.position.z = basePositions['lever'].z + explodeVal * 1.4 + dropP * 3.5;
+                    strikerLeverMesh.rotation.x = dropP * 1.4;
+                    strikerLeverMesh.rotation.z = dropP * 0.8;
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiperrealistyczny Model RPG-7 (3D Three.js)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; overflow: hidden; background-color: #090d16; color: #f3f4f6; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        .glass-panel { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+    </style>
+</head>
+<body class="select-none">
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay Layer -->
+    <div class="relative z-10 pointer-events-none w-full h-full flex flex-col justify-between p-4 md:p-6">
+        
+        <!-- Top Header Bar -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pointer-events-auto">
+            <div class="glass-panel px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-red-600/30 border border-red-500/50 flex items-center justify-center text-red-400 font-bold text-lg">
+                    <i class="fa-solid fa-rocket"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-wide text-white">Granatnik RPG-7V</h1>
+                    <p class="text-xs text-slate-400">Interaktywny Model Proceduralny 3D • Pocisk PG-7V 85 mm</p>
+                </div>
+            </div>
+
+            <!-- Quick Toggles -->
+            <div class="glass-panel px-4 py-2 rounded-2xl shadow-2xl flex flex-wrap items-center gap-2">
+                <button id="btn-fire" onclick="fireRocket()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-red-600/30 hover:bg-red-600/50 text-red-300 transition flex items-center gap-2 border border-red-500/40">
+                    <i class="fa-solid fa-fire"></i> Odpal pocisk
+                </button>
+                <button id="btn-wireframe" onclick="toggleWireframe()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-cube"></i> Siatka
+                </button>
+                <button id="btn-lighting" onclick="toggleLightingMode()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-lightbulb"></i> <span id="lighting-label">Studio</span>
+                </button>
+                <button onclick="resetCamera()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-camera-rotate"></i> Reset
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Grid / Sidebars -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 my-auto pointer-events-none">
+            
+            <!-- Left Panel: Component Inspection & Specs -->
+            <div class="md:col-span-1 pointer-events-auto flex flex-col gap-4 max-h-[75vh] overflow-y-auto custom-scrollbar pr-1">
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl">
+                    <h2 class="text-sm font-semibold text-red-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check"></i> Inspekcja Komponentów
+                    </h2>
+                    <div id="parts-list" class="flex flex-col gap-2">
+                        <!-- Dynamic parts buttons populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Exploded View Slider -->
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl">
+                    <div class="flex justify-between items-center mb-2">
+                        <label for="explode-slider" class="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-arrows-split-up-and-left"></i> Widok Rozstrzelony
+                        </label>
+                        <span id="explode-value" class="text-xs font-mono text-red-400">0%</span>
+                    </div>
+                    <input id="explode-slider" type="range" min="0" max="100" value="0" oninput="updateExplodedView(this.value)" class="w-full accent-red-500 bg-slate-700 rounded-lg appearance-none h-2 cursor-pointer">
+                </div>
+            </div>
+
+            <!-- Spacer for Center 3D view -->
+            <div class="hidden md:block md:col-span-2"></div>
+
+            <!-- Right Panel: Specifications & Info Card -->
+            <div class="md:col-span-1 pointer-events-auto">
+                <div class="glass-panel p-5 rounded-2xl shadow-2xl flex flex-col gap-4">
+                    <div>
+                        <h2 id="info-title" class="text-base font-bold text-white mb-1">Granatnik RPG-7V</h2>
+                        <p id="info-subtitle" class="text-xs text-red-400 font-medium">Ręczny Granatnik Przeciwpancerny</p>
+                    </div>
+                    <p id="info-desc" class="text-xs text-slate-300 leading-relaxed">
+                        Wybierz dowolny podzespół z listy po lewej stronie, aby zbadać jego budowę, lub kliknij „Odpal pocisk”, aby zobaczyć sekwencję startową granatu rakietowego PG-7V.
+                    </p>
+                    <div class="border-t border-slate-700/60 pt-3 flex flex-col gap-2">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Kaliber lufy / głowicy:</span>
+                            <span class="font-mono text-slate-200">40 mm / 85 mm</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Przebijalność pancerza:</span>
+                            <span class="font-mono text-slate-200">260 mm RHA</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Zasięg skuteczny:</span>
+                            <span class="font-mono text-slate-200">300 – 500 m</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Prędkość max pocisku:</span>
+                            <span class="font-mono text-slate-200">295 m/s</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Bottom Footer Bar -->
+        <footer class="flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-400 glass-panel px-4 py-2.5 rounded-xl pointer-events-auto shadow-xl">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-circle-info text-red-400"></i>
+                <span>Obrót: Lewy przycisk myszy | Przesunięcie: Prawy przycisk myszy | Zoom: Rolka</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Silnik 3D Aktywny</span>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Notification / Message Box -->
+    <div id="msg-box" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border border-red-500/50 text-white px-5 py-3 rounded-xl shadow-2xl backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 text-sm flex items-center gap-3">
+        <i class="fa-solid fa-circle-check text-red-400 text-lg"></i>
+        <span id="msg-text">Komunikat systemowy</span>
+    </div>
+
+    <!-- Three.js Scene Logic -->
+    <script>
+        // --- Globals & State ---
+        let scene, camera, renderer, controls;
+        let rpgGroup;
+        let parts = {};
+        let basePositions = {};
+        let rocketGroup, exhaustFlameMesh, backblastMesh;
+        let isFiring = false;
+        let fireProgress = 0;
+        let isWireframe = false;
+        let lightingMode = 0;
+        let ambientLight, directionalLight, rimLight;
+
+        // Part metadata for inspection
+        const partInfo = {
+            warhead: {
+                title: "Głowica kumulacyjna PG-7V (85 mm)",
+                subtitle: "Pocisk przeciwpancerny z zapalnikiem piezoelektrycznym",
+                desc: "Nadkalibrowa głowica o stożkowo-wrzecionowatym profilu wypełniona ładunkiem wybuchowym z miedzianą wkładką kumulacyjną, zakończona długą szyjką zapalnika WP-7."
+            },
+            booster: {
+                title: "Silnik marszowy i ładunek miotający",
+                subtitle: "Zespół napędowy ze stabilizatorami",
+                desc: "Część ogonowa pocisku mieszcząca silnik rakietowy na paliwo stałe z 6 dyszami bocznymi oraz rozkładane brzechwy stabilizujące lot."
+            },
+            tube: {
+                title: "Lufa stalowa i dysza wylotowa",
+                subtitle: "Bezodrzutowa rura 40 mm z dyfuzorem Venturiego",
+                desc: "Gładkościenna lufa ze stali stopowej z komorą rozprężną w części środkowej oraz charakterystycznym stożkowym kielichem z tyłu odprowadzającym gazy prochowe."
+            },
+            heatShield: {
+                title: "Drewniane okładziny termoizolacyjne",
+                subtitle: "Dwuczęściowa osłona ze sklejki brzozowej",
+                desc: "Profilowane drewniane okładziny opasujące środkową część rury, chroniące ramię i policzek strzelca przed wysoką temperaturą nagrzewającej się lufy."
+            },
+            optic: {
+                title: "Celownik optyczny PGO-7V (2.7x)",
+                subtitle: "Boczna luneta balistyczna z gumowym okularem",
+                desc: "Mocowany na bocznej szynie jaskółczy ogon celownik optyczny ze skalą dalmierczą, siatką poprawek na wiatr i ruch celu oraz gumową osłoną oczną."
+            },
+            ironSights: {
+                title: "Mechaniczne przyrządy celownicze",
+                subtitle: "Składana muszka i celownik ramkowy",
+                desc: "Zapasowe przyrządy celownicze montowane na grzbiecie lufy, używane w przypadku uszkodzenia optyki lub na krótkich dystansach."
+            },
+            frontGrip: {
+                title: "Przedni chwyt pistoletowy i mechanizm spustowy",
+                subtitle: "Zespół odpalający z kurkiem i bezpiecznikiem",
+                desc: "Główny chwyt sterujący z mechanizmem uderzeniowo-spustowym, kurkiem zewnętrznym oraz kabłąkiem."
+            },
+            rearGrip: {
+                title: "Tylny chwyt pomocniczy",
+                subtitle: "Drugi chwyt stabilizujący dla lewej dłoni",
+                desc: "Umieszczony w środkowej części lufy chwyt z ryflowanymi okładzinami z tworzywa lub drewna, zapewniający stabilne podparcie granatnika na ramieniu."
+            }
+        };
+
+        // --- Procedural Textures ---
+        function createSovietWoodTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            // Amber-brown lacquered Soviet plywood
+            const grad = ctx.createLinearGradient(0, 0, 512, 512);
+            grad.addColorStop(0, '#9c4316');
+            grad.addColorStop(0.5, '#7e320e');
+            grad.addColorStop(1, '#5d2107');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 512, 512);
+            
+            for (let i = 0; i < 180; i++) {
+                ctx.beginPath();
+                let y = Math.random() * 512;
+                ctx.moveTo(0, y);
+                ctx.bezierCurveTo(
+                    160, y + (Math.random() * 24 - 12),
+                    350, y + (Math.random() * 24 - 12),
+                    512, y + (Math.random() * 12 - 6)
+                );
+                ctx.lineWidth = Math.random() * 3.2 + 0.6;
+                ctx.strokeStyle = Math.random() > 0.4 ? 'rgba(38, 12, 2, 0.45)' : 'rgba(196, 98, 38, 0.35)';
+                ctx.stroke();
+            }
+
+            // Laminate stripes
+            for (let y = 0; y < 512; y += 14) {
+                ctx.fillStyle = 'rgba(28, 9, 2, 0.14)';
+                ctx.fillRect(0, y, 512, 3);
+            }
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            return texture;
+        }
+
+        function createOlivePaintTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            
+            // Soviet Military Olive / Khaki Green Enamel
+            ctx.fillStyle = '#38462c';
+            ctx.fillRect(0, 0, 256, 256);
+
+            for (let i = 0; i < 4000; i++) {
+                const x = Math.random() * 256;
+                const y = Math.random() * 256;
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(10,15,8,0.07)';
+                ctx.fillRect(x, y, 2, 2);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function createBrushedMetalTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#808080';
+            ctx.fillRect(0, 0, 256, 256);
+
+            for (let i = 0; i < 1500; i++) {
+                const x = Math.random() * 256;
+                const y = Math.random() * 256;
+                const len = Math.random() * 32 + 5;
+                ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + len, y);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        // --- Initialization ---
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090d16);
+            scene.fog = new THREE.FogExp2(0x090d16, 0.012);
+
+            camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(1.2, 3.0, 19.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.25;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 4.5;
+            controls.maxDistance = 36;
+            controls.target.set(0.6, 0.1, 0);
+
+            setupLighting();
+
+            // Studio Grid & Shadow Floor
+            const gridHelper = new THREE.GridHelper(48, 48, 0x1e293b, 0x0f172a);
+            gridHelper.position.y = -3.6;
+            scene.add(gridHelper);
+
+            const floorGeo = new THREE.PlaneGeometry(80, 80);
+            const floorMat = new THREE.ShadowMaterial({ opacity: 0.45 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -3.59;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            buildRPG7();
+            populatePartsList();
+
+            window.addEventListener('resize', onWindowResize, false);
+            animate();
+        }
+
+        // --- Lighting Modes ---
+        function setupLighting() {
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.58);
+            scene.add(ambientLight);
+
+            directionalLight = new THREE.DirectionalLight(0xfff8ef, 2.1);
+            directionalLight.position.set(9, 15, 12);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.bias = -0.0001;
+            scene.add(directionalLight);
+
+            rimLight = new THREE.DirectionalLight(0xf87171, 1.0);
+            rimLight.position.set(-11, 7, -10);
+            scene.add(rimLight);
+
+            const bottomFill = new THREE.DirectionalLight(0x60a5fa, 0.35);
+            bottomFill.position.set(0, -10, 5);
+            scene.add(bottomFill);
+        }
+
+        function toggleLightingMode() {
+            lightingMode = (lightingMode + 1) % 3;
+            const label = document.getElementById('lighting-label');
+            if (lightingMode === 0) {
+                scene.background.set(0x090d16);
+                scene.fog.color.set(0x090d16);
+                ambientLight.color.set(0xffffff);
+                ambientLight.intensity = 0.58;
+                directionalLight.color.set(0xfff8ef);
+                directionalLight.intensity = 2.1;
+                rimLight.color.set(0xf87171);
+                label.innerText = "Studio";
+                showNotification("Oświetlenie studyjne");
+            } else if (lightingMode === 1) {
+                scene.background.set(0x04070d);
+                scene.fog.color.set(0x04070d);
+                ambientLight.color.set(0x38bdf8);
+                ambientLight.intensity = 0.45;
+                directionalLight.color.set(0x7dd3fc);
+                directionalLight.intensity = 2.2;
+                rimLight.color.set(0x3b82f6);
+                label.innerText = "Nocne";
+                showNotification("Oświetlenie taktyczne");
+            } else {
+                scene.background.set(0x170d07);
+                scene.fog.color.set(0x170d07);
+                ambientLight.color.set(0xfdba74);
+                ambientLight.intensity = 0.5;
+                directionalLight.color.set(0xfb923c);
+                directionalLight.intensity = 2.3;
+                rimLight.color.set(0xfef08a);
+                label.innerText = "Pustynne";
+                showNotification("Oświetlenie pustynne");
+            }
+        }
+
+        function registerPart(id, group) {
+            rpgGroup.add(group);
+            parts[id] = group;
+            basePositions[id] = group.position.clone();
+        }
+
+        // --- High-Detail Procedural RPG-7 Construction ---
+        function buildRPG7() {
+            rpgGroup = new THREE.Group();
+
+            const woodTex = createSovietWoodTexture();
+            const oliveTex = createOlivePaintTexture();
+            const metalBump = createBrushedMetalTexture();
+
+            // PBR Materials
+            const woodMat = new THREE.MeshStandardMaterial({
+                map: woodTex,
+                bumpMap: woodTex,
+                bumpScale: 0.016,
+                roughness: 0.36,
+                metalness: 0.05
+            });
+
+            const oliveWarheadMat = new THREE.MeshStandardMaterial({
+                map: oliveTex,
+                bumpMap: oliveTex,
+                bumpScale: 0.01,
+                roughness: 0.46,
+                metalness: 0.25
+            });
+
+            const darkSteelMat = new THREE.MeshStandardMaterial({
+                color: 0x1c2026,
+                bumpMap: metalBump,
+                bumpScale: 0.008,
+                roughness: 0.34,
+                metalness: 0.88
+            });
+
+            const parkerizedGreyMat = new THREE.MeshStandardMaterial({
+                color: 0x2c323b,
+                bumpMap: metalBump,
+                bumpScale: 0.01,
+                roughness: 0.40,
+                metalness: 0.85
+            });
+
+            const opticGreyMat = new THREE.MeshStandardMaterial({
+                color: 0x3b424c,
+                bumpMap: metalBump,
+                bumpScale: 0.008,
+                roughness: 0.38,
+                metalness: 0.78
+            });
+
+            const aluminumFuseMat = new THREE.MeshStandardMaterial({
+                color: 0xcbd5e1,
+                bumpMap: metalBump,
+                bumpScale: 0.004,
+                roughness: 0.22,
+                metalness: 0.94
+            });
+
+            const rubberMat = new THREE.MeshStandardMaterial({
+                color: 0x131519,
+                roughness: 0.85,
+                metalness: 0.05
+            });
+
+            const lensGlassMat = new THREE.MeshStandardMaterial({
+                color: 0xd97706,
+                emissive: 0x92400e,
+                emissiveIntensity: 0.45,
+                roughness: 0.05,
+                metalness: 0.95
+            });
+
+            // ==========================================
+            // 1. GŁOWICA KUMULACYJNA PG-7V (WARHEAD)
+            // ==========================================
+            const warheadGroup = new THREE.Group();
+
+            // Iconic Double-Cone PG-7V Warhead Profile using LatheGeometry
+            const warheadPoints = [
+                new THREE.Vector2(0.00, 3.25),   // Tip of fuse
+                new THREE.Vector2(0.11, 3.25),   // Piezo fuse nose
+                new THREE.Vector2(0.12, 2.55),   // Fuse neck base
+                new THREE.Vector2(0.24, 2.38),   // Nose collar
+                new THREE.Vector2(0.76, 1.05),   // Widest 85mm warhead shoulder
+                new THREE.Vector2(0.76, 0.82),   // Cylindrical band
+                new THREE.Vector2(0.32, -0.35),  // Rear taper into rocket motor
+                new THREE.Vector2(0.32, -0.45)
+            ];
+            const warheadGeo = new THREE.LatheGeometry(warheadPoints, 32);
+            warheadGeo.rotateZ(-Math.PI / 2);
+            const warheadMesh = new THREE.Mesh(warheadGeo, oliveWarheadMat);
+            warheadMesh.position.set(7.6, 0.35, 0);
+            warheadMesh.castShadow = true;
+            warheadGroup.add(warheadMesh);
+
+            // Silver Piezo Electric Fuse Nose Cap & Neck (Zapalnik WP-7)
+            const fuseNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.135, 0.82, 20), aluminumFuseMat);
+            fuseNeck.rotation.z = Math.PI / 2;
+            fuseNeck.position.set(10.48, 0.35, 0);
+            fuseNeck.castShadow = true;
+            warheadGroup.add(fuseNeck);
+
+            // Yellow stencil band ring on warhead
+            const stencilBand = new THREE.Mesh(new THREE.CylinderGeometry(0.768, 0.768, 0.14, 32), new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4 }));
+            stencilBand.rotation.z = Math.PI / 2;
+            stencilBand.position.set(8.52, 0.35, 0);
+            warheadGroup.add(stencilBand);
+
+            registerPart('warhead', warheadGroup);
+
+            // ==========================================
+            // 2. SILNIK MARSZOWY POCISKU (ROCKET BOOSTER)
+            // ==========================================
+            const boosterGroup = new THREE.Group();
+
+            // Rocket motor shaft extending from muzzle into warhead
+            const motorShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 2.1, 24), parkerizedGreyMat);
+            motorShaft.rotation.z = Math.PI / 2;
+            motorShaft.position.set(6.2, 0.35, 0);
+            motorShaft.castShadow = true;
+            boosterGroup.add(motorShaft);
+
+            // 6 Exhaust Nozzle Ports around the motor collar
+            for (let n = 0; n < 6; n++) {
+                const ang = (n / 6) * Math.PI * 2;
+                const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.16, 12), darkSteelMat);
+                nozzle.position.set(6.85, 0.35 + Math.cos(ang) * 0.31, Math.sin(ang) * 0.31);
+                nozzle.rotation.z = Math.cos(ang) * 0.45;
+                nozzle.rotation.y = Math.sin(ang) * 0.45;
+                boosterGroup.add(nozzle);
+            }
+
+            // Exhaust Flame & Backblast Effect Meshes (Hidden until fired)
+            const flameMat = new THREE.MeshBasicMaterial({ color: 0xff7b00, transparent: true, opacity: 0.0 });
+            exhaustFlameMesh = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.8, 16), flameMat);
+            exhaustFlameMesh.rotation.z = Math.PI / 2;
+            exhaustFlameMesh.position.set(4.2, 0.35, 0);
+            boosterGroup.add(exhaustFlameMesh);
+
+            registerPart('booster', boosterGroup);
+
+            // ==========================================
+            // 3. LUFA STALOWA I DYSZA VENTURIEGO (LAUNCHER TUBE)
+            // ==========================================
+            const tubeGroup = new THREE.Group();
+
+            // Complete RPG-7 Tube Profile using LatheGeometry (Muzzle flare -> 40mm barrel -> Expansion chamber -> Rear Venturi cone)
+            const tubePoints = [
+                new THREE.Vector2(0.32, 5.25),   // Front muzzle flare
+                new THREE.Vector2(0.27, 5.10),   // Front barrel
+                new THREE.Vector2(0.27, 1.35),   // Forward of expansion chamber
+                new THREE.Vector2(0.41, 0.85),   // Expansion chamber front taper
+                new THREE.Vector2(0.41, -0.75),  // Expansion chamber rear
+                new THREE.Vector2(0.28, -1.25),  // Rear barrel
+                new THREE.Vector2(0.28, -5.85),  // Pre-nozzle neck
+                new THREE.Vector2(0.68, -7.25),  // Venturi exhaust cone flare
+                new THREE.Vector2(0.62, -7.25),  // Inner cone wall
+                new THREE.Vector2(0.24, -5.85)   // Inner bore
+            ];
+            const tubeGeo = new THREE.LatheGeometry(tubePoints, 32);
+            tubeGeo.rotateZ(-Math.PI / 2);
+            const tubeMesh = new THREE.Mesh(tubeGeo, darkSteelMat);
+            tubeMesh.position.set(0, 0.35, 0);
+            tubeMesh.castShadow = true;
+            tubeMesh.receiveShadow = true;
+            tubeGroup.add(tubeMesh);
+
+            // Rear Venturi protective bumper ring
+            const rearRim = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.045, 10, 32), parkerizedGreyMat);
+            rearRim.rotation.y = Math.PI / 2;
+            rearRim.position.set(-7.25, 0.35, 0);
+            tubeGroup.add(rearRim);
+
+            // Backblast fire cone at rear nozzle (visible when fired)
+            const backblastMat = new THREE.MeshBasicMaterial({ color: 0xff5500, transparent: true, opacity: 0.0 });
+            backblastMesh = new THREE.Mesh(new THREE.ConeGeometry(1.15, 3.8, 20), backblastMat);
+            backblastMesh.rotation.z = Math.PI / 2;
+            backblastMesh.position.set(-9.1, 0.35, 0);
+            tubeGroup.add(backblastMesh);
+
+            registerPart('tube', tubeGroup);
+
+            // ==========================================
+            // 4. DREWNIANE OSŁONY TERMICZNE (WOOD HEAT SHIELD)
+            // ==========================================
+            const shieldGroup = new THREE.Group();
+
+            // Sculpted wooden heat shield around the central expansion chamber
+            const shieldGeo = new THREE.CylinderGeometry(0.47, 0.47, 3.85, 28);
+            shieldGeo.rotateZ(Math.PI / 2);
+            const shieldMesh = new THREE.Mesh(shieldGeo, woodMat);
+            shieldMesh.position.set(-1.35, 0.35, 0);
+            shieldMesh.castShadow = true;
+            shieldMesh.receiveShadow = true;
+            shieldGroup.add(shieldMesh);
+
+            // Steel Retaining Clamps / Bands (Opaski stalowe trzymające drewno)
+            [-3.15, -1.35, 0.45].forEach(bx => {
+                const band = new THREE.Mesh(new THREE.CylinderGeometry(0.485, 0.485, 0.16, 28), darkSteelMat);
+                band.rotation.z = Math.PI / 2;
+                band.position.set(bx, 0.35, 0);
+                shieldGroup.add(band);
+            });
+
+            // Ventilation grooves on wooden shield
+            for (let v = 0; v < 5; v++) {
+                const groove = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.05, 0.96), darkSteelMat);
+                groove.position.set(-2.25 + v * 0.02, 0.35, 0);
+                shieldGroup.add(groove);
+            }
+
+            registerPart('heatShield', shieldGroup);
+
+            // ==========================================
+            // 5. CELOWNIK OPTYCZNY PGO-7V (OPTICAL SIGHT)
+            // ==========================================
+            const opticGroup = new THREE.Group();
+
+            // Side Dovetail Mount Bracket on Left Side of Launcher
+            const sideMount = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.35, 0.25), darkSteelMat);
+            sideMount.position.set(1.35, 0.35, -0.46);
+            opticGroup.add(sideMount);
+
+            const armStrut = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.92, 0.22), opticGreyMat);
+            armStrut.position.set(1.35, 0.85, -0.58);
+            armStrut.rotation.x = -0.22;
+            armStrut.castShadow = true;
+            opticGroup.add(armStrut);
+
+            // PGO-7V Z-shaped Scope Body
+            const scopeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 1.55, 22), opticGreyMat);
+            scopeBody.rotation.z = Math.PI / 2;
+            scopeBody.position.set(1.25, 1.32, -0.68);
+            scopeBody.castShadow = true;
+            opticGroup.add(scopeBody);
+
+            // Objective Lens Bell & Amber Coated Glass
+            const objBell = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.45, 22), opticGreyMat);
+            objBell.rotation.z = Math.PI / 2;
+            objBell.position.set(2.15, 1.32, -0.68);
+            opticGroup.add(objBell);
+
+            const objLens = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 20), lensGlassMat);
+            objLens.rotation.z = Math.PI / 2;
+            objLens.position.set(2.38, 1.32, -0.68);
+            opticGroup.add(objLens);
+
+            // Accordion Rubber Eyecup (Gumowa muszla oczna)
+            for (let e = 0; e < 4; e++) {
+                const fold = new THREE.Mesh(new THREE.TorusGeometry(0.22 + e * 0.015, 0.045, 10, 20), rubberMat);
+                fold.rotation.y = Math.PI / 2;
+                fold.position.set(0.38 - e * 0.12, 1.32, -0.68);
+                opticGroup.add(fold);
+            }
+
+            // Adjustment Turrets & Illumination Battery Housing
+            const topTurret = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.26, 16), darkSteelMat);
+            topTurret.position.set(1.35, 1.65, -0.68);
+            opticGroup.add(topTurret);
+
+            const sideBattery = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.34, 16), opticGreyMat);
+            sideBattery.rotation.x = Math.PI / 2;
+            sideBattery.position.set(1.35, 1.25, -0.95);
+            opticGroup.add(sideBattery);
+
+            registerPart('optic', opticGroup);
+
+            // ==========================================
+            // 6. MECHANICZNE PRZYRZĄDY CELOWNICZE (IRON SIGHTS)
+            // ==========================================
+            const ironSightsGroup = new THREE.Group();
+
+            // Front Folding Sight Post with Protective Ears
+            const frontBase = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.24), darkSteelMat);
+            frontBase.position.set(4.55, 0.68, 0);
+            ironSightsGroup.add(frontBase);
+
+            const frontBlade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.18), darkSteelMat);
+            frontBlade.position.set(4.55, 0.96, 0);
+            frontBlade.castShadow = true;
+            ironSightsGroup.add(frontBlade);
+
+            // Rear Tangent Ladder Sight
+            const rearBase = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.26, 0.26), darkSteelMat);
+            rearBase.position.set(1.65, 0.72, 0);
+            ironSightsGroup.add(rearBase);
+
+            const rearLadder = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.22), darkSteelMat);
+            rearLadder.position.set(1.65, 1.02, 0);
+            rearLadder.castShadow = true;
+            ironSightsGroup.add(rearLadder);
+
+            registerPart('ironSights', ironSightsGroup);
+
+            // ==========================================
+            // 7. PRZEDNI CHWYT PISTOLETowy I MECHANIZM SPUSTOWY
+            // ==========================================
+            const frontGripGroup = new THREE.Group();
+
+            // Trigger Mechanism Housing under barrel
+            const trigHousing = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.34, 0.34), darkSteelMat);
+            trigHousing.position.set(2.15, -0.02, 0);
+            trigHousing.castShadow = true;
+            frontGripGroup.add(trigHousing);
+
+            // External Cocking Hammer (Kurek zewnętrzny przed chwytem)
+            const hammer = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.12), parkerizedGreyMat);
+            hammer.position.set(2.85, -0.22, 0);
+            hammer.rotation.z = -0.45;
+            frontGripGroup.add(hammer);
+
+            // Angled Front Pistol Grip (Chwyt przedni)
+            const gripShape = new THREE.Shape();
+            gripShape.moveTo(1.75, -0.15);
+            gripShape.lineTo(2.45, -0.15);
+            gripShape.lineTo(2.15, -1.75);
+            gripShape.lineTo(1.35, -1.65);
+            gripShape.closePath();
+
+            const gripGeo = new THREE.ExtrudeGeometry(gripShape, {
+                depth: 0.42,
+                bevelEnabled: true,
+                bevelSegments: 4,
+                bevelSize: 0.08,
+                bevelThickness: 0.08
+            });
+            gripGeo.translate(0, 0, -0.21);
+            const gripMesh = new THREE.Mesh(gripGeo, woodMat);
+            gripMesh.castShadow = true;
+            frontGripGroup.add(gripMesh);
+
+            // Trigger Guard & Curved Trigger
+            const guardCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(2.35, -0.15, 0),
+                new THREE.Vector3(2.55, -0.68, 0),
+                new THREE.Vector3(3.05, -0.65, 0),
+                new THREE.Vector3(3.15, -0.15, 0)
+            ]);
+            const guardGeo = new THREE.TubeGeometry(guardCurve, 18, 0.045, 8, false);
+            const guardMesh = new THREE.Mesh(guardGeo, darkSteelMat);
+            guardMesh.scale.set(1, 1, 2.0);
+            frontGripGroup.add(guardMesh);
+
+            const triggerBlade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.35, 0.12), darkSteelMat);
+            triggerBlade.position.set(2.72, -0.35, 0);
+            triggerBlade.rotation.z = -0.25;
+            frontGripGroup.add(triggerBlade);
+
+            registerPart('frontGrip', frontGripGroup);
+
+            // ==========================================
+            // 8. TYLNY CHWYT POMOCNICZY (REAR GRIP)
+            // ==========================================
+            const rearGripGroup = new THREE.Group();
+
+            const rearBracket = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.25, 0.32), darkSteelMat);
+            rearBracket.position.set(-0.65, -0.15, 0);
+            rearGripGroup.add(rearBracket);
+
+            const rGripShape = new THREE.Shape();
+            rGripShape.moveTo(-0.95, -0.25);
+            rGripShape.lineTo(-0.35, -0.25);
+            rGripShape.lineTo(-0.55, -1.62);
+            rGripShape.lineTo(-1.22, -1.55);
+            rGripShape.closePath();
+
+            const rGripGeo = new THREE.ExtrudeGeometry(rGripShape, {
+                depth: 0.38,
+                bevelEnabled: true,
+                bevelSegments: 4,
+                bevelSize: 0.08,
+                bevelThickness: 0.08
+            });
+            rGripGeo.translate(0, 0, -0.19);
+            const rGripMesh = new THREE.Mesh(rGripGeo, woodMat);
+            rGripMesh.castShadow = true;
+            rearGripGroup.add(rGripMesh);
+
+            registerPart('rearGrip', rearGripGroup);
+
+            // Center & angle the RPG-7 launcher
+            rpgGroup.position.set(-1.5, 0.2, 0);
+            rpgGroup.rotation.y = -0.16;
+            scene.add(rpgGroup);
+        }
+
+        // --- Rocket Launch & Recoil Simulation ---
+        function fireRocket() {
+            if (isFiring) return;
+            isFiring = true;
+            fireProgress = 0;
+            showNotification("ODPALENIE POCISKU PG-7V!");
+        }
+
+        // --- UI & Interaction ---
+        function populatePartsList() {
+            const listContainer = document.getElementById('parts-list');
+            listContainer.innerHTML = '';
+
+            for (const [key, val] of Object.entries(partInfo)) {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/60 hover:bg-red-600/30 hover:text-red-400 hover:border-red-500/40 text-slate-300 border border-slate-700/80 transition flex items-center justify-between group';
+                btn.innerHTML = `<span>${val.title}</span> <i class="fa-solid fa-chevron-right text-[10px] text-slate-500 group-hover:text-red-400"></i>`;
+                btn.onclick = () => inspectPart(key);
+                listContainer.appendChild(btn);
+            }
+        }
+
+        function inspectPart(partId) {
+            const info = partInfo[partId];
+            if (!info) return;
+
+            document.getElementById('info-title').innerText = info.title;
+            document.getElementById('info-subtitle').innerText = info.subtitle;
+            document.getElementById('info-desc').innerText = info.desc;
+
+            const targetGroup = parts[partId];
+            if (targetGroup) {
+                for (const pKey in parts) {
+                    parts[pKey].scale.set(1, 1, 1);
+                }
+                targetGroup.scale.set(1.06, 1.06, 1.06);
+                setTimeout(() => {
+                    targetGroup.scale.set(1, 1, 1);
+                }, 450);
+
+                showNotification(`Inspekcja: ${info.title}`);
+            }
+        }
+
+        // --- Exploded View Animation ---
+        function updateExplodedView(val) {
+            const f = val / 100;
+            document.getElementById('explode-value').innerText = `${val}%`;
+
+            const offsets = {
+                warhead:    new THREE.Vector3(f * 3.8, 0, 0),
+                booster:    new THREE.Vector3(f * 2.1, 0, 0),
+                tube:       new THREE.Vector3(0, 0, 0),
+                heatShield: new THREE.Vector3(-f * 0.4, f * 1.15, f * 0.8),
+                optic:      new THREE.Vector3(0, f * 1.35, -f * 1.65),
+                ironSights: new THREE.Vector3(f * 0.3, f * 1.25, 0),
+                frontGrip:  new THREE.Vector3(f * 0.5, -f * 1.45, 0),
+                rearGrip:   new THREE.Vector3(-f * 0.4, -f * 1.45, 0)
+            };
+
+            for (const [key, offset] of Object.entries(offsets)) {
+                if (parts[key] && basePositions[key]) {
+                    parts[key].position.copy(basePositions[key]).add(offset);
+                }
+            }
+        }
+
+        // --- Wireframe Toggle ---
+        function toggleWireframe() {
+            isWireframe = !isWireframe;
+            const btn = document.getElementById('btn-wireframe');
+            if (isWireframe) {
+                btn.classList.add('bg-red-600/40', 'border-red-500', 'text-red-300');
+                showNotification("Włączono widok siatki (Wireframe)");
+            } else {
+                btn.classList.remove('bg-red-600/40', 'border-red-500', 'text-red-300');
+                showNotification("Wyłączono widok siatki");
+            }
+
+            scene.traverse((child) => {
+                if (child.isMesh && child.material) {
+                    child.material.wireframe = isWireframe;
+                }
+            });
+        }
+
+        // --- Camera Reset ---
+        function resetCamera() {
+            camera.position.set(1.2, 3.0, 19.5);
+            controls.target.set(0.6, 0.1, 0);
+            controls.update();
+            showNotification("Zresetowano kamerę");
+        }
+
+        // --- Notifications ---
+        function showNotification(text) {
+            const box = document.getElementById('msg-box');
+            document.getElementById('msg-text').innerText = text;
+            box.classList.remove('opacity-0', 'pointer-events-none');
+            box.classList.add('opacity-100');
+            
+            clearTimeout(window.notifTimeout);
+            window.notifTimeout = setTimeout(() => {
+                box.classList.remove('opacity-100');
+                box.classList.add('opacity-0', 'pointer-events-none');
+            }, 2200);
+        }
+
+        // --- Window Resize ---
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // --- Render Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+
+            // Rocket Launch & Backblast Animation
+            if (isFiring) {
+                fireProgress += 0.025;
+                const explodeVal = parseFloat(document.getElementById('explode-slider').value) / 100;
+
+                if (fireProgress < 0.65) {
+                    // Launch warhead + booster forward with flame & rear backblast
+                    const launchDist = Math.pow(fireProgress / 0.65, 2.2) * 28.0;
+                    parts['warhead'].position.x = basePositions['warhead'].x + explodeVal * 3.8 + launchDist;
+                    parts['booster'].position.x = basePositions['booster'].x + explodeVal * 2.1 + launchDist;
+
+                    // Subtle launcher kick
+                    rpgGroup.position.x = -1.5 - Math.sin((fireProgress / 0.65) * Math.PI) * 0.35;
+
+                    // Exhaust & Backblast glow
+                    if (exhaustFlameMesh) {
+                        exhaustFlameMesh.material.opacity = Math.max(0, 1.0 - fireProgress * 1.4);
+                        exhaustFlameMesh.scale.set(1, 0.8 + Math.random() * 0.4, 1);
+                    }
+                    if (backblastMesh) {
+                        backblastMesh.material.opacity = Math.max(0, 0.85 - fireProgress * 2.2);
+                        backblastMesh.scale.set(1, 0.8 + Math.random() * 0.5, 1);
+                    }
+                } else if (fireProgress < 1.0) {
+                    // Reload new warhead smoothly
+                    const reloadT = (fireProgress - 0.65) / 0.35;
+                    const slideIn = (1 - reloadT) * 4.5;
+                    parts['warhead'].position.x = basePositions['warhead'].x + explodeVal * 3.8 + slideIn;
+                    parts['booster'].position.x = basePositions['booster'].x + explodeVal * 2.1 + slideIn;
+                    rpgGroup.position.x = -1.5;
+                    if (exhaustFlameMesh) exhaustFlameMesh.material.opacity = 0;
+                    if (backblastMesh) backblastMesh.material.opacity = 0;
+                } else {
+                    isFiring = false;
+                    parts['warhead'].position.x = basePositions['warhead'].x + explodeVal * 3.8;
+                    parts['booster'].position.x = basePositions['booster'].x + explodeVal * 2.1;
+                    rpgGroup.position.x = -1.5;
+                    if (exhaustFlameMesh) exhaustFlameMesh.material.opacity = 0;
+                    if (backblastMesh) backblastMesh.material.opacity = 0;
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

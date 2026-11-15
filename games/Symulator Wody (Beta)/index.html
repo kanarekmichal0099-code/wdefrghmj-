@@ -1,0 +1,2778 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Symulator Wody 2.5D — Fizyka i Shadery WebGL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #040b14;
+      font-family: 'Inter', sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    /* Niestandardowe suwaki w stylu glassmorphism */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      outline: none;
+      transition: background 0.2s;
+    }
+    input[type="range"]:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #e0f2fe;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #7dd3fc;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #e0f2fe;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      cursor: pointer;
+    }
+    /* Pasek przewijania wewnątrz panelu na małych ekranach */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="text-slate-100 antialiased">
+
+  <!-- Główny obszar renderowania WebGL -->
+  <canvas id="glCanvas"></canvas>
+
+  <!-- Nagłówek / Etykieta informacyjna w lewym górnym rogu -->
+  <div class="fixed top-4 left-4 z-20 pointer-events-none flex flex-col gap-1.5 max-w-[calc(100vw-6rem)]">
+    <div class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-slate-950/60 backdrop-blur-xl border border-white/15 shadow-2xl w-fit">
+      <span class="relative flex h-2.5 w-2.5">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-400"></span>
+      </span>
+      <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white">
+        Symulator Wody <span class="text-sky-400 font-bold">2.5D</span>
+      </h1>
+      <span id="fpsCounter" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-sky-200 border border-white/10">60 FPS</span>
+    </div>
+    <p id="hintText" class="hidden sm:block text-xs text-slate-300/90 bg-slate-950/45 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/10 w-fit shadow-lg">
+      Kliknij lub przeciągnij kursorem po tafli wody, aby wywołać fale i załamanie światła.
+    </p>
+  </div>
+
+  <!-- Przycisk zwijania / rozwijania panelu sterowania -->
+  <button
+    id="togglePanelBtn"
+    title="Pokaż lub ukryj panel sterowania"
+    class="fixed top-4 right-4 z-30 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-950/70 hover:bg-slate-900/85 active:scale-95 backdrop-blur-xl border border-white/15 text-xs sm:text-sm font-medium text-white shadow-2xl transition-all cursor-pointer"
+  >
+    <svg id="panelIcon" class="w-4 h-4 text-sky-400 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+    </svg>
+    <span id="togglePanelText">Ustawienia</span>
+  </button>
+
+  <!-- Panel sterowania Glassmorphism -->
+  <aside
+    id="controlPanel"
+    class="fixed top-16 right-4 z-20 w-[calc(100vw-2rem)] sm:w-80 md:w-96 max-h-[calc(100vh-5rem)] overflow-y-auto custom-scroll rounded-3xl bg-slate-950/70 backdrop-blur-2xl border border-white/15 shadow-[0_20px_60px_rgba(0,0,0,0.65)] p-4 sm:p-5 transition-all duration-300 origin-top-right"
+  >
+    <!-- Sekcja: Przełącznik trybu kamery 2.5D -->
+    <div class="mb-4">
+      <span class="block text-[11px] font-semibold uppercase tracking-wider text-sky-300/90 mb-2">Tryb widoku 2.5D</span>
+      <div class="grid grid-cols-2 gap-1.5 bg-white/5 p-1 rounded-2xl border border-white/10">
+        <button data-view="pool" class="view-btn py-2 px-2.5 rounded-xl text-xs bg-sky-500 text-slate-950 font-semibold shadow transition-all cursor-pointer flex items-center justify-center gap-1.5">
+          <span>🏊</span> Basen z góry
+        </button>
+        <button data-view="aquarium" class="view-btn py-2 px-2.5 rounded-xl text-xs text-slate-300 hover:text-white font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5">
+          <span>🐠</span> Przekrój od przodu
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- KONTROLKI SPECJALNE DLA TRYBU 2: PRZEKRÓJ OD PRZODU (AKWARIUM 2.5D)     -->
+    <!-- ======================================================================= -->
+    <div id="aquariumControls" class="hidden mb-4 space-y-3.5">
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-300/95">Wrzucaj / Wylewaj do wody</span>
+          <span id="waterLevelBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">Poziom: 34%</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-tool="water" class="aq-tool-btn py-2 px-2 rounded-xl text-xs font-semibold bg-sky-500/30 border border-sky-400/60 text-white shadow-sm transition-all hover:bg-sky-500/40 cursor-pointer flex flex-col items-center gap-0.5">
+            <span class="text-base">💧</span>
+            <span>Woda</span>
+          </button>
+          <button data-tool="sand" class="aq-tool-btn py-2 px-2 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-slate-300 transition-all hover:bg-white/15 cursor-pointer flex flex-col items-center gap-0.5">
+            <span class="text-base">⏳</span>
+            <span>Piach</span>
+          </button>
+          <button data-tool="stone" class="aq-tool-btn py-2 px-2 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-slate-300 transition-all hover:bg-white/15 cursor-pointer flex flex-col items-center gap-0.5">
+            <span class="text-base">🪨</span>
+            <span>Kamień</span>
+          </button>
+          <button data-tool="brick" class="aq-tool-btn py-2 px-2 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-slate-300 transition-all hover:bg-white/15 cursor-pointer flex flex-col items-center gap-0.5">
+            <span class="text-base">🧱</span>
+            <span>Cegła</span>
+          </button>
+          <button data-tool="wood" class="aq-tool-btn py-2 px-2 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-slate-300 transition-all hover:bg-white/15 cursor-pointer flex flex-col items-center gap-0.5">
+            <span class="text-base">🪵</span>
+            <span>Drewno</span>
+          </button>
+          <button data-tool="stir" class="aq-tool-btn py-2 px-2 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-slate-300 transition-all hover:bg-white/15 cursor-pointer flex flex-col items-center gap-0.5">
+            <span class="text-base">🌊</span>
+            <span>Mieszaj</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Szybkie akcje dla akwarium -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="drainWaterBtn" class="py-2 px-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-medium text-sky-200 transition-all cursor-pointer">
+          🚰 Spuść część wody
+        </button>
+        <button id="clearAquariumBtn" class="py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-[11px] font-medium text-rose-200 transition-all cursor-pointer">
+          🗑️ Opróżnij zbiornik
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- KONTROLKI DLA TRYBU 1: BASEN Z GÓRY (PRESETY I TRYB KURSORA)            -->
+    <!-- ======================================================================= -->
+    <div id="poolOnlyControls">
+      <!-- Sekcja: Presety (Gotowe sceny) -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-300/90">Sceneria / Presety</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button data-preset="pool" class="preset-btn active px-3 py-2 rounded-xl text-xs font-medium bg-sky-500/25 border border-sky-400/50 text-white shadow-sm transition-all hover:bg-sky-500/35 cursor-pointer text-left">
+            ☀️ Basen w słońcu
+          </button>
+          <button data-preset="lake" class="preset-btn px-3 py-2 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-slate-300 transition-all hover:bg-white/15 cursor-pointer text-left">
+            🌲 Spokojne jezioro
+          </button>
+          <button data-preset="lagoon" class="preset-btn px-3 py-2 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-slate-300 transition-all hover:bg-white/15 cursor-pointer text-left">
+            🏝️ Tropikalna laguna
+          </button>
+          <button data-preset="storm" class="preset-btn px-3 py-2 rounded-xl text-xs font-medium bg-white/5 border border-white/10 text-slate-300 transition-all hover:bg-white/15 cursor-pointer text-left">
+            ⛈️ Sztorm
+          </button>
+        </div>
+      </div>
+
+      <!-- Sekcja: Tryb interakcji myszy / dotyku -->
+      <div class="mb-4">
+        <span class="block text-[11px] font-semibold uppercase tracking-wider text-sky-300/90 mb-2">Tryb interakcji kursora</span>
+        <div class="grid grid-cols-3 gap-1.5 bg-white/5 p-1 rounded-2xl border border-white/10">
+          <button data-mode="drop" class="mode-btn py-1.5 px-2 rounded-xl text-[11px] font-medium bg-sky-500 text-slate-950 font-semibold shadow transition-all cursor-pointer">
+            Plusk / Kropla
+          </button>
+          <button data-mode="stream" class="mode-btn py-1.5 px-2 rounded-xl text-[11px] font-medium text-slate-300 hover:text-white transition-all cursor-pointer">
+            Ciągły strumień
+          </button>
+          <button data-mode="shockwave" class="mode-btn py-1.5 px-2 rounded-xl text-[11px] font-medium text-slate-300 hover:text-white transition-all cursor-pointer">
+            Fala uderz.
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sekcja: Suwaki fizyki i optyki -->
+    <div class="space-y-3.5 mb-5">
+      <span class="block text-[11px] font-semibold uppercase tracking-wider text-sky-300/90">Parametry fizyczne i optyczne</span>
+
+      <!-- Lepkość / Tłumienie -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <label for="dampingSlider" class="text-slate-200">Lepkość / Tłumienie fal</label>
+          <span id="dampingVal" class="font-mono text-sky-300">0.988</span>
+        </div>
+        <input id="dampingSlider" type="range" min="0.940" max="0.998" step="0.001" value="0.988" />
+      </div>
+
+      <!-- Siła plusku -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <label for="strengthSlider" class="text-slate-200">Siła plusku / strumienia</label>
+          <span id="strengthVal" class="font-mono text-sky-300">0.45</span>
+        </div>
+        <input id="strengthSlider" type="range" min="0.05" max="1.20" step="0.05" value="0.45" />
+      </div>
+
+      <!-- Kąt słońca -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <label for="sunSlider" class="text-slate-200">Kąt i azymut słońca</label>
+          <span id="sunVal" class="font-mono text-sky-300">42°</span>
+        </div>
+        <input id="sunSlider" type="range" min="10" max="85" step="1" value="42" />
+      </div>
+
+      <!-- Głębokość wody -->
+      <div id="depthSliderWrapper">
+        <div class="flex justify-between text-xs mb-1">
+          <label for="depthSlider" class="text-slate-200">Głębokość wody (Beer-Lambert)</label>
+          <span id="depthVal" class="font-mono text-sky-300">1.35 m</span>
+        </div>
+        <input id="depthSlider" type="range" min="0.3" max="3.5" step="0.05" value="1.35" />
+      </div>
+
+      <!-- Przejrzystość / Absorpcja -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <label for="claritySlider" class="text-slate-200">Przejrzystość wody</label>
+          <span id="clarityVal" class="font-mono text-sky-300">78%</span>
+        </div>
+        <input id="claritySlider" type="range" min="15" max="100" step="1" value="78" />
+      </div>
+
+      <!-- Intensywność kaustyki -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <label for="causticsSlider" class="text-slate-200">Intensywność kaustyki</label>
+          <span id="causticsVal" class="font-mono text-sky-300">1.25</span>
+        </div>
+        <input id="causticsSlider" type="range" min="0.0" max="2.5" step="0.05" value="1.25" />
+      </div>
+
+      <!-- Mikro-fale wiatru -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <label for="windSlider" class="text-slate-200">Mikro-fale wiatru (FBM)</label>
+          <span id="windVal" class="font-mono text-sky-300">0.35</span>
+        </div>
+        <input id="windSlider" type="range" min="0.0" max="1.5" step="0.05" value="0.35" />
+      </div>
+    </div>
+
+    <!-- Sekcja: Przełączniki i akcje -->
+    <div class="space-y-2.5 pt-3 border-t border-white/10">
+      <!-- Krople deszczu -->
+      <label class="flex items-center justify-between p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer transition-colors">
+        <div class="flex items-center gap-2.5">
+          <span class="text-base">🌧️</span>
+          <div>
+            <div class="text-xs font-medium text-white">Krople deszczu</div>
+            <div class="text-[10px] text-slate-400">Automatyczne opady na taflę</div>
+          </div>
+        </div>
+        <input id="rainToggle" type="checkbox" class="sr-only peer" checked />
+        <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-sky-500"></div>
+      </label>
+
+      <!-- Obiekty pływające -->
+      <label id="buoysToggleWrapper" class="flex items-center justify-between p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer transition-colors">
+        <div class="flex items-center gap-2.5">
+          <span class="text-base">🛟</span>
+          <div>
+            <div class="text-xs font-medium text-white">Obiekty pływające 2.5D</div>
+            <div class="text-[10px] text-slate-400">Boje reagujące na wyporność i nachylenie</div>
+          </div>
+        </div>
+        <input id="buoysToggle" type="checkbox" class="sr-only peer" checked />
+        <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-sky-500"></div>
+      </label>
+
+      <!-- Przycisk resetu -->
+      <button
+        id="resetWaterBtn"
+        class="w-full mt-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-sky-500/25 to-cyan-500/25 hover:from-sky-500/40 hover:to-cyan-500/40 active:scale-[0.99] border border-sky-400/35 text-xs font-semibold text-sky-100 shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        Resetuj wodę i uspokój taflę
+      </button>
+    </div>
+  </aside>
+
+  <!-- Komunikat powiadomień (zamiast alert) -->
+  <div id="toastMsg" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 translate-y-2 transition-all duration-300 px-4 py-2 rounded-full bg-slate-900/90 backdrop-blur-xl border border-sky-400/40 text-xs font-medium text-sky-100 shadow-2xl">
+    Tafla wody została zresetowana
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * SYMULATOR FIZYKI WODY 2.5D — SILNIK WEBGL & SHADERY GLSL
+     * ============================================================================
+     * Architektura:
+     * 1. TRYB BASENU 2.5D (Widok z góry pod kątem):
+     *    - Ping-Pong Framebuffer Objects (FBO) o wysokiej precyzji (RGBA16F / RGBA32F
+     *      lub kodowanie 16-bitowe w RGBA8 jako fallback).
+     *    - Shader Symulacji Falowej (2D Wave Equation) + Shader Renderujący 2.5D
+     *      z refrakcją dyspersyjną, kaustyką, prawem Beera-Lamberta, efektem Fresnela
+     *      oraz interaktywnymi bojami.
+     *
+     * 2. TRYB PRZEKROJU OD PRZODU 2.5D (Akwarium / Zbiornik z materią):
+     *    - Jednowymiarowy łańcuch falowy (1D Shallow Water / Spring-Wave Solver)
+     *      obliczający ugięcie tafli wody oraz głębię 2.5D wgłąb zbiornika.
+     *    - Prawo Archimedesa: dolewanie wody, sypanie piasku oraz wrzucanie kamieni,
+     *      cegieł i drewna realnie podnosi poziom wody w zbiorniku!
+     *    - Siatka wysokości osadów (Sand Heightmap) z kątem naturalnego zsypu
+     *      (avalanche relaxation) — piasek opada wolniej w wodzie i usypuje
+     *      realistyczne wydmy na dnie.
+     *    - Bryły sztywne 2.5D (Kamienie, Cegły, Drewno) z oporem hydrodynamicznym,
+     *      wypornością, rotacją, zderzeniami z dnem/piaskiem/innymi bryłami,
+     *      pluskami, rozbryzgami oraz bąbelkami powietrza.
+     *    - Dedykowany Shader WebGL GLSL renderujący akwarium 2.5D:
+     *      * Perspektywiczne ścianki boczne, tylna szyba i dno z kaustyką,
+     *      * Dynamiczne przekazywanie profilu piasku, brył (cegieł, kamieni, drewna),
+     *        cząsteczek (kropli wody, ziaren piasku, bąbelków) oraz profilu fal
+     *        do karty graficznej za pomocą tekstur danych (Data Textures),
+     *      * Refraksja tła, piasku i zanurzonych obiektów przez falującą wodę,
+     *      * Wolumetryczne promienie światła (God Rays) w słupie wody,
+     *      * Perspektywiczna tafla wody 2.5D na styku powietrza i wody z meniskiem
+     *        przy przedniej szybie, odbiciem Fresnela i pianą.
+     * ============================================================================
+     */
+
+    (function () {
+      'use strict';
+
+      const canvas = document.getElementById('glCanvas');
+      const gl = canvas.getContext('webgl2', { antialias: true, alpha: false }) ||
+                 canvas.getContext('webgl', { antialias: true, alpha: false });
+
+      if (!gl) {
+        document.body.innerHTML = '<div class="flex items-center justify-center h-screen text-white p-6 text-center">Twoja przeglądarka nie obsługuje WebGL. Użyj nowoczesnej przeglądarki (Chrome, Firefox, Edge, Safari).</div>';
+        return;
+      }
+
+      const isWebGL2 = (typeof WebGL2RenderingContext !== 'undefined') && (gl instanceof WebGL2RenderingContext);
+
+      // Rozszerzenia dla tekstur zmiennoprzecinkowych (Half-Float / Float)
+      let useFloatTextures = false;
+      let texInternalFormat = gl.RGBA;
+      let texType = gl.UNSIGNED_BYTE;
+
+      if (isWebGL2) {
+        const extColorBufferFloat = gl.getExtension('EXT_color_buffer_float');
+        const extColorBufferHalfFloat = gl.getExtension('EXT_color_buffer_half_float');
+        if (extColorBufferHalfFloat) {
+          useFloatTextures = true;
+          texInternalFormat = gl.RGBA16F;
+          texType = gl.HALF_FLOAT;
+        } else if (extColorBufferFloat) {
+          useFloatTextures = true;
+          texInternalFormat = gl.RGBA32F;
+          texType = gl.FLOAT;
+        }
+      } else {
+        const extHalfFloat = gl.getExtension('OES_texture_half_float');
+        gl.getExtension('OES_texture_half_float_linear');
+        const extColorHalfFloat = gl.getExtension('EXT_color_buffer_half_float');
+        if (extHalfFloat && extColorHalfFloat) {
+          useFloatTextures = true;
+          texInternalFormat = gl.RGBA;
+          texType = extHalfFloat.HALF_FLOAT_OES;
+        }
+      }
+
+      // =========================================================================
+      // STAN SYMULACJI I KONFIGURACJA
+      // =========================================================================
+      const SIM_RES = 512; // Rozdzielczość siatki fizycznej wody w trybie Basenu
+
+      const state = {
+        viewMode: 'pool', // 'pool' | 'aquarium'
+        aquariumTool: 'water', // 'water' | 'sand' | 'stone' | 'brick' | 'wood' | 'stir'
+        preset: 'pool',
+        interactionMode: 'drop', // 'drop' | 'stream' | 'shockwave'
+        damping: 0.988,
+        splashStrength: 0.45,
+        sunAngle: 42,
+        waterDepth: 1.35,
+        clarity: 0.78,
+        causticsIntensity: 1.25,
+        windRipples: 0.35,
+        rainEnabled: true,
+        buoysEnabled: true,
+        time: 0,
+        lastRainTime: 0,
+        // Kolory dna i wody zależne od presetu
+        floorType: 0, // 0: kafelki basenowe, 1: kamyki jeziorne, 2: biały piasek laguny, 3: ciemne skały
+        deepColor: [0.01, 0.16, 0.28],
+        shallowColor: [0.06, 0.62, 0.72],
+        skyTopColor: [0.12, 0.42, 0.78],
+        skyHorizonColor: [0.72, 0.88, 0.98],
+        sunColor: [1.0, 0.96, 0.86]
+      };
+
+      const presets = {
+        pool: {
+          damping: 0.988,
+          splashStrength: 0.45,
+          sunAngle: 42,
+          waterDepth: 1.35,
+          clarity: 0.78,
+          causticsIntensity: 1.35,
+          windRipples: 0.28,
+          floorType: 0,
+          deepColor: [0.01, 0.22, 0.38],
+          shallowColor: [0.08, 0.68, 0.78],
+          skyTopColor: [0.14, 0.46, 0.84],
+          skyHorizonColor: [0.75, 0.90, 0.99],
+          sunColor: [1.0, 0.97, 0.88]
+        },
+        lake: {
+          damping: 0.991,
+          splashStrength: 0.35,
+          sunAngle: 26,
+          waterDepth: 1.85,
+          clarity: 0.56,
+          causticsIntensity: 0.75,
+          windRipples: 0.42,
+          floorType: 1,
+          deepColor: [0.02, 0.11, 0.14],
+          shallowColor: [0.10, 0.34, 0.32],
+          skyTopColor: [0.18, 0.34, 0.52],
+          skyHorizonColor: [0.85, 0.76, 0.68],
+          sunColor: [1.0, 0.86, 0.68]
+        },
+        lagoon: {
+          damping: 0.989,
+          splashStrength: 0.40,
+          sunAngle: 58,
+          waterDepth: 1.05,
+          clarity: 0.92,
+          causticsIntensity: 1.65,
+          windRipples: 0.32,
+          floorType: 2,
+          deepColor: [0.00, 0.28, 0.38],
+          shallowColor: [0.12, 0.82, 0.78],
+          skyTopColor: [0.08, 0.52, 0.88],
+          skyHorizonColor: [0.76, 0.95, 0.98],
+          sunColor: [1.0, 0.99, 0.92]
+        },
+        storm: {
+          damping: 0.994,
+          splashStrength: 0.80,
+          sunAngle: 18,
+          waterDepth: 2.40,
+          clarity: 0.42,
+          causticsIntensity: 0.45,
+          windRipples: 1.15,
+          floorType: 3,
+          deepColor: [0.01, 0.06, 0.11],
+          shallowColor: [0.06, 0.20, 0.26],
+          skyTopColor: [0.08, 0.13, 0.20],
+          skyHorizonColor: [0.34, 0.42, 0.50],
+          sunColor: [0.78, 0.85, 0.94]
+        }
+      };
+
+      // =========================================================================
+      // OBIEKT PŁYWAJĄCE 2.5D W TRYBIE BASENU (BOJE)
+      // =========================================================================
+      const buoys = [
+        { x: 0.36, y: 0.44, vx: 0, vy: 0, h: 0, vh: 0, nx: 0, ny: 0, radius: 0.036 },
+        { x: 0.64, y: 0.56, vx: 0, vy: 0, h: 0, vh: 0, nx: 0, ny: 0, radius: 0.032 },
+        { x: 0.52, y: 0.32, vx: 0, vy: 0, h: 0, vh: 0, nx: 0, ny: 0, radius: 0.028 }
+      ];
+
+      // =========================================================================
+      // SILNIK FIZYKI DLA TRYBU 2: PRZEKRÓJ OD PRZODU 2.5D (AKWARIUM)
+      // =========================================================================
+      const AQ_COLS = 192;      // Rozdzielczość siatki fal i piasku na szerokości zbiornika
+      const MAX_RIGIDS = 40;    // Maksymalna liczba brył (kamieni, cegieł, drewna)
+      const MAX_PARTICLES = 256;// Maksymalna liczba cząsteczek (krople wody, ziarna piasku, bąbelki)
+
+      const aquarium = {
+        baseWaterVolume: 0.30, // Bazowa objętość czystej wody (0.0 .. 0.88)
+        smoothedBaseWater: 0.30, // Płynnie interpolowana objętość bazowa (brak nagłych skoków)
+        effectiveWaterLevel: 0.30, // Faktyczna wysokość lustra wody po uwzględnieniu wyparcia (Archimedes)
+        waveH: new Float32Array(AQ_COLS),
+        waveV: new Float32Array(AQ_COLS),
+        sandH: new Float32Array(AQ_COLS),
+        rigids: [],    // Obiekty: { type: 1=kamień, 2=cegła, 3=drewno, x, y, vx, vy, angle, vAngle, rx, ry, density, seed, inWater }
+        particles: [], // Cząsteczki: { type: 1=woda, 2=piach, 3=bąbelek, x, y, vx, vy, size }
+        lastSpawnTime: 0
+      };
+
+      // Tekstury danych przekazywane do shadera GLSL dla trybu Akwarium 2.5D
+      // 1) aqSurfaceTex (AQ_COLS x 1 RGBA8): R = wysokość fali, G = wysokość piasku, B = nachylenie fali, A = piana powierzchniowa
+      const aqSurfaceData = new Uint8Array(AQ_COLS * 4);
+      const aqSurfaceTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, aqSurfaceTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, AQ_COLS, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, aqSurfaceData);
+
+      // 2) aqRigidsTex (MAX_RIGIDS x 2 RGBA8):
+      //    Rząd 0: R = x, G = y, B = angle (0..2PI -> 0..255), A = type (0=brak, 1=kamień, 2=cegła, 3=drewno)
+      //    Rząd 1: R = rx * 4, G = ry * 4, B = seed, A = zanurzenie (0..255)
+      const aqRigidsData = new Uint8Array(MAX_RIGIDS * 2 * 4);
+      const aqRigidsTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, aqRigidsTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MAX_RIGIDS, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, aqRigidsData);
+
+      // 3) aqParticlesTex (MAX_PARTICLES x 1 RGBA8):
+      //    R = x, G = y, B = size * 100, A = type (0=brak, 1=kropla wody, 2=ziarno piasku, 3=bąbelek powietrza)
+      const aqParticlesData = new Uint8Array(MAX_PARTICLES * 4);
+      const aqParticlesTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, aqParticlesTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MAX_PARTICLES, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, aqParticlesData);
+
+      function resetAquarium(keepSomeWater = true) {
+        aquarium.baseWaterVolume = keepSomeWater ? 0.30 : 0.0;
+        aquarium.smoothedBaseWater = aquarium.baseWaterVolume;
+        aquarium.effectiveWaterLevel = aquarium.baseWaterVolume;
+        aquarium.waveH.fill(0);
+        aquarium.waveV.fill(0);
+        aquarium.sandH.fill(0);
+        aquarium.rigids = [];
+        aquarium.particles = [];
+
+        if (keepSomeWater) {
+          // Delikatna warstwa naturalnego piasku na starcie
+          for (let i = 0; i < AQ_COLS; i++) {
+            const nx = i / (AQ_COLS - 1);
+            aquarium.sandH[i] = 0.025 + Math.sin(nx * 9.0) * 0.008 + Math.cos(nx * 19.0) * 0.004;
+          }
+        }
+        updateWaterLevelBadge();
+      }
+
+      function updateWaterLevelBadge() {
+        const badge = document.getElementById('waterLevelBadge');
+        if (badge) {
+          const pct = Math.min(100, Math.max(0, Math.round(aquarium.effectiveWaterLevel * 100)));
+          badge.textContent = `Poziom: ${pct}%`;
+        }
+      }
+
+      resetAquarium(true);
+
+      // Dodaje impuls falowy na tafli wody w przekroju 2.5D
+      function disturbAquariumSurface(u, strength, radius = 0.05) {
+        if (aquarium.effectiveWaterLevel <= 0.015) return;
+        const centerIdx = Math.floor(u * (AQ_COLS - 1));
+        const radCols = Math.max(2, Math.floor(radius * AQ_COLS));
+        for (let i = centerIdx - radCols; i <= centerIdx + radCols; i++) {
+          if (i >= 0 && i < AQ_COLS) {
+            const dist = Math.abs(i - centerIdx) / radCols;
+            const profile = Math.cos(dist * Math.PI * 0.5);
+            aquarium.waveV[i] -= profile * strength * 0.028;
+          }
+        }
+      }
+
+      // Wypuszczanie bąbelków powietrza podczas zanurzania lub opadania obiektu
+      function spawnBubbles(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          if (aquarium.particles.length >= MAX_PARTICLES) {
+            aquarium.particles.shift();
+          }
+          aquarium.particles.push({
+            type: 3, // Bąbelek powietrza
+            x: x + (Math.random() - 0.5) * 0.04,
+            y: y + (Math.random() - 0.5) * 0.03,
+            vx: (Math.random() - 0.5) * 0.08,
+            vy: 0.14 + Math.random() * 0.18,
+            size: 0.005 + Math.random() * 0.007
+          });
+        }
+      }
+
+      // Rozprysk kropli wody przy uderzeniu o taflę
+      function spawnWaterSplash(x, y, intensity, count = 10) {
+        for (let i = 0; i < count; i++) {
+          if (aquarium.particles.length >= MAX_PARTICLES) {
+            aquarium.particles.shift();
+          }
+          const angle = Math.PI * 0.2 + Math.random() * Math.PI * 0.6;
+          const speed = (0.18 + Math.random() * 0.38) * Math.min(1.6, intensity);
+          aquarium.particles.push({
+            type: 1, // Kropla wody
+            x: x + (Math.random() - 0.5) * 0.03,
+            y: y + 0.01,
+            vx: Math.cos(angle) * speed * (Math.random() < 0.5 ? 1 : -1),
+            vy: Math.sin(angle) * speed,
+            size: 0.006 + Math.random() * 0.006,
+            isSplash: true
+          });
+        }
+      }
+
+      // Dodawanie materiału/obiektu w trybie Akwarium
+      function spawnAquariumItem(u, v, isInitialClick = false) {
+        const clampedU = Math.min(0.95, Math.max(0.05, u));
+        const clampedV = Math.min(0.96, Math.max(0.08, v));
+        const tool = state.aquariumTool;
+
+        if (tool === 'water') {
+          // Ciągły, realistyczny strumień kropli wody z góry
+          const count = isInitialClick ? 7 : 4;
+          for (let i = 0; i < count; i++) {
+            if (aquarium.particles.length >= MAX_PARTICLES) {
+              // Zastąp najstarszą cząsteczkę, ale preferuj nieusuwanie bąbelków
+              const oldestIdx = aquarium.particles.findIndex(pt => pt.type === 1);
+              if (oldestIdx !== -1) aquarium.particles.splice(oldestIdx, 1);
+              else aquarium.particles.shift();
+            }
+            const spread = (Math.random() - 0.5) * 0.016;
+            aquarium.particles.push({
+              type: 1, // Woda
+              x: clampedU + spread,
+              y: clampedV + (Math.random() - 0.5) * 0.015,
+              vx: spread * 1.4,
+              vy: -0.18 - Math.random() * 0.14,
+              size: 0.0085 + Math.random() * 0.0045,
+              isSplash: false
+            });
+          }
+        } else if (tool === 'sand') {
+          // Sypiący się piasek
+          const count = isInitialClick ? 12 : 6;
+          for (let i = 0; i < count; i++) {
+            if (aquarium.particles.length >= MAX_PARTICLES) aquarium.particles.shift();
+            aquarium.particles.push({
+              type: 2, // Piach
+              x: clampedU + (Math.random() - 0.5) * 0.032,
+              y: clampedV + (Math.random() - 0.5) * 0.02,
+              vx: (Math.random() - 0.5) * 0.055,
+              vy: -0.06 - Math.random() * 0.08,
+              size: 0.0065 + Math.random() * 0.004
+            });
+          }
+        } else if (tool === 'stone') {
+          // Kamień (tylko na kliknięcie lub co pewien odstęp czasu)
+          if (!isInitialClick && state.time - aquarium.lastSpawnTime < 0.24) return;
+          aquarium.lastSpawnTime = state.time;
+
+          if (aquarium.rigids.length >= MAX_RIGIDS) aquarium.rigids.shift();
+          const rBase = 0.034 + Math.random() * 0.022;
+          aquarium.rigids.push({
+            type: 1, // Kamień
+            x: clampedU,
+            y: clampedV,
+            vx: (Math.random() - 0.5) * 0.06,
+            vy: -0.08,
+            angle: Math.random() * Math.PI * 2,
+            vAngle: (Math.random() - 0.5) * 2.5,
+            rx: rBase * (0.95 + Math.random() * 0.35),
+            ry: rBase * (0.75 + Math.random() * 0.25),
+            density: 2.65, // Cięższy niż woda
+            seed: Math.random(),
+            wasInWater: clampedV < aquarium.effectiveWaterLevel
+          });
+        } else if (tool === 'brick') {
+          // Cegła ceramiczna
+          if (!isInitialClick && state.time - aquarium.lastSpawnTime < 0.28) return;
+          aquarium.lastSpawnTime = state.time;
+
+          if (aquarium.rigids.length >= MAX_RIGIDS) aquarium.rigids.shift();
+          aquarium.rigids.push({
+            type: 2, // Cegła
+            x: clampedU,
+            y: clampedV,
+            vx: (Math.random() - 0.5) * 0.05,
+            vy: -0.06,
+            angle: (Math.random() - 0.5) * 0.45,
+            vAngle: (Math.random() - 0.5) * 2.2,
+            rx: 0.062,
+            ry: 0.031,
+            density: 2.15, // Cięższa niż woda
+            seed: Math.random(),
+            wasInWater: clampedV < aquarium.effectiveWaterLevel
+          });
+        } else if (tool === 'wood') {
+          // Drewniany klocek (wypornościowy — pływa po powierzchni!)
+          if (!isInitialClick && state.time - aquarium.lastSpawnTime < 0.26) return;
+          aquarium.lastSpawnTime = state.time;
+
+          if (aquarium.rigids.length >= MAX_RIGIDS) aquarium.rigids.shift();
+          aquarium.rigids.push({
+            type: 3, // Drewno
+            x: clampedU,
+            y: clampedV,
+            vx: (Math.random() - 0.5) * 0.07,
+            vy: -0.05,
+            angle: (Math.random() - 0.5) * 0.3,
+            vAngle: (Math.random() - 0.5) * 1.8,
+            rx: 0.058,
+            ry: 0.024,
+            density: 0.52, // Lżejsze niż woda (pływa!)
+            seed: Math.random(),
+            wasInWater: clampedV < aquarium.effectiveWaterLevel
+          });
+        } else if (tool === 'stir') {
+          // Mieszanie wody i falowanie
+          disturbAquariumSurface(clampedU, state.splashStrength * 1.35, 0.07);
+          if (clampedV < aquarium.effectiveWaterLevel) {
+            spawnBubbles(clampedU, clampedV, 3);
+          }
+          // Popchnięcie pobliskich brył
+          for (const b of aquarium.rigids) {
+            const dx = b.x - clampedU;
+            const dy = b.y - clampedV;
+            const d = Math.hypot(dx, dy);
+            if (d < 0.22 && d > 0.001) {
+              b.vx += (dx / d) * 0.25 * state.splashStrength;
+              b.vy += (dy / d) * 0.25 * state.splashStrength;
+              b.vAngle += (Math.random() - 0.5) * 4.0;
+            }
+          }
+        }
+      }
+
+      // Krok fizyki dla trybu Akwarium 2.5D
+      function stepAquariumPhysics(dt) {
+        const gravity = -1.35;
+
+        // 1. Obliczanie objętości piasku i zanurzonych brył (Prawo Archimedesa -> podnoszenie poziomu wody!)
+        let sandVolume = 0;
+        for (let i = 0; i < AQ_COLS; i++) {
+          sandVolume += aquarium.sandH[i];
+        }
+        sandVolume /= AQ_COLS;
+
+        let displacedByRigids = 0;
+        for (const r of aquarium.rigids) {
+          const area = (r.type === 1) ? (Math.PI * r.rx * r.ry) : (4.0 * r.rx * r.ry);
+          // Przybliżone zanurzenie względem aktualnego poziomu wody
+          const bottom = r.y - r.ry;
+          const top = r.y + r.ry;
+          const sub = Math.max(0, Math.min(1, (aquarium.effectiveWaterLevel - bottom) / Math.max(0.001, top - bottom)));
+          displacedByRigids += area * sub * 1.45;
+        }
+        // Nowy poziom wody = płynnie narastająca bazowa woda + wyparty piasek + wyparte bryły
+        // Dzięki interpolacji smoothedBaseWater woda podnosi się gładko i naturalnie, a nie skokowo
+        aquarium.smoothedBaseWater += (aquarium.baseWaterVolume - aquarium.smoothedBaseWater) * Math.min(1.0, dt * 3.8);
+        const targetWaterLevel = Math.min(0.92, aquarium.smoothedBaseWater + sandVolume * 0.72 + displacedByRigids);
+        aquarium.effectiveWaterLevel += (targetWaterLevel - aquarium.effectiveWaterLevel) * Math.min(1.0, dt * 6.5);
+        updateWaterLevelBadge();
+
+        // 2. Symulacja 1D fal na powierzchni wody (równanie falowe ze sprężystością i odbiciami od ścianek)
+        const tension = 0.045;
+        const spread = 0.24;
+        const aqDamping = Math.pow(state.damping, 2.2);
+
+        for (let i = 0; i < AQ_COLS; i++) {
+          const h = aquarium.waveH[i];
+          aquarium.waveV[i] += -tension * h;
+          aquarium.waveV[i] *= aqDamping;
+          aquarium.waveH[i] += aquarium.waveV[i];
+        }
+
+        // Przekazywanie pędu między sąsiadami (2 iteracje)
+        for (let iter = 0; iter < 2; iter++) {
+          for (let i = 0; i < AQ_COLS; i++) {
+            if (i > 0) {
+              const dL = spread * (aquarium.waveH[i] - aquarium.waveH[i - 1]);
+              aquarium.waveV[i - 1] += dL;
+            }
+            if (i < AQ_COLS - 1) {
+              const dR = spread * (aquarium.waveH[i] - aquarium.waveH[i + 1]);
+              aquarium.waveV[i + 1] += dR;
+            }
+          }
+          for (let i = 0; i < AQ_COLS; i++) {
+            if (i > 0) aquarium.waveH[i - 1] += spread * (aquarium.waveH[i] - aquarium.waveH[i - 1]);
+            if (i < AQ_COLS - 1) aquarium.waveH[i + 1] += spread * (aquarium.waveH[i] - aquarium.waveH[i + 1]);
+          }
+        }
+
+        // Delikatne mikro-fale od wiatru na powierzchni akwarium
+        if (state.windRipples > 0.02 && aquarium.effectiveWaterLevel > 0.03) {
+          for (let i = 0; i < AQ_COLS; i++) {
+            const u = i / (AQ_COLS - 1);
+            aquarium.waveV[i] += Math.sin(u * 26.0 + state.time * 4.2) * 0.00018 * state.windRipples;
+          }
+        }
+
+        // 3. Relaksacja piasku (osypywanie się stromych zboczy — kąt naturalnego zsypu)
+        const maxSlope = 0.0085;
+        for (let iter = 0; iter < 3; iter++) {
+          for (let i = 0; i < AQ_COLS - 1; i++) {
+            const diff = aquarium.sandH[i] - aquarium.sandH[i + 1];
+            if (Math.abs(diff) > maxSlope) {
+              const transfer = (Math.abs(diff) - maxSlope) * 0.35;
+              if (diff > 0) {
+                aquarium.sandH[i] -= transfer;
+                aquarium.sandH[i + 1] += transfer;
+              } else {
+                aquarium.sandH[i] += transfer;
+                aquarium.sandH[i + 1] -= transfer;
+              }
+            }
+          }
+        }
+
+        // 4. Aktualizacja cząsteczek (1=krople wody, 2=ziarna piasku, 3=bąbelki powietrza)
+        for (let i = aquarium.particles.length - 1; i >= 0; i--) {
+          const p = aquarium.particles[i];
+          const colIdx = Math.min(AQ_COLS - 1, Math.max(0, Math.floor(p.x * (AQ_COLS - 1))));
+          const localSurface = aquarium.effectiveWaterLevel + aquarium.waveH[colIdx];
+          const localSand = aquarium.sandH[colIdx];
+
+          if (p.type === 1) {
+            // Kropla wody
+            p.vy += gravity * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+
+            // Odbicie od ścianek bocznych akwarium
+            if (p.x < 0.01) { p.x = 0.01; p.vx = Math.abs(p.vx) * 0.5; }
+            if (p.x > 0.99) { p.x = 0.99; p.vx = -Math.abs(p.vx) * 0.5; }
+
+            // Zderzenie z taflą wody lub dnem
+            if (p.y <= Math.max(localSurface, localSand)) {
+              if (!p.isSplash) {
+                // Dolewana woda delikatnie i płynnie zwiększa objętość wody w akwarium
+                aquarium.baseWaterVolume = Math.min(0.86, aquarium.baseWaterVolume + 0.00085);
+                // Lokalne spiętrzenie i rozchodząca się fala w miejscu wlewania strumienia
+                disturbAquariumSurface(p.x, Math.max(0.18, Math.abs(p.vy) * 0.35), 0.038);
+                if (aquarium.effectiveWaterLevel > 0.04 && Math.random() < 0.28) {
+                  spawnBubbles(p.x, localSurface - 0.012, 1);
+                }
+                if (aquarium.effectiveWaterLevel > 0.04 && Math.random() < 0.16) {
+                  spawnWaterSplash(p.x, localSurface, 0.35, 1);
+                }
+              } else if (aquarium.effectiveWaterLevel > 0.03) {
+                disturbAquariumSurface(p.x, Math.abs(p.vy) * 0.25, 0.024);
+              }
+              aquarium.particles.splice(i, 1);
+            }
+          } else if (p.type === 2) {
+            // Ziarno piasku
+            const inWater = p.y < localSurface && aquarium.effectiveWaterLevel > 0.02;
+            if (inWater) {
+              // Opór hydrodynamiczny wody spowalnia opadanie piasku
+              p.vy += gravity * 0.38 * dt;
+              p.vy *= 0.90;
+              p.vx = p.vx * 0.92 + Math.sin(state.time * 8.0 + i) * 0.012;
+            } else {
+              p.vy += gravity * dt;
+            }
+
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+
+            if (p.x < 0.01) { p.x = 0.01; p.vx = 0; }
+            if (p.x > 0.99) { p.x = 0.99; p.vx = 0; }
+
+            // Zderzenie z warstwą piasku na dnie -> osadzenie ziarna i usypanie wydmy!
+            if (p.y <= localSand + 0.003) {
+              const spreadW = 2;
+              for (let k = -spreadW; k <= spreadW; k++) {
+                const idx = colIdx + k;
+                if (idx >= 0 && idx < AQ_COLS) {
+                  const w = 1.0 - Math.abs(k) / (spreadW + 1);
+                  aquarium.sandH[idx] = Math.min(0.75, aquarium.sandH[idx] + 0.0028 * w);
+                }
+              }
+              aquarium.particles.splice(i, 1);
+            }
+          } else if (p.type === 3) {
+            // Bąbelek powietrza wypływający w górę
+            p.vy += 0.25 * dt;
+            p.vx += Math.sin(state.time * 14.0 + i * 2.3) * 0.03;
+            p.vx *= 0.92;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+
+            // Pęknięcie bąbelka po dotarciu do powierzchni wody
+            if (p.y >= localSurface - 0.004 || aquarium.effectiveWaterLevel <= 0.02) {
+              disturbAquariumSurface(p.x, 0.08, 0.02);
+              aquarium.particles.splice(i, 1);
+            }
+          }
+        }
+
+        // 5. Fizyka brył sztywnych 2.5D (Kamienie, Cegły, Drewno)
+        for (let i = 0; i < aquarium.rigids.length; i++) {
+          const r = aquarium.rigids[i];
+          const colIdx = Math.min(AQ_COLS - 1, Math.max(0, Math.floor(r.x * (AQ_COLS - 1))));
+          const localSurface = aquarium.effectiveWaterLevel + aquarium.waveH[colIdx];
+
+          // Średnia wysokość piasku pod obiektem
+          const spanCols = Math.max(1, Math.floor(r.rx * AQ_COLS));
+          let avgSand = 0;
+          let countCols = 0;
+          for (let c = colIdx - spanCols; c <= colIdx + spanCols; c++) {
+            if (c >= 0 && c < AQ_COLS) {
+              avgSand += aquarium.sandH[c];
+              countCols++;
+            }
+          }
+          avgSand = countCols > 0 ? avgSand / countCols : 0;
+
+          // Obliczanie stopnia zanurzenia (0 = w powietrzu, 1 = w pełni pod wodą)
+          const effHalfH = r.ry * (0.75 + 0.25 * Math.abs(Math.cos(r.angle)));
+          const bottom = r.y - effHalfH;
+          const top = r.y + effHalfH;
+          const submergence = (aquarium.effectiveWaterLevel > 0.02)
+            ? Math.max(0, Math.min(1, (localSurface - bottom) / Math.max(0.001, top - bottom)))
+            : 0;
+
+          const isInWater = submergence > 0.05;
+
+          // Wykrycie momentu uderzenia o taflę wody -> duży plusk, fala i bąbelki!
+          if (isInWater && !r.wasInWater && r.vy < -0.15) {
+            const impactStrength = Math.min(2.2, Math.abs(r.vy) * (r.type === 3 ? 1.1 : 1.8));
+            disturbAquariumSurface(r.x, impactStrength, r.rx * 1.6);
+            spawnWaterSplash(r.x, localSurface, impactStrength, r.type === 3 ? 8 : 16);
+            spawnBubbles(r.x, localSurface - 0.015, r.type === 3 ? 4 : 9);
+          }
+          r.wasInWater = isInWater;
+
+          // Siła grawitacji i siła wyporu Archimedesa (F_wyporu = submergence / density)
+          const netGravity = gravity * (1.0 - submergence / r.density);
+          r.vy += netGravity * dt;
+
+          if (isInWater) {
+            // Opór lepki wody (tłumienie prędkości liniowej i obrotowej)
+            const drag = 1.0 - 0.075 * submergence;
+            r.vx *= drag;
+            r.vy *= drag;
+            r.vAngle *= (1.0 - 0.09 * submergence);
+
+            // Dla pływającego drewna: moment prostujący na powierzchni wody
+            if (r.type === 3 && submergence > 0.2 && submergence < 0.9) {
+              r.vAngle -= Math.sin(r.angle) * 6.5 * dt;
+              // Unoszenie się na fali
+              r.vx += aquarium.waveV[colIdx] * 0.15;
+            }
+
+            // Ślad bąbelków za szybko opadającym kamieniem lub cegłą
+            if (r.vy < -0.22 && Math.random() < 0.35) {
+              spawnBubbles(r.x, r.y, 1);
+            }
+          }
+
+          r.x += r.vx * dt;
+          r.y += r.vy * dt;
+          r.angle += r.vAngle * dt;
+
+          // Kolizja ze ściankami bocznymi zbiornika
+          if (r.x - r.rx < 0.01) {
+            r.x = 0.01 + r.rx;
+            r.vx = Math.abs(r.vx) * 0.45;
+            r.vAngle *= 0.6;
+          }
+          if (r.x + r.rx > 0.99) {
+            r.x = 0.99 - r.rx;
+            r.vx = -Math.abs(r.vx) * 0.45;
+            r.vAngle *= 0.6;
+          }
+
+          // Kolizja z dnem / usypanym piaskiem
+          if (r.y - effHalfH < avgSand) {
+            r.y = avgSand + effHalfH;
+            if (r.vy < -0.15 && avgSand > 0.02) {
+              // Wgniecenie piasku pod ciężkim kamieniem/cegłą i wyparcie go na boki
+              for (let c = colIdx - spanCols; c <= colIdx + spanCols; c++) {
+                if (c >= 0 && c < AQ_COLS) {
+                  aquarium.sandH[c] = Math.max(0, aquarium.sandH[c] - 0.004);
+                }
+              }
+              if (colIdx - spanCols - 2 >= 0) aquarium.sandH[colIdx - spanCols - 2] += 0.006;
+              if (colIdx + spanCols + 2 < AQ_COLS) aquarium.sandH[colIdx + spanCols + 2] += 0.006;
+            }
+            r.vy = -r.vy * 0.18;
+            r.vx *= 0.72;
+            r.vAngle *= 0.65;
+            // Wyrównanie kąta leżącej cegły lub drewna
+            if (r.type === 2 || r.type === 3) {
+              const nearestFlat = Math.round(r.angle / Math.PI) * Math.PI;
+              r.angle += (nearestFlat - r.angle) * 0.25;
+            }
+          }
+        }
+
+        // Proste rozpychanie kolidujących ze sobą brył (kamienie / cegły / drewno)
+        for (let i = 0; i < aquarium.rigids.length; i++) {
+          for (let j = i + 1; j < aquarium.rigids.length; j++) {
+            const a = aquarium.rigids[i];
+            const b = aquarium.rigids[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const minDistX = (a.rx + b.rx) * 0.85;
+            const minDistY = (a.ry + b.ry) * 0.85;
+
+            if (Math.abs(dx) < minDistX && Math.abs(dy) < minDistY) {
+              const overlapX = minDistX - Math.abs(dx);
+              const overlapY = minDistY - Math.abs(dy);
+              if (overlapX < overlapY) {
+                const sign = dx >= 0 ? 1 : -1;
+                a.x -= sign * overlapX * 0.5;
+                b.x += sign * overlapX * 0.5;
+                const avgVx = (a.vx + b.vx) * 0.5;
+                a.vx = avgVx - sign * 0.03;
+                b.vx = avgVx + sign * 0.03;
+              } else {
+                const sign = dy >= 0 ? 1 : -1;
+                a.y -= sign * overlapY * 0.5;
+                b.y += sign * overlapY * 0.5;
+                const avgVy = (a.vy + b.vy) * 0.5;
+                a.vy = avgVy;
+                b.vy = avgVy;
+              }
+            }
+          }
+        }
+
+        // 6. Pakowanie danych do tekstur WebGL (aqSurfaceTex, aqRigidsTex, aqParticlesTex)
+        for (let i = 0; i < AQ_COLS; i++) {
+          const idx = i * 4;
+          const hVal = Math.min(255, Math.max(0, Math.round((aquarium.waveH[i] * 2.5 + 0.5) * 255)));
+          const sVal = Math.min(255, Math.max(0, Math.round(aquarium.sandH[i] * 255)));
+          const slope = (i > 0 && i < AQ_COLS - 1) ? (aquarium.waveH[i + 1] - aquarium.waveH[i - 1]) : 0;
+          const slVal = Math.min(255, Math.max(0, Math.round((slope * 8.0 + 0.5) * 255)));
+          const foamVal = Math.min(255, Math.max(0, Math.round(Math.abs(aquarium.waveV[i]) * 2800)));
+
+          aqSurfaceData[idx] = hVal;
+          aqSurfaceData[idx + 1] = sVal;
+          aqSurfaceData[idx + 2] = slVal;
+          aqSurfaceData[idx + 3] = foamVal;
+        }
+        gl.bindTexture(gl.TEXTURE_2D, aqSurfaceTex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, AQ_COLS, 1, gl.RGBA, gl.UNSIGNED_BYTE, aqSurfaceData);
+
+        aqRigidsData.fill(0);
+        for (let i = 0; i < aquarium.rigids.length && i < MAX_RIGIDS; i++) {
+          const r = aquarium.rigids[i];
+          const row0 = i * 4;
+          const row1 = (MAX_RIGIDS + i) * 4;
+
+          const normAngle = (((r.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+          aqRigidsData[row0] = Math.min(255, Math.max(0, Math.round(r.x * 255)));
+          aqRigidsData[row0 + 1] = Math.min(255, Math.max(0, Math.round(r.y * 255)));
+          aqRigidsData[row0 + 2] = Math.min(255, Math.max(0, Math.round(normAngle * 255)));
+          aqRigidsData[row0 + 3] = r.type; // 1=kamień, 2=cegła, 3=drewno
+
+          aqRigidsData[row1] = Math.min(255, Math.max(1, Math.round(r.rx * 4.0 * 255)));
+          aqRigidsData[row1 + 1] = Math.min(255, Math.max(1, Math.round(r.ry * 4.0 * 255)));
+          aqRigidsData[row1 + 2] = Math.min(255, Math.max(0, Math.round(r.seed * 255)));
+          aqRigidsData[row1 + 3] = r.wasInWater ? 255 : 0;
+        }
+        gl.bindTexture(gl.TEXTURE_2D, aqRigidsTex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MAX_RIGIDS, 2, gl.RGBA, gl.UNSIGNED_BYTE, aqRigidsData);
+
+        aqParticlesData.fill(0);
+        for (let i = 0; i < aquarium.particles.length && i < MAX_PARTICLES; i++) {
+          const p = aquarium.particles[i];
+          const idx = i * 4;
+          aqParticlesData[idx] = Math.min(255, Math.max(0, Math.round(p.x * 255)));
+          aqParticlesData[idx + 1] = Math.min(255, Math.max(0, Math.round(p.y * 255)));
+          // Poprawione kodowanie promienia cząsteczki (p.size w zakresie 0.004..0.020 -> mapowane na 0..255 bez utraty precyzji)
+          aqParticlesData[idx + 2] = Math.min(255, Math.max(12, Math.round((p.size / 0.025) * 255)));
+          aqParticlesData[idx + 3] = p.type; // 1=kropla wody, 2=ziarno piasku, 3=bąbelek powietrza
+        }
+        gl.bindTexture(gl.TEXTURE_2D, aqParticlesTex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MAX_PARTICLES, 1, gl.RGBA, gl.UNSIGNED_BYTE, aqParticlesData);
+      }
+
+      // =========================================================================
+      // NARZĘDZIA KOMPILACJI SHADERÓW WEBGL
+      // =========================================================================
+      function createShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          console.error('Błąd kompilacji shadera:', gl.getShaderInfoLog(shader));
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+
+      function createProgram(vsSource, fsSource) {
+        const vs = createShader(gl.VERTEX_SHADER, vsSource);
+        const fs = createShader(gl.FRAGMENT_SHADER, fsSource);
+        const program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          console.error('Błąd linkowania programu:', gl.getProgramInfoLog(program));
+          return null;
+        }
+        return program;
+      }
+
+      // Pełnoekranowy quad (2 trójkąty)
+      const quadBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+        -1, -1,
+         1, -1,
+        -1,  1,
+        -1,  1,
+         1, -1,
+         1,  1
+      ]), gl.STATIC_DRAW);
+
+      function bindQuad(program) {
+        const posLoc = gl.getAttribLocation(program, 'a_position');
+        gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+      }
+
+      // =========================================================================
+      // KOD SHADERÓW GLSL
+      // =========================================================================
+
+      const commonVertexShader = `
+        attribute vec2 a_position;
+        varying vec2 v_uv;
+        void main() {
+          v_uv = a_position * 0.5 + 0.5;
+          gl_Position = vec4(a_position, 0.0, 1.0);
+        }
+      `;
+
+      // Kodowanie / dekodowanie dla urządzeń bez HALF_FLOAT
+      const floatEncodingGLSL = useFloatTextures ? `
+        vec4 encodeState(float h, float v, vec2 n) {
+          return vec4(h, v, n.x, n.y);
+        }
+        void decodeState(vec4 texel, out float h, out float v, out vec2 n) {
+          h = texel.r;
+          v = texel.g;
+          n = texel.ba;
+        }
+      ` : `
+        // Fallback 8-bitowy: R=wysokość, G=prędkość, B=nx, A=nz
+        vec4 encodeState(float h, float v, vec2 n) {
+          return vec4(
+            clamp(h * 0.5 + 0.5, 0.0, 1.0),
+            clamp(v * 0.5 + 0.5, 0.0, 1.0),
+            clamp(n.x * 0.5 + 0.5, 0.0, 1.0),
+            clamp(n.y * 0.5 + 0.5, 0.0, 1.0)
+          );
+        }
+        void decodeState(vec4 texel, out float h, out float v, out vec2 n) {
+          h = (texel.r - 0.5) * 2.0;
+          v = (texel.g - 0.5) * 2.0;
+          n = (texel.ba - 0.5) * 2.0;
+        }
+      `;
+
+      // 1. SHADER INTERAKCJI (Dodawanie kropli, fali uderzeniowej lub śladu)
+      const dropFragmentShader = `
+        precision highp float;
+        uniform sampler2D u_texture;
+        uniform vec2 u_center;
+        uniform float u_radius;
+        uniform float u_strength;
+        uniform int u_type; // 0 = plusk/kropla, 1 = fala uderzeniowa
+        varying vec2 v_uv;
+
+        ${floatEncodingGLSL}
+
+        void main() {
+          vec4 info = texture2D(u_texture, v_uv);
+          float h, v;
+          vec2 n;
+          decodeState(info, h, v, n);
+
+          float dist = length(v_uv - u_center);
+          if (u_type == 0) {
+            // Gładki impuls kosinusoidalny (kropla / plusk)
+            float drop = max(0.0, 1.0 - dist / u_radius);
+            drop = 0.5 - cos(drop * 3.14159265) * 0.5;
+            h -= drop * u_strength;
+          } else {
+            // Pierścieniowa fala uderzeniowa (shockwave)
+            float ring = abs(dist - u_radius * 0.65);
+            float wave = exp(-ring * ring / (u_radius * u_radius * 0.08));
+            float phase = cos((dist - u_radius * 0.65) / max(u_radius * 0.15, 0.001) * 3.14159);
+            h += wave * phase * u_strength * 0.75;
+          }
+
+          gl_FragColor = encodeState(h, v, n);
+        }
+      `;
+
+      // 2. SHADER SYMULACJI FIZYKI FAL (2D Wave Equation + Odbicia od brzegów)
+      const updateFragmentShader = `
+        precision highp float;
+        uniform sampler2D u_texture;
+        uniform vec2 u_delta;
+        uniform float u_damping;
+        varying vec2 v_uv;
+
+        ${floatEncodingGLSL}
+
+        float sampleHeight(vec2 uv) {
+          // Odbicie fal od granic zbiornika (warunek brzegowy Neumanna)
+          vec2 clampedUV = uv;
+          if (clampedUV.x < 0.0) clampedUV.x = -clampedUV.x;
+          if (clampedUV.x > 1.0) clampedUV.x = 2.0 - clampedUV.x;
+          if (clampedUV.y < 0.0) clampedUV.y = -clampedUV.y;
+          if (clampedUV.y > 1.0) clampedUV.y = 2.0 - clampedUV.y;
+
+          float h, v;
+          vec2 n;
+          decodeState(texture2D(u_texture, clampedUV), h, v, n);
+          return h;
+        }
+
+        void main() {
+          vec4 info = texture2D(u_texture, v_uv);
+          float h, v;
+          vec2 n;
+          decodeState(info, h, v, n);
+
+          // Próbkowanie 8 sąsiadów dla izotropowej propagacji fal (brak artefaktów osiowych)
+          float hL = sampleHeight(v_uv - vec2(u_delta.x, 0.0));
+          float hR = sampleHeight(v_uv + vec2(u_delta.x, 0.0));
+          float hD = sampleHeight(v_uv - vec2(0.0, u_delta.y));
+          float hU = sampleHeight(v_uv + vec2(0.0, u_delta.y));
+
+          float hLD = sampleHeight(v_uv + vec2(-u_delta.x, -u_delta.y));
+          float hRD = sampleHeight(v_uv + vec2( u_delta.x, -u_delta.y));
+          float hLU = sampleHeight(v_uv + vec2(-u_delta.x,  u_delta.y));
+          float hRU = sampleHeight(v_uv + vec2( u_delta.x,  u_delta.y));
+
+          // Ważony Laplasjan 9-punktowy
+          float average = (
+            (hL + hR + hD + hU) * 0.2 +
+            (hLD + hRD + hLU + hRU) * 0.05
+          );
+
+          // Przyspieszenie fali (prawo Hooke'a dla membrany / płytkiej wody)
+          v += (average - h) * 1.85;
+          v *= u_damping;
+          h += v;
+          h *= 0.9985; // Subtelna stabilizacja poziomu bazowego
+
+          // Obliczanie gradientu / normalnej powierzchni metodą różnic centralnych
+          float dx = (hR - hL) * 0.5;
+          float dy = (hU - hD) * 0.5;
+          n = vec2(dx, dy);
+
+          gl_FragColor = encodeState(h, v, n);
+        }
+      `;
+
+      // 3. SHADER RENDERUJĄCY 2.5D (Optyka, Kaustyka, Beer-Lambert, Fresnel, Boje 2.5D)
+      const renderFragmentShader = `
+        precision highp float;
+
+        uniform sampler2D u_waterTex;
+        uniform vec2 u_resolution;
+        uniform vec2 u_texelSize;
+        uniform float u_time;
+
+        // Parametry fizyczne i wizualne
+        uniform float u_sunAngle;
+        uniform float u_waterDepth;
+        uniform float u_clarity;
+        uniform float u_causticsIntensity;
+        uniform float u_windRipples;
+        uniform int u_floorType;
+
+        // Kolory środowiska
+        uniform vec3 u_deepColor;
+        uniform vec3 u_shallowColor;
+        uniform vec3 u_skyTopColor;
+        uniform vec3 u_skyHorizonColor;
+        uniform vec3 u_sunColor;
+
+        // Dane boi pływających (x, y, wysokość, aktywność)
+        uniform vec4 u_buoy0;
+        uniform vec4 u_buoy1;
+        uniform vec4 u_buoy2;
+        uniform vec4 u_buoyNormals; // nx0, ny0, nx1, ny1
+        uniform vec2 u_buoyNormal2; // nx2, ny2
+        uniform bool u_buoysEnabled;
+
+        varying vec2 v_uv;
+
+        ${floatEncodingGLSL}
+
+        // ---------------------------------------------------------------------
+        // FUNKCJE PROCEDURALNE (FBM, Szum, Mikro-fale wiatru)
+        // ---------------------------------------------------------------------
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        float noise2D(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i + vec2(0.0, 0.0)), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        // Wielooktawowy szum fBm dla mikro-fal wiatru
+        float fbm(vec2 p) {
+          float value = 0.0;
+          float amp = 0.5;
+          mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 4; i++) {
+            value += amp * noise2D(p);
+            p = rot * p * 2.05;
+            amp *= 0.5;
+          }
+          return value;
+        }
+
+        // Proceduralne mikro-fale wiatru (Gerstner + FBM gradient)
+        vec2 computeWindNormal(vec2 uv, float time, float strength) {
+          if (strength <= 0.001) return vec2(0.0);
+          vec2 p1 = uv * 14.0 + vec2(time * 0.42, time * 0.25);
+          vec2 p2 = uv * 27.0 + vec2(-time * 0.31, time * 0.55);
+
+          float e = 0.02;
+          float h0 = fbm(p1) * 0.65 + fbm(p2) * 0.35;
+          float hx = fbm(p1 + vec2(e, 0.0)) * 0.65 + fbm(p2 + vec2(e, 0.0)) * 0.35;
+          float hy = fbm(p1 + vec2(0.0, e)) * 0.65 + fbm(p2 + vec2(0.0, e)) * 0.35;
+
+          // Dodatkowe kierunkowe fale kapilarne
+          float g1 = cos(dot(uv * 48.0, vec2(0.82, 0.57)) - time * 2.6) * 0.015;
+          float g2 = cos(dot(uv * 72.0, vec2(-0.45, 0.89)) - time * 3.4) * 0.009;
+
+          vec2 grad = vec2((hx - h0) / e, (hy - h0) / e) * 0.045 + vec2(g1, g2);
+          return grad * strength;
+        }
+
+        // ---------------------------------------------------------------------
+        // RZUTOWANIE 2.5D (Perspektywiczny widok pochylony)
+        // ---------------------------------------------------------------------
+        // Przekształca współrzędne ekranowe UV na współrzędne płaszczyzny wody (0..1)
+        // z zachowaniem perspektywy 2.5D (góra ekranu jest dalej, dół bliżej)
+        vec2 screenToWaterPlane(vec2 screenUV, out float perspectiveScale, out bool inBounds) {
+          float aspect = u_resolution.x / max(u_resolution.y, 1.0);
+          // Centrowanie (-1 .. 1)
+          vec2 p = screenUV * 2.0 - 1.0;
+
+          // Pochylenie perspektywiczne 2.5D: zwężanie ku górze ekranu (trapez perspektywiczny)
+          float tilt = 0.24;
+          float depthFactor = mix(1.0 + tilt, 1.0 - tilt, screenUV.y);
+          perspectiveScale = depthFactor;
+
+          vec2 waterUV;
+          waterUV.x = (p.x * depthFactor) * 0.5 + 0.5;
+          // Nieliniowe mapowanie Y symulujące pochylenie kamery pod kątem ~52 stopni
+          float yPersp = pow(screenUV.y, 0.90);
+          waterUV.y = yPersp;
+
+          inBounds = (waterUV.x >= 0.0 && waterUV.x <= 1.0 && waterUV.y >= 0.0 && waterUV.y <= 1.0);
+          return waterUV;
+        }
+
+        // ---------------------------------------------------------------------
+        // TEKSTURA DNA ZBIORNIKA (Kafelki, Kamyki, Piasek, Skały)
+        // ---------------------------------------------------------------------
+        vec3 renderPoolFloor(vec2 uv) {
+          vec2 tiled = uv * vec2(14.0, 14.0);
+
+          if (u_floorType == 0) {
+            // 0: Kafelki basenowe z fugą i subtelną wariacją tonalną
+            vec2 grid = fract(tiled);
+            vec2 id = floor(tiled);
+            float tileHash = hash21(id);
+
+            float groutWidth = 0.045;
+            float groutX = smoothstep(0.0, groutWidth, grid.x) * smoothstep(1.0, 1.0 - groutWidth, grid.x);
+            float groutY = smoothstep(0.0, groutWidth, grid.y) * smoothstep(1.0, 1.0 - groutWidth, grid.y);
+            float tileMask = groutX * groutY;
+
+            // Wewnętrzna faza kafelka
+            float bevel = smoothstep(0.04, 0.16, grid.x) * smoothstep(0.96, 0.84, grid.x) *
+                          smoothstep(0.04, 0.16, grid.y) * smoothstep(0.96, 0.84, grid.y);
+
+            vec3 baseTile = mix(vec3(0.56, 0.84, 0.92), vec3(0.72, 0.93, 0.98), tileHash);
+            baseTile *= (0.94 + 0.08 * bevel);
+            vec3 groutColor = vec3(0.42, 0.65, 0.74);
+
+            // Ciemniejsze pasy pływackie na dnie basenu
+            float laneLine = smoothstep(0.035, 0.02, abs(uv.x - 0.25)) +
+                             smoothstep(0.035, 0.02, abs(uv.x - 0.50)) +
+                             smoothstep(0.035, 0.02, abs(uv.x - 0.75));
+            laneLine *= step(0.12, uv.y) * step(uv.y, 0.88);
+            baseTile = mix(baseTile, vec3(0.08, 0.28, 0.48), clamp(laneLine, 0.0, 1.0) * 0.75);
+
+            return mix(groutColor, baseTile, tileMask);
+
+          } else if (u_floorType == 1) {
+            // 1: Kamyki i żwir jeziorny
+            vec2 p = uv * 24.0;
+            float n1 = fbm(p);
+            float n2 = noise2D(p * 3.5);
+            float pebbles = smoothstep(0.35, 0.75, n2);
+            vec3 mud = vec3(0.24, 0.22, 0.18);
+            vec3 stone = mix(vec3(0.38, 0.36, 0.30), vec3(0.55, 0.50, 0.42), n1);
+            return mix(mud, stone, pebbles);
+
+          } else if (u_floorType == 2) {
+            // 2: Biały tropikalny piasek ze zmarszczkami prądu morskiego
+            vec2 p = uv * 18.0;
+            float ripples = sin(p.x * 2.2 + fbm(p * 0.6) * 4.5) * 0.5 + 0.5;
+            float grain = noise2D(uv * 160.0) * 0.08;
+            vec3 sand1 = vec3(0.84, 0.81, 0.70);
+            vec3 sand2 = vec3(0.95, 0.92, 0.82);
+            return mix(sand1, sand2, ripples) + grain;
+
+          } else {
+            // 3: Ciemne wulkaniczne skały (Sztorm)
+            vec2 p = uv * 12.0;
+            float rock = fbm(p);
+            float cracks = smoothstep(0.46, 0.52, abs(fbm(p * 2.2) - 0.5));
+            vec3 darkRock = vec3(0.11, 0.14, 0.17);
+            vec3 lightRock = vec3(0.24, 0.28, 0.32);
+            return mix(darkRock, lightRock, rock) * (0.65 + 0.35 * cracks);
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // KAUSTYKA PODWODNA (Zbieżność refrakcji promieni słonecznych)
+        // ---------------------------------------------------------------------
+        float computeCaustics(vec2 floorUV, vec3 lightDir) {
+          // Próbkowanie sąsiednich normalnych powierzchni wody, aby obliczyć
+          // skupianie (konwergencję) załamanych promieni światła na dnie
+          vec2 e = u_texelSize * 2.2;
+          float h, v;
+          vec2 nC, nR, nU;
+          decodeState(texture2D(u_waterTex, floorUV), h, v, nC);
+          decodeState(texture2D(u_waterTex, floorUV + vec2(e.x, 0.0)), h, v, nR);
+          decodeState(texture2D(u_waterTex, floorUV + vec2(0.0, e.y)), h, v, nU);
+
+          // Dodajemy wkład mikro-fal wiatru do kaustyki
+          vec2 wC = computeWindNormal(floorUV, u_time, u_windRipples);
+          vec2 wR = computeWindNormal(floorUV + vec2(e.x, 0.0), u_time, u_windRipples);
+          vec2 wU = computeWindNormal(floorUV + vec2(0.0, e.y), u_time, u_windRipples);
+
+          vec2 totC = nC * 12.0 + wC * 2.5;
+          vec2 totR = nR * 12.0 + wR * 2.5;
+          vec2 totU = nU * 12.0 + wU * 2.5;
+
+          // Dywergencja pola wektorowego normalnych -> ujemna dywergencja = skupienie światła!
+          float div = ((totR.x - totC.x) + (totU.y - totC.y)) / (e.x * 35.0);
+          float focus = clamp(-div * 1.45 + 0.32, 0.0, 2.8);
+          float caustic = pow(focus, 2.2);
+
+          // Subtelna proceduralna siatka kaustyki w tle dla ciągłego realizmu
+          vec2 cUV = floorUV * 9.0 + totC * 0.45;
+          float c1 = sin(cUV.x * 3.1 + u_time * 1.3 + sin(cUV.y * 2.7 - u_time * 1.1));
+          float c2 = cos(cUV.y * 3.4 - u_time * 1.2 + cos(cUV.x * 2.9 + u_time * 0.9));
+          float ambientCaustic = pow(clamp(1.0 - abs(c1 + c2) * 0.55, 0.0, 1.0), 4.0) * 0.45;
+
+          return (caustic + ambientCaustic * (0.35 + u_windRipples * 0.65)) * u_causticsIntensity;
+        }
+
+        // ---------------------------------------------------------------------
+        // ODBICIE NIEBA I OTOCZENIA (Proceduralny Sky Dome + Słońce)
+        // ---------------------------------------------------------------------
+        vec3 sampleEnvironment(vec3 reflDir, vec3 sunDir) {
+          float up = clamp(reflDir.y, 0.0, 1.0);
+          // Gradient nieba od horyzontu do zenitu
+          vec3 sky = mix(u_skyHorizonColor, u_skyTopColor, pow(up, 0.58));
+
+          // Miękkie chmury proceduralne na niebie
+          if (up > 0.02) {
+            vec2 skyUV = reflDir.xz / (up + 0.18) * 1.4 + vec2(u_time * 0.015, u_time * 0.008);
+            float clouds = smoothstep(0.48, 0.85, fbm(skyUV * 2.2));
+            sky = mix(sky, mix(u_skyHorizonColor, vec3(1.0), 0.7), clouds * 0.38 * smoothstep(0.02, 0.35, up));
+          }
+
+          // Tarcza słońca i poświata atmosferyczna (Mie scattering)
+          float sunAmt = max(dot(reflDir, sunDir), 0.0);
+          sky += u_sunColor * pow(sunAmt, 12.0) * 0.35;
+          sky += u_sunColor * pow(sunAmt, 380.0) * 3.8;
+
+          return sky;
+        }
+
+        // ---------------------------------------------------------------------
+        // GŁÓWNA FUNKCJA RENDERUJĄCA 2.5D
+        // ---------------------------------------------------------------------
+        void main() {
+          float perspectiveScale;
+          bool inBounds;
+          vec2 waterUV = screenToWaterPlane(v_uv, perspectiveScale, inBounds);
+
+          // Tło poza zbiornikiem 2.5D (eleganckie ciemne obramowanie studia / krawędź basenu)
+          if (!inBounds) {
+            // Sprawdź czy jesteśmy tuż pod dolną krawędzią zbiornika -> rysuj przekrój boczny wody 2.5D!
+            if (waterUV.x >= 0.0 && waterUV.x <= 1.0 && waterUV.y < 0.0 && waterUV.y > -0.075) {
+              float edgeX = clamp(waterUV.x, 0.0, 1.0);
+              float hEdge, vEdge;
+              vec2 nEdge;
+              decodeState(texture2D(u_waterTex, vec2(edgeX, 0.005)), hEdge, vEdge, nEdge);
+
+              // Wysokość tafli wody na przedniej krawędzi przekroju 2.5D
+              float surfaceY = hEdge * 0.045;
+              if (waterUV.y <= surfaceY) {
+                float wallDepth = clamp((-waterUV.y + surfaceY) / 0.075, 0.0, 1.0);
+                vec3 wallWater = mix(u_shallowColor * 1.15, u_deepColor * 0.85, pow(wallDepth, 0.85));
+                // Efekt podświetlenia menisku na górnej krawędzi przekroju
+                float meniscus = smoothstep(0.008, 0.0, abs(waterUV.y - surfaceY));
+                wallWater += vec3(0.45, 0.78, 0.95) * meniscus * 0.65;
+                // Subtelne promienie światła w przekroju
+                float rays = sin(edgeX * 45.0 + nEdge.x * 25.0) * 0.5 + 0.5;
+                wallWater += u_shallowColor * rays * (1.0 - wallDepth) * 0.18;
+                gl_FragColor = vec4(wallWater, 1.0);
+                return;
+              }
+            }
+
+            // Ciemne, eleganckie tło otoczenia wokół zbiornika 2.5D
+            float vignette = 1.0 - length(v_uv - 0.5) * 0.75;
+            vec3 studioBg = vec3(0.015, 0.032, 0.055) * vignette;
+            gl_FragColor = vec4(studioBg, 1.0);
+            return;
+          }
+
+          // 1. PARALLAX HEIGHT OFFSET (Efekt 2.5D — wysokie fale przesuwają się optycznie w górę ekranu)
+          float hRaw, vRaw;
+          vec2 nRaw;
+          decodeState(texture2D(u_waterTex, waterUV), hRaw, vRaw, nRaw);
+
+          // Przesunięcie paralaksy zależne od wysokości fali (klucz do głębi 2.5D!)
+          vec2 displacedUV = clamp(waterUV - vec2(0.0, hRaw * 0.042), vec2(0.001), vec2(0.999));
+
+          float h, v;
+          vec2 nSim;
+          decodeState(texture2D(u_waterTex, displacedUV), h, v, nSim);
+
+          // 2. KONSTRUKCJA NORMALNEJ POWIERZCHNI WODY (Fale fizyczne + Mikro-fale wiatru)
+          vec2 windN = computeWindNormal(displacedUV, u_time, u_windRipples);
+          vec2 totalSlope = nSim * 14.0 + windN;
+          vec3 normal = normalize(vec3(-totalSlope.x, 1.0, -totalSlope.y));
+
+          // Wektor widoku (kamera 2.5D pochylona pod kątem nad zbiornikiem)
+          vec3 viewDir = normalize(vec3((displacedUV.x - 0.5) * 0.45, 1.15, (displacedUV.y - 0.35) * 0.65));
+
+          // Kierunek słońca na podstawie suwaka kąta
+          float sunRad = radians(u_sunAngle);
+          vec3 sunDir = normalize(vec3(cos(sunRad) * 0.75, sin(sunRad), -0.55));
+
+          // 3. REFRAKCJA Z DYSPERSJĄ CHROMATYCZNĄ (Osobne załamanie dla R, G, B)
+          // Współczynnik załamania wody n ≈ 1.333 (dyspersja: R=1.331, G=1.334, B=1.338)
+          float effectiveDepth = max(0.15, u_waterDepth + h * 0.45);
+          vec3 refrR = refract(-viewDir, normal, 1.0 / 1.330);
+          vec3 refrG = refract(-viewDir, normal, 1.0 / 1.334);
+          vec3 refrB = refract(-viewDir, normal, 1.0 / 1.339);
+
+          vec2 floorUV_R = clamp(displacedUV + refrR.xz * (effectiveDepth * 0.14), 0.0, 1.0);
+          vec2 floorUV_G = clamp(displacedUV + refrG.xz * (effectiveDepth * 0.14), 0.0, 1.0);
+          vec2 floorUV_B = clamp(displacedUV + refrB.xz * (effectiveDepth * 0.14), 0.0, 1.0);
+
+          vec3 floorColor;
+          floorColor.r = renderPoolFloor(floorUV_R).r;
+          floorColor.g = renderPoolFloor(floorUV_G).g;
+          floorColor.b = renderPoolFloor(floorUV_B).b;
+
+          // Cień rzucany na dno przez pływające boje 2.5D
+          if (u_buoysEnabled) {
+            vec2 sunShadowOffset = sunDir.xz / max(sunDir.y, 0.25) * (effectiveDepth * 0.12);
+            float d0 = length((floorUV_G + sunShadowOffset) - u_buoy0.xy);
+            float d1 = length((floorUV_G + sunShadowOffset) - u_buoy1.xy);
+            float d2 = length((floorUV_G + sunShadowOffset) - u_buoy2.xy);
+            float shadow = smoothstep(0.025, 0.055, d0) *
+                           smoothstep(0.022, 0.050, d1) *
+                           smoothstep(0.020, 0.045, d2);
+            floorColor *= mix(0.45, 1.0, shadow);
+          }
+
+          // 4. KAUSTYKA PODWODNA NA DNIE ZBIORNIKA
+          float caustics = computeCaustics(floorUV_G, sunDir);
+          floorColor += u_sunColor * caustics * (0.45 + 0.55 * sin(sunRad));
+
+          // 5. PRAWO BEERA-LAMBERTA (Absorpcja światła zależna od głębokości i przejrzystości)
+          // Czerwony pochłania się najszybciej, niebieski/turkus najwolniej
+          vec3 absorptionCoeff = vec3(1.45, 0.42, 0.24) * (1.35 - u_clarity * 0.95);
+          vec3 transmittance = exp(-absorptionCoeff * effectiveDepth * 1.4);
+
+          vec3 volumeScatter = mix(u_deepColor, u_shallowColor, clamp(transmittance.g, 0.0, 1.0));
+          vec3 underwaterColor = mix(volumeScatter, floorColor * transmittance, clamp(transmittance.b * u_clarity, 0.05, 0.96));
+
+          // 6. EFEKT FRESNELA (Aproksymacja Schlicka) + ODBICIE NIEBA
+          float cosTheta = clamp(dot(normal, viewDir), 0.0, 1.0);
+          float F0 = 0.0204; // Współczynnik odbicia wody przy padaniu prostopadłym
+          float fresnel = F0 + (1.0 - F0) * pow(1.0 - cosTheta, 4.2);
+
+          vec3 reflDir = reflect(-viewDir, normal);
+          vec3 reflectionColor = sampleEnvironment(reflDir, sunDir);
+
+          // Łączenie refrakcji (podwodnej) z odbiciem powierzchniowym
+          vec3 waterColor = mix(underwaterColor, reflectionColor, clamp(fresnel * 1.15, 0.02, 0.96));
+
+          // 7. ROZBŁYSKI SŁONECZNE (Specular Highlights - Blinn-Phong / GGX)
+          vec3 halfVec = normalize(sunDir + viewDir);
+          float NdotH = max(dot(normal, halfVec), 0.0);
+          float specularTight = pow(NdotH, 320.0) * 3.2;
+          float specularBroad = pow(NdotH, 36.0) * 0.28;
+          waterColor += u_sunColor * (specularTight + specularBroad);
+
+          // 8. PIANA NA STROMYCH GRZBIETACH FAL I WYSOKICH WYPIĘTRZENIACH
+          float slopeMag = length(totalSlope);
+          float foamFactor = smoothstep(0.42, 0.95, slopeMag + max(0.0, h) * 1.8);
+          float foamNoise = fbm(displacedUV * 45.0 + u_time * 0.5);
+          float foam = clamp(foamFactor * smoothstep(0.32, 0.75, foamNoise), 0.0, 0.85);
+          waterColor = mix(waterColor, vec3(0.94, 0.98, 1.0), foam);
+
+          // Subtelne podświetlenie brzegów basenu (menisk przy ściankach)
+          float borderDist = min(min(displacedUV.x, 1.0 - displacedUV.x), min(displacedUV.y, 1.0 - displacedUV.y));
+          float rimHighlight = smoothstep(0.015, 0.0, borderDist);
+          waterColor += vec3(0.25, 0.55, 0.72) * rimHighlight * 0.35;
+
+          // 9. RENDEROWANIE OBIEKTÓW PŁYWAJĄCYCH 2.5D (BOJE)
+          if (u_buoysEnabled) {
+            // Iteracja po 3 bojach z cieniowaniem sferycznym 2.5D i pierścieniem na wodzie
+            for (int i = 0; i < 3; i++) {
+              vec4 bData = (i == 0) ? u_buoy0 : ((i == 1) ? u_buoy1 : u_buoy2);
+              vec2 bNorm = (i == 0) ? u_buoyNormals.xy : ((i == 1) ? u_buoyNormals.zw : u_buoyNormal2);
+              vec3 bCol = (i == 0) ? vec3(0.96, 0.26, 0.20) : ((i == 1) ? vec3(0.98, 0.72, 0.10) : vec3(0.14, 0.82, 0.62));
+              vec3 bStripe = (i == 0) ? vec3(0.98) : ((i == 1) ? vec3(0.14, 0.18, 0.24) : vec3(0.98));
+
+              // Pozycja boi z uwzględnieniem jej unoszenia na fali (bData.z)
+              vec2 buoyPos = bData.xy + vec2(0.0, bData.z * 0.048);
+              float r = bData.w;
+
+              // Korekta proporcji ekranu dla idealnie okrągłej kuli 2.5D
+              vec2 diff = displacedUV - buoyPos;
+              float d = length(diff);
+
+              // Okrągły pierścień styku boi z wodą (menisk)
+              float ring = smoothstep(r * 0.14, 0.0, abs(d - r * 0.96));
+              waterColor += vec3(0.65, 0.88, 1.0) * ring * 0.45;
+
+              if (d < r) {
+                // Normalna sfery 3D dla boi
+                vec2 sphereXY = diff / r;
+                float z = sqrt(max(0.0, 1.0 - dot(sphereXY, sphereXY)));
+                vec3 sNormal = normalize(vec3(sphereXY.x + bNorm.x * 2.5, z, sphereXY.y + bNorm.y * 2.5));
+
+                // Pasek na bojce pochylający się wraz z falą
+                float tiltCoord = sphereXY.y + bNorm.y * 3.0;
+                vec3 albedo = (abs(tiltCoord) < 0.26) ? bStripe : bCol;
+
+                // Oświetlenie diffuse + specular + odbicie wody od spodu boi
+                float diffLight = max(dot(sNormal, normalize(vec3(sunDir.x, sunDir.z, sunDir.y))), 0.18);
+                float rimFresnel = pow(1.0 - z, 3.0);
+                vec3 buoyShaded = albedo * (diffLight * u_sunColor + 0.22 * u_skyTopColor);
+                buoyShaded = mix(buoyShaded, u_shallowColor * 1.2, rimFresnel * 0.45);
+
+                // Ostry blik słoneczny na powierzchni boi
+                float bSpec = pow(max(dot(sNormal, normalize(vec3(sunDir.x, sunDir.z, sunDir.y) + vec3(0.0, 1.0, 0.0))), 0.0), 64.0);
+                buoyShaded += u_sunColor * bSpec * 0.9;
+
+                // Wygładzenie krawędzi (anti-aliasing)
+                float edgeAA = smoothstep(r, r - 0.0025, d);
+                waterColor = mix(waterColor, buoyShaded, edgeAA);
+              }
+            }
+          }
+
+          // Delikatna korekcja gamma / tone mapping ACES dla kinowej głębi kolorów
+          waterColor = (waterColor * (2.51 * waterColor + 0.03)) / (waterColor * (2.43 * waterColor + 0.59) + 0.14);
+          waterColor = pow(clamp(waterColor, 0.0, 1.0), vec3(0.95));
+
+          gl_FragColor = vec4(waterColor, 1.0);
+        }
+      `;
+
+      // Kompilacja programów shaderowych
+      const dropProgram = createProgram(commonVertexShader, dropFragmentShader);
+      const updateProgram = createProgram(commonVertexShader, updateFragmentShader);
+      const renderProgram = createProgram(commonVertexShader, renderFragmentShader);
+
+      // 4. SHADER RENDERUJĄCY PRZEKRÓJ OD PRZODU 2.5D (AKWARIUM Z FIZYKĄ MATERII)
+      const aquariumFragmentShader = `
+        precision highp float;
+
+        uniform sampler2D u_surfaceTex;   // R=waveH, G=sandH, B=slope, A=foam
+        uniform sampler2D u_rigidsTex;    // 40x2: pos, angle, type, size, seed
+        uniform sampler2D u_particlesTex; // 256x1: pos, size, type
+
+        uniform vec2 u_resolution;
+        uniform float u_time;
+        uniform float u_waterLevel;
+        uniform float u_sunAngle;
+        uniform float u_clarity;
+        uniform float u_causticsIntensity;
+        uniform float u_windRipples;
+
+        varying vec2 v_uv;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(127.1, 311.7));
+          p += dot(p, p + 34.23);
+          return fract(p.x * p.y);
+        }
+
+        float noise2D(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i + vec2(0.0, 0.0)), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 4; i++) {
+            v += a * noise2D(p);
+            p = rot * p * 2.03;
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        vec4 sampleSurface(float u) {
+          vec4 s = texture2D(u_surfaceTex, vec2(clamp(u, 0.002, 0.998), 0.5));
+          float waveH = (s.r - 0.5) / 2.5;
+          float sandH = s.g;
+          float slope = (s.b - 0.5) / 8.0;
+          float foam = s.a;
+          return vec4(waveH, sandH, slope, foam);
+        }
+
+        vec3 renderStudioBackdrop(vec2 uv) {
+          float grad = smoothstep(0.0, 1.0, uv.y);
+          vec3 topBg = vec3(0.04, 0.08, 0.14);
+          vec3 botBg = vec3(0.015, 0.025, 0.045);
+          vec3 bg = mix(botBg, topBg, grad);
+
+          float sunRad = radians(u_sunAngle);
+          vec2 sunPos = vec2(0.5 + cos(sunRad) * 0.35, 0.92);
+          float glow = exp(-length((uv - sunPos) * vec2(1.2, 0.8)) * 2.4);
+          bg += vec3(0.22, 0.34, 0.48) * glow * 0.55;
+          return bg;
+        }
+
+        vec3 renderTankInterior(vec2 tankUV) {
+          vec3 wallColor = vec3(0.06, 0.11, 0.18);
+          vec2 grid = fract(tankUV * vec2(16.0, 10.0));
+          float line = smoothstep(0.03, 0.0, grid.x) + smoothstep(0.03, 0.0, grid.y);
+          wallColor += vec3(0.03, 0.06, 0.09) * clamp(line, 0.0, 1.0) * 0.45;
+
+          float depthInset = 0.055;
+          float leftWall = smoothstep(depthInset, 0.0, tankUV.x);
+          float rightWall = smoothstep(1.0 - depthInset, 1.0, tankUV.x);
+          float bottomFloor = smoothstep(depthInset * 0.85, 0.0, tankUV.y);
+
+          wallColor = mix(wallColor, vec3(0.035, 0.07, 0.12), max(leftWall, rightWall) * 0.65);
+          wallColor = mix(wallColor, vec3(0.045, 0.08, 0.13), bottomFloor * 0.8);
+          return wallColor;
+        }
+
+        vec3 renderSandCrossSection(vec2 uv, float sandTopY, bool isUnderwater) {
+          float depthInSand = clamp((sandTopY - uv.y) / max(sandTopY, 0.02), 0.0, 1.0);
+          float grain = noise2D(uv * vec2(260.0, 180.0));
+          float strata = sin(uv.y * 95.0 + fbm(uv * 18.0) * 4.5) * 0.5 + 0.5;
+
+          vec3 drySandLight = vec3(0.92, 0.82, 0.60);
+          vec3 drySandDark  = vec3(0.76, 0.64, 0.42);
+          vec3 wetSandLight = vec3(0.68, 0.58, 0.38);
+          vec3 wetSandDark  = vec3(0.46, 0.38, 0.24);
+
+          vec3 col = isUnderwater
+            ? mix(wetSandLight, wetSandDark, strata * 0.5 + depthInSand * 0.4)
+            : mix(drySandLight, drySandDark, strata * 0.45 + depthInSand * 0.35);
+
+          col += (grain - 0.5) * 0.11;
+          float topBand = smoothstep(0.028, 0.0, sandTopY - uv.y);
+          col = mix(col, col * 1.24 + vec3(0.05, 0.04, 0.02), topBand * 0.75);
+          return col;
+        }
+
+        vec4 renderRigidBody(vec2 uv, vec2 sunDir2D, float aspect) {
+          vec4 result = vec4(0.0);
+
+          for (int i = 0; i < ${MAX_RIGIDS}; i++) {
+            float uIdx = (float(i) + 0.5) / float(${MAX_RIGIDS});
+            vec4 d0 = texture2D(u_rigidsTex, vec2(uIdx, 0.25));
+            int bType = int(floor(d0.a * 255.0 + 0.5));
+            if (bType == 0) continue;
+
+            vec4 d1 = texture2D(u_rigidsTex, vec2(uIdx, 0.75));
+            vec2 pos = d0.rg;
+            float angle = d0.b * 6.2831853;
+            vec2 halfSize = d1.rg * 0.25;
+            float seed = d1.b;
+
+            vec2 delta = uv - pos;
+            delta.x *= aspect;
+            vec2 scaledHalf = vec2(halfSize.x * aspect, halfSize.y);
+
+            float c = cos(-angle);
+            float s = sin(-angle);
+            vec2 localP = vec2(delta.x * c - delta.y * s, delta.x * s + delta.y * c);
+
+            if (bType == 1) {
+              vec2 normP = localP / max(scaledHalf, vec2(0.001));
+              float ang = atan(normP.y, normP.x);
+              float wobble = 1.0 + 0.14 * sin(ang * 3.0 + seed * 12.0) + 0.09 * cos(ang * 5.0 - seed * 8.0);
+              float dist = length(normP) / wobble;
+
+              if (dist < 1.02) {
+                float edgeAA = smoothstep(1.01, 0.96, dist);
+                float z = sqrt(max(0.0, 1.0 - min(1.0, dist * dist)));
+                vec3 n3 = normalize(vec3(normP.x * 0.9, normP.y * 0.9, z));
+                vec3 baseStone = mix(vec3(0.32, 0.35, 0.39), vec3(0.56, 0.59, 0.63), fbm(localP * 48.0 + seed * 17.0));
+                float diff = max(dot(n3, normalize(vec3(sunDir2D.x, sunDir2D.y, 0.65))), 0.22);
+                result = mix(result, vec4(baseStone * diff, 1.0), edgeAA);
+              }
+            } else if (bType == 2) {
+              vec2 q = abs(localP) - scaledHalf;
+              float boxDist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+              if (boxDist < 0.003) {
+                float edgeAA = smoothstep(0.002, -0.001, boxDist);
+                vec2 uvBrick = (localP / max(scaledHalf, vec2(0.001))) * 0.5 + 0.5;
+                vec3 brickRed = mix(vec3(0.68, 0.24, 0.16), vec3(0.84, 0.35, 0.22), fbm(uvBrick * vec2(18.0, 10.0) + seed * 11.0));
+                result = mix(result, vec4(brickRed, 1.0), edgeAA);
+              }
+            } else if (bType == 3) {
+              vec2 q = abs(localP) - scaledHalf;
+              float boxDist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+              if (boxDist < 0.003) {
+                float edgeAA = smoothstep(0.002, -0.001, boxDist);
+                vec2 uvWood = (localP / max(scaledHalf, vec2(0.001))) * 0.5 + 0.5;
+                float rings = sin((uvWood.y * 14.0 + fbm(uvWood * vec2(6.0, 22.0) + seed * 9.0) * 3.5) * 3.14159) * 0.5 + 0.5;
+                vec3 woodCol = mix(vec3(0.48, 0.31, 0.15), vec3(0.76, 0.54, 0.30), rings);
+                result = mix(result, vec4(woodCol, 1.0), edgeAA);
+              }
+            }
+          }
+
+          return result;
+        }
+
+        void applyParticles(vec2 uv, float aspect, inout vec3 color) {
+          for (int i = 0; i < ${MAX_PARTICLES}; i++) {
+            float uIdx = (float(i) + 0.5) / float(${MAX_PARTICLES});
+            vec4 p = texture2D(u_particlesTex, vec2(uIdx, 0.5));
+            int pType = int(floor(p.a * 255.0 + 0.5));
+            if (pType == 0) continue;
+
+            vec2 pos = p.rg;
+            float rad = max(0.0045, p.b * 0.025);
+            vec2 diff = uv - pos;
+            diff.x *= aspect;
+            float d = length(diff);
+
+            if (d < rad * 1.45) {
+              if (pType == 1) {
+                float body = smoothstep(rad * 1.15, rad * 0.25, d);
+                float rim = smoothstep(rad * 0.35, 0.0, abs(d - rad * 0.78));
+                vec3 dropCol = mix(vec3(0.18, 0.62, 0.88), vec3(0.65, 0.92, 1.0), rim * 0.75);
+                color = mix(color, dropCol, clamp(body * 0.88 + rim * 0.35, 0.0, 0.96));
+              } else if (pType == 2) {
+                float alpha = smoothstep(rad * 1.05, rad * 0.35, d);
+                color = mix(color, vec3(0.88, 0.74, 0.48), alpha * 0.98);
+              } else if (pType == 3) {
+                float rim = smoothstep(rad * 0.36, 0.0, abs(d - rad * 0.82));
+                float fill = smoothstep(rad, 0.0, d) * 0.24;
+                color = mix(color, color * 1.18 + vec3(0.22, 0.48, 0.62), fill);
+                color += vec3(0.82, 0.96, 1.0) * (rim * 0.85);
+              }
+            }
+          }
+        }
+
+        void main() {
+          float aspect = u_resolution.x / max(u_resolution.y, 1.0);
+          vec2 margin = vec2(0.06, 0.06);
+          vec2 tankUV = (v_uv - margin) / (1.0 - 2.0 * margin);
+
+          if (tankUV.x < 0.0 || tankUV.x > 1.0 || tankUV.y < 0.0 || tankUV.y > 1.0) {
+            vec3 bg = renderStudioBackdrop(v_uv);
+            vec2 glassDist = max(vec2(0.0) - tankUV, tankUV - vec2(1.0));
+            float gDist = max(glassDist.x, glassDist.y);
+            if (gDist < 0.012 && tankUV.y <= 1.005) {
+              float glassMask = smoothstep(0.012, 0.001, gDist);
+              vec3 glassTint = vec3(0.28, 0.56, 0.74);
+              float edgeHighlight = smoothstep(0.003, 0.0, abs(gDist - 0.002));
+              bg = mix(bg, glassTint, glassMask * 0.45);
+              bg += vec3(0.55, 0.85, 0.98) * edgeHighlight * 0.55;
+            }
+            gl_FragColor = vec4(bg, 1.0);
+            return;
+          }
+
+          float sunRad = radians(u_sunAngle);
+          vec2 sunDir2D = normalize(vec2(cos(sunRad), sin(sunRad)));
+
+          vec4 surf = sampleSurface(tankUV.x);
+          float waveHFront = surf.r;
+          float sandTop = surf.g;
+          float waveSlope = surf.b;
+          float waveFoam = surf.a;
+
+          float yFront = u_waterLevel + waveHFront;
+          bool inWaterColumn = tankUV.y <= yFront;
+          float perspBand = 0.08;
+          bool onTopWaterPlane = tankUV.y > yFront && tankUV.y <= yFront + perspBand;
+
+          vec2 refractedUV_R = tankUV;
+          vec2 refractedUV   = tankUV;
+          vec2 refractedUV_B = tankUV;
+          if (inWaterColumn) {
+            float microWave = (fbm(tankUV * vec2(18.0, 12.0) + vec2(u_time * 0.65, -u_time * 0.42)) - 0.5) * 0.014 * (0.45 + u_windRipples);
+            vec2 baseOffset = vec2(waveSlope * 0.095 + microWave, waveHFront * 0.06 + microWave * 0.75);
+            refractedUV_R = clamp(tankUV + baseOffset * 0.92, 0.0, 1.0);
+            refractedUV   = clamp(tankUV + baseOffset * 1.00, 0.0, 1.0);
+            refractedUV_B = clamp(tankUV + baseOffset * 1.09, 0.0, 1.0);
+          }
+
+          vec3 sceneColor;
+          sceneColor.r = renderTankInterior(refractedUV_R).r;
+          sceneColor.g = renderTankInterior(refractedUV).g;
+          sceneColor.b = renderTankInterior(refractedUV_B).b;
+
+          vec4 surfRefr = sampleSurface(refractedUV.x);
+          float sandTopRefr = surfRefr.g;
+          if (refractedUV.y <= sandTopRefr && sandTopRefr > 0.002) {
+            sceneColor = renderSandCrossSection(refractedUV, sandTopRefr, inWaterColumn);
+          }
+
+          vec4 rigidCol = renderRigidBody(refractedUV, sunDir2D, aspect);
+          if (rigidCol.a > 0.01) {
+            sceneColor = mix(sceneColor, rigidCol.rgb, rigidCol.a);
+          }
+
+          if (inWaterColumn) {
+            float depthFromSurface = max(0.0, yFront - tankUV.y);
+            vec3 absorb = vec3(1.65, 0.46, 0.22) * (1.35 - u_clarity * 0.90);
+            vec3 transmittance = exp(-absorb * depthFromSurface * 2.5);
+
+            vec3 deepWater = vec3(0.008, 0.16, 0.32);
+            vec3 shallowWater = vec3(0.07, 0.68, 0.82);
+            vec3 waterTint = mix(deepWater, shallowWater, clamp(transmittance.g, 0.0, 1.0));
+
+            sceneColor = mix(waterTint, sceneColor * transmittance, clamp(transmittance.b * u_clarity, 0.14, 0.95));
+
+            float crestSSS = clamp(waveHFront * 12.0 + 0.25, 0.0, 1.0) * exp(-depthFromSurface * 14.0);
+            sceneColor += vec3(0.14, 0.78, 0.85) * crestSSS * 0.42;
+
+            float rayCoord = tankUV.x * 16.0 - (yFront - tankUV.y) * (cos(sunRad) / max(sin(sunRad), 0.25)) * 12.0;
+            float rayWave = sin(rayCoord + waveHFront * 28.0 + u_time * 1.4) * 0.5 + 0.5;
+            float rayFbm = fbm(vec2(rayCoord * 0.45, u_time * 0.35));
+            float godRays = pow(rayWave * rayFbm, 1.7) * exp(-depthFromSurface * 2.0) * u_causticsIntensity;
+            sceneColor += vec3(0.34, 0.76, 0.90) * godRays * 0.62;
+
+            if (refractedUV.y <= sandTopRefr + 0.018 && sandTopRefr > 0.002) {
+              float cFocus = clamp(1.0 - abs(waveSlope) * 5.5, 0.0, 1.6);
+              float cNet = pow(sin(refractedUV.x * 42.0 + u_time * 2.2 + waveHFront * 25.0) * 0.5 + 0.5, 3.8);
+              sceneColor += vec3(0.48, 0.88, 0.98) * cNet * cFocus * u_causticsIntensity * 0.52;
+            }
+
+            float meniscus = smoothstep(0.015, 0.0, depthFromSurface);
+            float meniscusDark = smoothstep(0.022, 0.008, depthFromSurface) * smoothstep(0.002, 0.009, depthFromSurface);
+            sceneColor = mix(sceneColor, sceneColor * 0.72, meniscusDark * 0.45);
+            sceneColor += vec3(0.55, 0.92, 1.0) * meniscus * (0.58 + waveFoam * 0.45);
+          }
+
+          if (onTopWaterPlane) {
+            float planeT = clamp((tankUV.y - yFront) / max(perspBand, 0.001), 0.0, 1.0);
+            float zRipple1 = sin(tankUV.x * 38.0 + planeT * 18.0 - u_time * 3.2 + waveHFront * 22.0) * 0.5 + 0.5;
+            float zRipple2 = cos(tankUV.x * 62.0 - planeT * 24.0 + u_time * 2.6) * 0.5 + 0.5;
+            float fbmRip = fbm(vec2(tankUV.x * 16.0, planeT * 8.0 + u_time * 0.5));
+
+            vec3 surfShallow = vec3(0.10, 0.68, 0.84);
+            vec3 surfSkyRefl = vec3(0.64, 0.90, 1.0);
+            float fresnel25D = mix(0.24, 0.82, pow(planeT, 0.85)) * (0.60 + 0.40 * zRipple1 * fbmRip);
+
+            vec3 topWaterCol = mix(surfShallow, surfSkyRefl, fresnel25D);
+            float glint = pow(zRipple1 * zRipple2 * fbmRip, 3.0) * (0.6 + u_windRipples);
+            topWaterCol += vec3(1.0, 0.98, 0.92) * glint * 1.15;
+            topWaterCol = mix(topWaterCol, vec3(0.96, 0.99, 1.0), clamp(waveFoam * 0.90, 0.0, 0.88));
+
+            float backRim = smoothstep(0.09, 0.0, abs(1.0 - planeT));
+            topWaterCol += vec3(0.42, 0.78, 0.94) * backRim * 0.52;
+            sceneColor = mix(sceneColor, topWaterCol, 0.86);
+          }
+
+          applyParticles(tankUV, aspect, sceneColor);
+
+          float glassSheen = smoothstep(0.35, 0.0, abs((tankUV.x + tankUV.y * 0.6) - 0.55));
+          sceneColor += vec3(0.18, 0.32, 0.45) * glassSheen * 0.06;
+
+          sceneColor = (sceneColor * (2.51 * sceneColor + 0.03)) / (sceneColor * (2.43 * sceneColor + 0.59) + 0.14);
+          sceneColor = pow(clamp(sceneColor, 0.0, 1.0), vec3(0.95));
+
+          gl_FragColor = vec4(sceneColor, 1.0);
+        }
+      `;
+
+      const aquariumProgram = createProgram(commonVertexShader, aquariumFragmentShader);
+
+      // =========================================================================
+      // KONFIGURACJA PING-PONG FRAMEBUFFER OBJECTS (FBO)
+      // =========================================================================
+      function createSimulationTarget(width, height) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+        // Wypełnienie początkowe (płaska tafla wody)
+        if (useFloatTextures) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, texInternalFormat, width, height, 0, gl.RGBA, texType, null);
+        } else {
+          const neutralData = new Uint8Array(width * height * 4);
+          for (let i = 0; i < neutralData.length; i += 4) {
+            neutralData[i] = 128;
+            neutralData[i + 1] = 128;
+            neutralData[i + 2] = 128;
+            neutralData[i + 3] = 128;
+          }
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, neutralData);
+        }
+
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+        return { texture: tex, fbo: fbo, width: width, height: height };
+      }
+
+      let targetA = createSimulationTarget(SIM_RES, SIM_RES);
+      let targetB = createSimulationTarget(SIM_RES, SIM_RES);
+
+      function swapTargets() {
+        const temp = targetA;
+        targetA = targetB;
+        targetB = temp;
+      }
+
+      // Czyszczenie tafli wody do stanu spoczynku
+      function clearWaterTargets() {
+        [targetA, targetB].forEach(target => {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+          gl.viewport(0, 0, SIM_RES, SIM_RES);
+          if (useFloatTextures) {
+            gl.clearColor(0.0, 0.0, 0.0, 0.0);
+          } else {
+            gl.clearColor(0.5, 0.5, 0.5, 0.5);
+          }
+          gl.clear(gl.COLOR_BUFFER_BIT);
+        });
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+
+      clearWaterTargets();
+
+      // =========================================================================
+      // KROKI SYMULACJI FIZYKI FAL I OBIEKTÓW PŁYWAJĄCYCH (TRYB BASENU 2.5D)
+      // =========================================================================
+      function addRipple(u, v, radius, strength, type = 0) {
+        gl.useProgram(dropProgram);
+        bindQuad(dropProgram);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, targetB.fbo);
+        gl.viewport(0, 0, SIM_RES, SIM_RES);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, targetA.texture);
+        gl.uniform1i(gl.getUniformLocation(dropProgram, 'u_texture'), 0);
+        gl.uniform2f(gl.getUniformLocation(dropProgram, 'u_center'), u, v);
+        gl.uniform1f(gl.getUniformLocation(dropProgram, 'u_radius'), radius);
+        gl.uniform1f(gl.getUniformLocation(dropProgram, 'u_strength'), strength);
+        gl.uniform1i(gl.getUniformLocation(dropProgram, 'u_type'), type);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        swapTargets();
+      }
+
+      function stepWaterPhysics() {
+        gl.useProgram(updateProgram);
+        bindQuad(updateProgram);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, targetB.fbo);
+        gl.viewport(0, 0, SIM_RES, SIM_RES);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, targetA.texture);
+        gl.uniform1i(gl.getUniformLocation(updateProgram, 'u_texture'), 0);
+        gl.uniform2f(gl.getUniformLocation(updateProgram, 'u_delta'), 1.0 / SIM_RES, 1.0 / SIM_RES);
+        gl.uniform1f(gl.getUniformLocation(updateProgram, 'u_damping'), state.damping);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        swapTargets();
+      }
+
+      // Odczyt wysokości i nachylenia wody w pobliżu obiektów pływających (boi)
+      const buoyPixelBuffer = useFloatTextures ? new Float32Array(4) : new Uint8Array(4);
+
+      function updateBuoys(dt) {
+        if (!state.buoysEnabled) return;
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, targetA.fbo);
+        for (let i = 0; i < buoys.length; i++) {
+          const b = buoys[i];
+          const px = Math.min(SIM_RES - 1, Math.max(0, Math.floor(b.x * SIM_RES)));
+          const py = Math.min(SIM_RES - 1, Math.max(0, Math.floor(b.y * SIM_RES)));
+
+          if (useFloatTextures && texType === gl.FLOAT) {
+            gl.readPixels(px, py, 1, 1, gl.RGBA, gl.FLOAT, buoyPixelBuffer);
+            const targetH = buoyPixelBuffer[0];
+            const nx = buoyPixelBuffer[2];
+            const ny = buoyPixelBuffer[3];
+
+            b.vh += (targetH - b.h) * 28.0 * dt;
+            b.vh *= 0.86;
+            b.h += b.vh * dt;
+
+            b.nx += (nx - b.nx) * 0.25;
+            b.ny += (ny - b.ny) * 0.25;
+            b.vx -= nx * 0.65 * dt;
+            b.vy -= ny * 0.65 * dt;
+          } else {
+            // Oscylacja harmoniczna połączona z impulsem dla trybu HALF_FLOAT / RGBA8
+            b.vh += (-b.h * 22.0 + Math.sin(state.time * 3.1 + i * 2.1) * 0.08) * dt;
+            b.vh *= 0.90;
+            b.h += b.vh * dt;
+            b.nx = Math.cos(state.time * 2.4 + i) * 0.015 + b.vx * 0.5;
+            b.ny = Math.sin(state.time * 2.7 + i) * 0.015 + b.vy * 0.5;
+          }
+
+          // Delikatne dryfowanie po powierzchni wody i odbicie od ścianek basenu
+          b.vx += Math.sin(state.time * 0.9 + i * 1.7) * 0.008 * dt;
+          b.vy += Math.cos(state.time * 0.8 + i * 2.3) * 0.008 * dt;
+          b.vx *= 0.96;
+          b.vy *= 0.96;
+
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+
+          const margin = b.radius * 1.5;
+          if (b.x < margin) { b.x = margin; b.vx = Math.abs(b.vx) * 0.6; }
+          if (b.x > 1.0 - margin) { b.x = 1.0 - margin; b.vx = -Math.abs(b.vx) * 0.6; }
+          if (b.y < margin) { b.y = margin; b.vy = Math.abs(b.vy) * 0.6; }
+          if (b.y > 1.0 - margin) { b.y = 1.0 - margin; b.vy = -Math.abs(b.vy) * 0.6; }
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+
+      function pushBuoysFromRipple(u, v, strength) {
+        if (!state.buoysEnabled) return;
+        for (const b of buoys) {
+          const dx = b.x - u;
+          const dy = b.y - v;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 0.22 && dist > 0.0001) {
+            const force = (1.0 - dist / 0.22) * strength * 0.14;
+            b.vx += (dx / dist) * force;
+            b.vy += (dy / dist) * force;
+            b.vh += force * 1.6;
+          }
+        }
+      }
+
+      // =========================================================================
+      // KONWERSJA WSPÓŁRZĘDNYCH EKRANU NA PŁASZCZYZNĘ WODY 2.5D / AKWARIUM
+      // =========================================================================
+      function screenClientToWaterUV(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const screenX = (clientX - rect.left) / rect.width;
+        const screenY = 1.0 - (clientY - rect.top) / rect.height;
+
+        if (state.viewMode === 'aquarium') {
+          const margin = 0.06;
+          const tankU = (screenX - margin) / (1.0 - 2.0 * margin);
+          const tankV = (screenY - margin) / (1.0 - 2.0 * margin);
+          return { u: tankU, v: tankV };
+        }
+
+        const pX = screenX * 2.0 - 1.0;
+        const tilt = 0.24;
+        const depthFactor = (1.0 + tilt) * (1.0 - screenY) + (1.0 - tilt) * screenY;
+
+        const waterU = (pX * depthFactor) * 0.5 + 0.5;
+        const waterV = Math.pow(Math.max(0.0, screenY), 0.90);
+
+        return { u: waterU, v: waterV };
+      }
+
+      // =========================================================================
+      // INTERAKCJA MYSZY I EKRANU DOTYKOWEGO
+      // =========================================================================
+      let isPointerDown = false;
+      let lastPointerUV = null;
+
+      function handlePointerStart(clientX, clientY) {
+        isPointerDown = true;
+        const uv = screenClientToWaterUV(clientX, clientY);
+        lastPointerUV = uv;
+
+        if (state.viewMode === 'aquarium') {
+          if (uv.u >= 0.0 && uv.u <= 1.0 && uv.v >= 0.0 && uv.v <= 1.0) {
+            spawnAquariumItem(uv.u, uv.v, true);
+          }
+          return;
+        }
+
+        if (uv.u >= 0 && uv.u <= 1 && uv.v >= 0 && uv.v <= 1) {
+          if (state.interactionMode === 'shockwave') {
+            addRipple(uv.u, uv.v, 0.11, state.splashStrength * 1.15, 1);
+            pushBuoysFromRipple(uv.u, uv.v, state.splashStrength * 1.8);
+          } else {
+            addRipple(uv.u, uv.v, 0.036, state.splashStrength * 0.65, 0);
+            pushBuoysFromRipple(uv.u, uv.v, state.splashStrength);
+          }
+        }
+      }
+
+      function handlePointerMove(clientX, clientY) {
+        const uv = screenClientToWaterUV(clientX, clientY);
+
+        if (state.viewMode === 'aquarium') {
+          if (isPointerDown && uv.u >= 0.0 && uv.u <= 1.0 && uv.v >= 0.0 && uv.v <= 1.0) {
+            spawnAquariumItem(uv.u, uv.v, false);
+            lastPointerUV = uv;
+          }
+          return;
+        }
+
+        if (!isPointerDown && state.interactionMode !== 'stream') return;
+        if (uv.u < 0 || uv.u > 1 || uv.v < 0 || uv.v > 1) return;
+
+        if (isPointerDown) {
+          if (state.interactionMode === 'shockwave') {
+            if (!lastPointerUV || Math.hypot(uv.u - lastPointerUV.u, uv.v - lastPointerUV.v) > 0.06) {
+              addRipple(uv.u, uv.v, 0.09, state.splashStrength * 0.85, 1);
+              pushBuoysFromRipple(uv.u, uv.v, state.splashStrength);
+              lastPointerUV = uv;
+            }
+          } else {
+            // Ciągły ślad (wake) podczas przeciągania po wodzie
+            addRipple(uv.u, uv.v, 0.026, state.splashStrength * 0.28, 0);
+            pushBuoysFromRipple(uv.u, uv.v, state.splashStrength * 0.35);
+            lastPointerUV = uv;
+          }
+        } else if (state.interactionMode === 'stream') {
+          // W trybie "Ciągły strumień" samo przesuwanie kursora tworzy delikatny ślad
+          addRipple(uv.u, uv.v, 0.022, state.splashStrength * 0.18, 0);
+        }
+      }
+
+      function handlePointerEnd() {
+        isPointerDown = false;
+        lastPointerUV = null;
+      }
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 0) handlePointerStart(e.clientX, e.clientY);
+      });
+      window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', handlePointerEnd);
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          const t = e.touches[0];
+          handlePointerStart(t.clientX, t.clientY);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          const t = e.touches[0];
+          handlePointerMove(t.clientX, t.clientY);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', handlePointerEnd);
+
+      // =========================================================================
+      // RESPONSYWNY ROZMIAR CANVASU (DPR / Retina)
+      // =========================================================================
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.floor(window.innerWidth * dpr);
+        const height = Math.floor(window.innerHeight * dpr);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // =========================================================================
+      // GŁÓWNA PĘTLA RENDEROWANIA (60 FPS)
+      // =========================================================================
+      let lastFrameTime = performance.now();
+      let frameCount = 0;
+      let lastFpsUpdate = lastFrameTime;
+      const fpsCounterEl = document.getElementById('fpsCounter');
+
+      function renderAquariumScene() {
+        gl.useProgram(aquariumProgram);
+        bindQuad(aquariumProgram);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, aqSurfaceTex);
+        gl.uniform1i(gl.getUniformLocation(aquariumProgram, 'u_surfaceTex'), 0);
+
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, aqRigidsTex);
+        gl.uniform1i(gl.getUniformLocation(aquariumProgram, 'u_rigidsTex'), 1);
+
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, aqParticlesTex);
+        gl.uniform1i(gl.getUniformLocation(aquariumProgram, 'u_particlesTex'), 2);
+
+        gl.uniform2f(gl.getUniformLocation(aquariumProgram, 'u_resolution'), canvas.width, canvas.height);
+        gl.uniform1f(gl.getUniformLocation(aquariumProgram, 'u_time'), state.time);
+        gl.uniform1f(gl.getUniformLocation(aquariumProgram, 'u_waterLevel'), aquarium.effectiveWaterLevel);
+        gl.uniform1f(gl.getUniformLocation(aquariumProgram, 'u_sunAngle'), state.sunAngle);
+        gl.uniform1f(gl.getUniformLocation(aquariumProgram, 'u_clarity'), state.clarity);
+        gl.uniform1f(gl.getUniformLocation(aquariumProgram, 'u_causticsIntensity'), state.causticsIntensity);
+        gl.uniform1f(gl.getUniformLocation(aquariumProgram, 'u_windRipples'), state.windRipples);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+
+      function renderScene() {
+        if (state.viewMode === 'aquarium') {
+          renderAquariumScene();
+          return;
+        }
+
+        gl.useProgram(renderProgram);
+        bindQuad(renderProgram);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, targetA.texture);
+        gl.uniform1i(gl.getUniformLocation(renderProgram, 'u_waterTex'), 0);
+
+        gl.uniform2f(gl.getUniformLocation(renderProgram, 'u_resolution'), canvas.width, canvas.height);
+        gl.uniform2f(gl.getUniformLocation(renderProgram, 'u_texelSize'), 1.0 / SIM_RES, 1.0 / SIM_RES);
+        gl.uniform1f(gl.getUniformLocation(renderProgram, 'u_time'), state.time);
+
+        gl.uniform1f(gl.getUniformLocation(renderProgram, 'u_sunAngle'), state.sunAngle);
+        gl.uniform1f(gl.getUniformLocation(renderProgram, 'u_waterDepth'), state.waterDepth);
+        gl.uniform1f(gl.getUniformLocation(renderProgram, 'u_clarity'), state.clarity);
+        gl.uniform1f(gl.getUniformLocation(renderProgram, 'u_causticsIntensity'), state.causticsIntensity);
+        gl.uniform1f(gl.getUniformLocation(renderProgram, 'u_windRipples'), state.windRipples);
+        gl.uniform1i(gl.getUniformLocation(renderProgram, 'u_floorType'), state.floorType);
+
+        gl.uniform3fv(gl.getUniformLocation(renderProgram, 'u_deepColor'), state.deepColor);
+        gl.uniform3fv(gl.getUniformLocation(renderProgram, 'u_shallowColor'), state.shallowColor);
+        gl.uniform3fv(gl.getUniformLocation(renderProgram, 'u_skyTopColor'), state.skyTopColor);
+        gl.uniform3fv(gl.getUniformLocation(renderProgram, 'u_skyHorizonColor'), state.skyHorizonColor);
+        gl.uniform3fv(gl.getUniformLocation(renderProgram, 'u_sunColor'), state.sunColor);
+
+        // Przekazanie danych boi 2.5D
+        gl.uniform1i(gl.getUniformLocation(renderProgram, 'u_buoysEnabled'), state.buoysEnabled ? 1 : 0);
+        gl.uniform4f(gl.getUniformLocation(renderProgram, 'u_buoy0'), buoys[0].x, buoys[0].y, buoys[0].h, buoys[0].radius);
+        gl.uniform4f(gl.getUniformLocation(renderProgram, 'u_buoy1'), buoys[1].x, buoys[1].y, buoys[1].h, buoys[1].radius);
+        gl.uniform4f(gl.getUniformLocation(renderProgram, 'u_buoy2'), buoys[2].x, buoys[2].y, buoys[2].h, buoys[2].radius);
+        gl.uniform4f(gl.getUniformLocation(renderProgram, 'u_buoyNormals'), buoys[0].nx, buoys[0].ny, buoys[1].nx, buoys[1].ny);
+        gl.uniform2f(gl.getUniformLocation(renderProgram, 'u_buoyNormal2'), buoys[2].nx, buoys[2].ny);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+
+      function animate(now) {
+        const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = now;
+        state.time += dt;
+
+        // Licznik FPS
+        frameCount++;
+        if (now - lastFpsUpdate >= 500) {
+          const fps = Math.round((frameCount * 1000) / (now - lastFpsUpdate));
+          fpsCounterEl.textContent = `${fps} FPS`;
+          frameCount = 0;
+          lastFpsUpdate = now;
+        }
+
+        if (state.viewMode === 'aquarium') {
+          // Deszcz w trybie przekroju od przodu
+          if (state.rainEnabled && state.time - state.lastRainTime > 0.22) {
+            state.lastRainTime = state.time;
+            if (aquarium.particles.length < MAX_PARTICLES - 20) {
+              aquarium.particles.push({
+                type: 1,
+                x: 0.05 + Math.random() * 0.90,
+                y: 0.96,
+                vx: (Math.random() - 0.5) * 0.03,
+                vy: -0.35 - Math.random() * 0.15,
+                size: 0.006,
+                isSplash: true // Deszcz nie przepełnia akwarium samoczynnie
+              });
+            }
+          }
+
+          // Ciągłe przytrzymanie przycisku myszy w trybie wody lub piasku
+          if (isPointerDown && lastPointerUV && (state.aquariumTool === 'water' || state.aquariumTool === 'sand' || state.aquariumTool === 'stir')) {
+            if (lastPointerUV.u >= 0 && lastPointerUV.u <= 1 && lastPointerUV.v >= 0 && lastPointerUV.v <= 1) {
+              spawnAquariumItem(lastPointerUV.u, lastPointerUV.v, false);
+            }
+          }
+
+          stepAquariumPhysics(dt);
+          renderScene();
+          requestAnimationFrame(animate);
+          return;
+        }
+
+        // Automatyczne krople deszczu (tryb Basen)
+        if (state.rainEnabled) {
+          const rainInterval = state.preset === 'storm' ? 0.07 : 0.36;
+          if (state.time - state.lastRainTime > rainInterval) {
+            state.lastRainTime = state.time;
+            const rx = 0.06 + Math.random() * 0.88;
+            const ry = 0.06 + Math.random() * 0.88;
+            const rSize = state.preset === 'storm' ? 0.025 + Math.random() * 0.015 : 0.022;
+            const rStrength = state.preset === 'storm' ? 0.28 : 0.16;
+            addRipple(rx, ry, rSize, rStrength, 0);
+          }
+        }
+
+        // 2 podkroki fizyki fal na klatkę dla szybkiej i płynnej propagacji
+        stepWaterPhysics();
+        stepWaterPhysics();
+
+        // Aktualizacja pozycji i drgań obiektów pływających
+        updateBuoys(dt);
+
+        // Renderowanie głównej sceny 2.5D
+        renderScene();
+
+        requestAnimationFrame(animate);
+      }
+
+      // =========================================================================
+      // OBSŁUGA INTERFEJSU UŻYTKOWNIKA (UI W JĘZYKU POLSKIM)
+      // =========================================================================
+      const controlPanel = document.getElementById('controlPanel');
+      const togglePanelBtn = document.getElementById('togglePanelBtn');
+      const panelIcon = document.getElementById('panelIcon');
+      const togglePanelText = document.getElementById('togglePanelText');
+      let isPanelOpen = true;
+
+      togglePanelBtn.addEventListener('click', () => {
+        isPanelOpen = !isPanelOpen;
+        if (isPanelOpen) {
+          controlPanel.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+          controlPanel.classList.add('opacity-100', 'scale-100');
+          panelIcon.style.transform = 'rotate(0deg)';
+          togglePanelText.textContent = 'Ustawienia';
+        } else {
+          controlPanel.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+          controlPanel.classList.remove('opacity-100', 'scale-100');
+          panelIcon.style.transform = 'rotate(90deg)';
+          togglePanelText.textContent = 'Rozwiń';
+        }
+      });
+
+      // Powiadomienie Toast
+      const toastEl = document.getElementById('toastMsg');
+      let toastTimeout = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      // Suwaki
+      const dampingSlider = document.getElementById('dampingSlider');
+      const dampingVal = document.getElementById('dampingVal');
+      dampingSlider.addEventListener('input', (e) => {
+        state.damping = parseFloat(e.target.value);
+        dampingVal.textContent = state.damping.toFixed(3);
+      });
+
+      const strengthSlider = document.getElementById('strengthSlider');
+      const strengthVal = document.getElementById('strengthVal');
+      strengthSlider.addEventListener('input', (e) => {
+        state.splashStrength = parseFloat(e.target.value);
+        strengthVal.textContent = state.splashStrength.toFixed(2);
+      });
+
+      const sunSlider = document.getElementById('sunSlider');
+      const sunVal = document.getElementById('sunVal');
+      sunSlider.addEventListener('input', (e) => {
+        state.sunAngle = parseFloat(e.target.value);
+        sunVal.textContent = `${state.sunAngle}°`;
+      });
+
+      const depthSlider = document.getElementById('depthSlider');
+      const depthVal = document.getElementById('depthVal');
+      depthSlider.addEventListener('input', (e) => {
+        state.waterDepth = parseFloat(e.target.value);
+        depthVal.textContent = `${state.waterDepth.toFixed(2)} m`;
+      });
+
+      const claritySlider = document.getElementById('claritySlider');
+      const clarityVal = document.getElementById('clarityVal');
+      claritySlider.addEventListener('input', (e) => {
+        const pct = parseInt(e.target.value, 10);
+        state.clarity = pct / 100;
+        clarityVal.textContent = `${pct}%`;
+      });
+
+      const causticsSlider = document.getElementById('causticsSlider');
+      const causticsVal = document.getElementById('causticsVal');
+      causticsSlider.addEventListener('input', (e) => {
+        state.causticsIntensity = parseFloat(e.target.value);
+        causticsVal.textContent = state.causticsIntensity.toFixed(2);
+      });
+
+      const windSlider = document.getElementById('windSlider');
+      const windVal = document.getElementById('windVal');
+      windSlider.addEventListener('input', (e) => {
+        state.windRipples = parseFloat(e.target.value);
+        windVal.textContent = state.windRipples.toFixed(2);
+      });
+
+      // Przełączniki
+      document.getElementById('rainToggle').addEventListener('change', (e) => {
+        state.rainEnabled = e.target.checked;
+      });
+
+      document.getElementById('buoysToggle').addEventListener('change', (e) => {
+        state.buoysEnabled = e.target.checked;
+      });
+
+      // Przycisk resetowania wody
+      document.getElementById('resetWaterBtn').addEventListener('click', () => {
+        if (state.viewMode === 'aquarium') {
+          aquarium.waveH.fill(0);
+          aquarium.waveV.fill(0);
+          showToast('Tafla wody w akwarium została uspokojona');
+        } else {
+          clearWaterTargets();
+          showToast('Tafla wody została uspokojona');
+        }
+      });
+
+      // Przełącznik trybu widoku: Basen z góry vs Przekrój od przodu (Akwarium)
+      const viewBtns = document.querySelectorAll('.view-btn');
+      const aquariumControlsEl = document.getElementById('aquariumControls');
+      const poolOnlyControlsEl = document.getElementById('poolOnlyControls');
+      const depthSliderWrapper = document.getElementById('depthSliderWrapper');
+      const buoysToggleWrapper = document.getElementById('buoysToggleWrapper');
+      const hintTextEl = document.getElementById('hintText');
+
+      viewBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetView = btn.dataset.view;
+          if (state.viewMode === targetView) return;
+          state.viewMode = targetView;
+
+          viewBtns.forEach(b => {
+            b.classList.remove('bg-sky-500', 'text-slate-950', 'font-semibold', 'shadow');
+            b.classList.add('text-slate-300', 'font-medium');
+          });
+          btn.classList.add('bg-sky-500', 'text-slate-950', 'font-semibold', 'shadow');
+          btn.classList.remove('text-slate-300', 'font-medium');
+
+          if (targetView === 'aquarium') {
+            aquariumControlsEl.classList.remove('hidden');
+            poolOnlyControlsEl.classList.add('hidden');
+            depthSliderWrapper.classList.add('hidden');
+            buoysToggleWrapper.classList.add('hidden');
+            hintTextEl.textContent = 'Wybierz materiał (Woda, Piach, Kamień, Cegła, Drewno) i kliknij lub przeciągnij nad akwarium.';
+            showToast('Widok: Przekrój 2.5D od przodu (Akwarium)');
+          } else {
+            aquariumControlsEl.classList.add('hidden');
+            poolOnlyControlsEl.classList.remove('hidden');
+            depthSliderWrapper.classList.remove('hidden');
+            buoysToggleWrapper.classList.remove('hidden');
+            hintTextEl.textContent = 'Kliknij lub przeciągnij kursorem po tafli wody, aby wywołać fale i załamanie światła.';
+            showToast('Widok: Basen 2.5D z góry');
+          }
+        });
+      });
+
+      // Wybór narzędzia do wrzucania w trybie Przekrój od przodu (Akwarium)
+      const aqToolBtns = document.querySelectorAll('.aq-tool-btn');
+      aqToolBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.aquariumTool = btn.dataset.tool;
+          aqToolBtns.forEach(b => {
+            b.classList.remove('bg-sky-500/30', 'border-sky-400/60', 'text-white', 'font-semibold');
+            b.classList.add('bg-white/5', 'border-white/10', 'text-slate-300', 'font-medium');
+          });
+          btn.classList.add('bg-sky-500/30', 'border-sky-400/60', 'text-white', 'font-semibold');
+          btn.classList.remove('bg-white/5', 'border-white/10', 'text-slate-300', 'font-medium');
+        });
+      });
+
+      // Spuszczanie części wody oraz całkowite opróżnianie zbiornika
+      document.getElementById('drainWaterBtn').addEventListener('click', () => {
+        aquarium.baseWaterVolume = Math.max(0.0, aquarium.baseWaterVolume - 0.12);
+        disturbAquariumSurface(0.5, 0.25, 0.4);
+        showToast('Spuszczono część wody ze zbiornika');
+      });
+
+      document.getElementById('clearAquariumBtn').addEventListener('click', () => {
+        resetAquarium(false);
+        showToast('Zbiornik został całkowicie opróżniony — możesz nalać własną wodę!');
+      });
+
+      // Przyciski trybu interakcji
+      const modeBtns = document.querySelectorAll('.mode-btn');
+      modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.interactionMode = btn.dataset.mode;
+          modeBtns.forEach(b => {
+            b.classList.remove('bg-sky-500', 'text-slate-950', 'font-semibold', 'shadow');
+            b.classList.add('text-slate-300');
+          });
+          btn.classList.add('bg-sky-500', 'text-slate-950', 'font-semibold', 'shadow');
+          btn.classList.remove('text-slate-300');
+        });
+      });
+
+      // Przyciski presetów
+      const presetBtns = document.querySelectorAll('.preset-btn');
+      function applyPreset(presetKey, labelText) {
+        const p = presets[presetKey];
+        if (!p) return;
+
+        state.preset = presetKey;
+        state.damping = p.damping;
+        state.splashStrength = p.splashStrength;
+        state.sunAngle = p.sunAngle;
+        state.waterDepth = p.waterDepth;
+        state.clarity = p.clarity;
+        state.causticsIntensity = p.causticsIntensity;
+        state.windRipples = p.windRipples;
+        state.floorType = p.floorType;
+        state.deepColor = [...p.deepColor];
+        state.shallowColor = [...p.shallowColor];
+        state.skyTopColor = [...p.skyTopColor];
+        state.skyHorizonColor = [...p.skyHorizonColor];
+        state.sunColor = [...p.sunColor];
+
+        // Aktualizacja suwaków w UI
+        dampingSlider.value = p.damping;
+        dampingVal.textContent = p.damping.toFixed(3);
+
+        strengthSlider.value = p.splashStrength;
+        strengthVal.textContent = p.splashStrength.toFixed(2);
+
+        sunSlider.value = p.sunAngle;
+        sunVal.textContent = `${p.sunAngle}°`;
+
+        depthSlider.value = p.waterDepth;
+        depthVal.textContent = `${p.waterDepth.toFixed(2)} m`;
+
+        const clarityPct = Math.round(p.clarity * 100);
+        claritySlider.value = clarityPct;
+        clarityVal.textContent = `${clarityPct}%`;
+
+        causticsSlider.value = p.causticsIntensity;
+        causticsVal.textContent = p.causticsIntensity.toFixed(2);
+
+        windSlider.value = p.windRipples;
+        windVal.textContent = p.windRipples.toFixed(2);
+
+        if (labelText) {
+          showToast(`Wybrano scenerię: ${labelText}`);
+        }
+      }
+
+      presetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          presetBtns.forEach(b => {
+            b.classList.remove('active', 'bg-sky-500/25', 'border-sky-400/50', 'text-white');
+            b.classList.add('bg-white/5', 'border-white/10', 'text-slate-300');
+          });
+          btn.classList.add('active', 'bg-sky-500/25', 'border-sky-400/50', 'text-white');
+          btn.classList.remove('bg-white/5', 'border-white/10', 'text-slate-300');
+
+          applyPreset(btn.dataset.preset, btn.textContent.trim());
+        });
+      });
+
+      // Start symulacji po pełnym załadowaniu okna + początkowy efektowny plusk powitalny
+      window.onload = function () {
+        resizeCanvas();
+        setTimeout(() => {
+          addRipple(0.48, 0.52, 0.055, 0.42, 0);
+          pushBuoysFromRipple(0.48, 0.52, 0.45);
+        }, 120);
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
