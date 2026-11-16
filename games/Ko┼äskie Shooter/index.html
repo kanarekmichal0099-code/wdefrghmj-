@@ -701,7 +701,7 @@
         // ============================================================================
         const canvas = document.getElementById('gameCanvas');
         const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -978,8 +978,8 @@
         const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.2);
         dirLight.position.set(110, 180, 90);
         dirLight.castShadow = true;
-        dirLight.shadow.mapSize.width = 2048;
-        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
         dirLight.shadow.camera.near = 15;
         dirLight.shadow.camera.far = 480;
         const d = 195;
@@ -4267,7 +4267,6 @@
                 muzzlePoint,
                 botMuzzleFlash,
                 guns,
-                weaponRig,
                 flashMats: [matCoat, matMuzzle, matVest, matPouch],
                 skinName: skin.name,
                 legs: { legL, legR },

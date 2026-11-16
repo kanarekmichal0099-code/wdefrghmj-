@@ -27,111 +27,15 @@
     <!-- 3D Canvas Container -->
     <div id="canvas-container"></div>
 
-    <!-- UI Overlay Layer -->
-    <div class="relative z-10 pointer-events-none w-full h-full flex flex-col justify-between p-4 md:p-6">
-        
-        <!-- Top Header Bar -->
-        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pointer-events-auto">
-            <div class="glass-panel px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-amber-600/30 border border-amber-500/50 flex items-center justify-center text-amber-400 font-bold text-lg">
-                    <i class="fa-solid fa-crosshairs"></i>
-                </div>
-                <div>
-                    <h1 class="text-lg font-bold tracking-wide text-white">AK-47 Kalashnikov</h1>
-                    <p class="text-xs text-slate-400">Interaktywny Model Proceduralny 3D • Cal. 7.62x39mm</p>
-                </div>
-            </div>
-
-            <!-- Quick Toggles -->
-            <div class="glass-panel px-4 py-2 rounded-2xl shadow-2xl flex items-center gap-2">
-                <button id="btn-bolt" onclick="rackBolt()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 transition flex items-center gap-2 border border-amber-500/40">
-                    <i class="fa-solid fa-gun"></i> Przeładuj
-                </button>
-                <button id="btn-wireframe" onclick="toggleWireframe()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
-                    <i class="fa-solid fa-cube"></i> Siatka
-                </button>
-                <button id="btn-lighting" onclick="toggleLightingMode()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
-                    <i class="fa-solid fa-lightbulb"></i> <span id="lighting-label">Studio</span>
-                </button>
-                <button onclick="resetCamera()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition flex items-center gap-2 border border-slate-700">
-                    <i class="fa-solid fa-camera-rotate"></i> Reset
-                </button>
-            </div>
-        </header>
-
-        <!-- Main Content Grid / Sidebars -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 my-auto pointer-events-none">
-            
-            <!-- Left Panel: Component Inspection & Specs -->
-            <div class="md:col-span-1 pointer-events-auto flex flex-col gap-4 max-h-[75vh] overflow-y-auto custom-scrollbar pr-1">
-                <div class="glass-panel p-5 rounded-2xl shadow-2xl">
-                    <h2 class="text-sm font-semibold text-amber-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-                        <i class="fa-solid fa-list-check"></i> Inspekcja Komponentów
-                    </h2>
-                    <div id="parts-list" class="flex flex-col gap-2">
-                        <!-- Dynamic parts buttons populated by JS -->
-                    </div>
-                </div>
-
-                <!-- Exploded View Slider -->
-                <div class="glass-panel p-5 rounded-2xl shadow-2xl">
-                    <div class="flex justify-between items-center mb-2">
-                        <label for="explode-slider" class="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                            <i class="fa-solid fa-arrows-split-up-and-left"></i> Widok Rozstrzelony
-                        </label>
-                        <span id="explode-value" class="text-xs font-mono text-amber-400">0%</span>
-                    </div>
-                    <input id="explode-slider" type="range" min="0" max="100" value="0" oninput="updateExplodedView(this.value)" class="w-full accent-amber-500 bg-slate-700 rounded-lg appearance-none h-2 cursor-pointer">
-                </div>
-            </div>
-
-            <!-- Spacer for Center 3D view -->
-            <div class="hidden md:block md:col-span-2"></div>
-
-            <!-- Right Panel: Specifications & Info Card -->
-            <div class="md:col-span-1 pointer-events-auto">
-                <div class="glass-panel p-5 rounded-2xl shadow-2xl flex flex-col gap-4">
-                    <div>
-                        <h2 id="info-title" class="text-base font-bold text-white mb-1">Karabinek AK-47</h2>
-                        <p id="info-subtitle" class="text-xs text-amber-400 font-medium">Automat Kałasznikowa wz. 1947</p>
-                    </div>
-                    <p id="info-desc" class="text-xs text-slate-300 leading-relaxed">
-                        Kliknij na dowolną część modelu na liście po lewej stronie, aby dowiedzieć się więcej o jej konstrukcji, historii i specyfikacji technicznej.
-                    </p>
-                    <div class="border-t border-slate-700/60 pt-3 flex flex-col gap-2">
-                        <div class="flex justify-between text-xs">
-                            <span class="text-slate-400">Masa (bez magazynka):</span>
-                            <span class="font-mono text-slate-200">3.47 kg</span>
-                        </div>
-                        <div class="flex justify-between text-xs">
-                            <span class="text-slate-400">Długość całkowita:</span>
-                            <span class="font-mono text-slate-200">870 mm</span>
-                        </div>
-                        <div class="flex justify-between text-xs">
-                            <span class="text-slate-400">Prędkość początkowa:</span>
-                            <span class="font-mono text-slate-200">715 m/s</span>
-                        </div>
-                        <div class="flex justify-between text-xs">
-                            <span class="text-slate-400">Szybkostrzelność:</span>
-                            <span class="font-mono text-slate-200">600 strz./min</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Bottom Footer Bar -->
-        <footer class="flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-400 glass-panel px-4 py-2.5 rounded-xl pointer-events-auto shadow-xl">
-            <div class="flex items-center gap-2">
-                <i class="fa-solid fa-circle-info text-amber-400"></i>
-                <span>Obrót: Lewy przycisk myszy | Przesunięcie: Prawy przycisk myszy | Zoom: Rolka</span>
-            </div>
-            <div class="flex items-center gap-3">
-                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Silnik 3D Aktywny</span>
-            </div>
-        </footer>
-
+    <!-- Hidden compatibility hooks for the removed HUD -->
+    <div style="display:none;">
+        <div id="parts-list"></div>
+        <div id="info-title"></div>
+        <div id="info-subtitle"></div>
+        <div id="info-desc"></div>
+        <div id="explode-value"></div>
+        <div id="lighting-label"></div>
+        <button id="btn-wireframe"></button>
     </div>
 
     <!-- Notification / Message Box -->
@@ -284,7 +188,7 @@
 
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -353,7 +257,7 @@
                 directionalLight.color.set(0xfff8ef);
                 directionalLight.intensity = 2.0;
                 rimLight.color.set(0x60a5fa);
-                label.innerText = "Studio";
+                if (label) label.innerText = "Studio";
                 showNotification("Oświetlenie studyjne");
             } else if (lightingMode === 1) {
                 scene.background.set(0x04070d);
@@ -363,7 +267,7 @@
                 directionalLight.color.set(0x7dd3fc);
                 directionalLight.intensity = 2.2;
                 rimLight.color.set(0x3b82f6);
-                label.innerText = "Taktyczne";
+                if (label) label.innerText = "Taktyczne";
                 showNotification("Oświetlenie taktyczne");
             } else {
                 scene.background.set(0x170d07);
@@ -373,7 +277,7 @@
                 directionalLight.color.set(0xfb923c);
                 directionalLight.intensity = 2.3;
                 rimLight.color.set(0xfef08a);
-                label.innerText = "Zachód słońca";
+                if (label) label.innerText = "Zachód słońca";
                 showNotification("Oświetlenie pustynne");
             }
         }
@@ -870,6 +774,7 @@
         // --- UI & Interaction ---
         function populatePartsList() {
             const listContainer = document.getElementById('parts-list');
+            if (!listContainer) return;
             listContainer.innerHTML = '';
 
             for (const [key, val] of Object.entries(partInfo)) {
@@ -885,9 +790,13 @@
             const info = partInfo[partId];
             if (!info) return;
 
-            document.getElementById('info-title').innerText = info.title;
-            document.getElementById('info-subtitle').innerText = info.subtitle;
-            document.getElementById('info-desc').innerText = info.desc;
+            const titleEl = document.getElementById('info-title');
+            const subtitleEl = document.getElementById('info-subtitle');
+            const descEl = document.getElementById('info-desc');
+
+            if (titleEl) titleEl.innerText = info.title;
+            if (subtitleEl) subtitleEl.innerText = info.subtitle;
+            if (descEl) descEl.innerText = info.desc;
 
             const targetGroup = parts[partId];
             if (targetGroup) {
@@ -906,7 +815,8 @@
         // --- Fixed Exploded View Animation (Relative to Base Positions) ---
         function updateExplodedView(val) {
             const f = val / 100;
-            document.getElementById('explode-value').innerText = `${val}%`;
+            const explodeValue = document.getElementById('explode-value');
+            if (explodeValue) explodeValue.innerText = `${val}%`;
 
             const offsets = {
                 stock:        new THREE.Vector3(-f * 2.8, 0, 0),
@@ -931,12 +841,16 @@
         function toggleWireframe() {
             isWireframe = !isWireframe;
             const btn = document.getElementById('btn-wireframe');
-            if (isWireframe) {
-                btn.classList.add('bg-amber-600/40', 'border-amber-500', 'text-amber-300');
-                showNotification("Włączono widok siatki (Wireframe)");
+            if (btn) {
+                if (isWireframe) {
+                    btn.classList.add('bg-amber-600/40', 'border-amber-500', 'text-amber-300');
+                    showNotification("Włączono widok siatki (Wireframe)");
+                } else {
+                    btn.classList.remove('bg-amber-600/40', 'border-amber-500', 'text-amber-300');
+                    showNotification("Wyłączono widok siatki");
+                }
             } else {
-                btn.classList.remove('bg-amber-600/40', 'border-amber-500', 'text-amber-300');
-                showNotification("Wyłączono widok siatki");
+                showNotification(isWireframe ? "Włączono widok siatki (Wireframe)" : "Wyłączono widok siatki");
             }
 
             scene.traverse((child) => {

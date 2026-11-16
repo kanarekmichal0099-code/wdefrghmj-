@@ -1,46 +1,1856 @@
-
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title></title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: black;
-    }
-
-    img {
-      width: 100vw;
-      height: 100vh;
-      object-fit: contain;
-      display: block;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HyperFluid Lab — Symulator Fizyki Cieczy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        lab: {
+                            950: '#04060b',
+                            900: '#090d16',
+                            800: '#111827',
+                            700: '#1e293b',
+                            accent: '#38bdf8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #04060b;
+            color: #e2e8f0;
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.35);
+            border-radius: 9999px;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(30, 41, 59, 0.9);
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+            border: 2px solid #090d16;
+            transition: transform 0.1s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        .glass-panel {
+            background: rgba(8, 12, 22, 0.78);
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            border: 1px solid rgba(125, 211, 252, 0.18);
+            box-shadow: 0 14px 40px -6px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .mat-btn {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .mat-btn.active {
+            border-color: #38bdf8;
+            background: linear-gradient(180deg, rgba(56, 189, 248, 0.22), rgba(14, 165, 233, 0.08));
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.32), inset 0 0 10px rgba(56, 189, 248, 0.2);
+            transform: translateY(-1px);
+        }
+        #simCanvas {
+            display: block;
+            flex: none;
+            cursor: crosshair;
+            image-rendering: auto;
+        }
+    </style>
 </head>
-<body>
-  <img src="opraz.png" alt="">
+<body class="relative flex flex-col w-screen h-screen overflow-hidden">
+<header class="relative z-20 shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 pt-3 pb-3">
+            <!-- Logo Gemini 4 Hydrogen -->
+            <div class="glass-panel pointer-events-auto flex items-center gap-3 px-3.5 py-2 rounded-2xl">
+                <div class="relative flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500/30 to-indigo-500/20 border border-sky-400/50 text-sky-300 shadow-[0_0_15px_rgba(56,189,248,0.25)]">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                    </svg>
+                    <span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-sm font-bold tracking-wide text-slate-100 leading-tight">HYPER<span class="text-sky-400">FLUID</span></h1>
+                        <span class="px-1.5 py-0.5 text-[9px] font-mono font-semibold rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">G4 HYDROGEN</span>
+                    </div>
+                    <p class="text-[10px] font-mono text-slate-400 uppercase tracking-widest">Silnik PBR & Termodynamika</p>
+                </div>
+            </div>
 
-  <audio id="audio" src="sound.mp3" loop autoplay></audio>
+            <!-- Telemetria na żywo (FPS, Cząstki, Sonda termiczna pod kursorem) -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <div class="glass-panel hidden lg:flex items-center gap-3.5 px-3.5 py-2 rounded-2xl font-mono text-xs">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+                        <span class="text-slate-400">FPS:</span>
+                        <span id="fpsCounter" class="font-semibold text-emerald-400">60</span>
+                    </div>
+                    <div class="w-px h-3.5 bg-slate-700/80"></div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-slate-400">Cząstki:</span>
+                        <span id="particleCounter" class="font-semibold text-sky-400">0</span>
+                    </div>
+                    <div class="w-px h-3.5 bg-slate-700/80"></div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-slate-400">Sonda:</span>
+                        <span id="probeMat" class="font-semibold text-slate-200">Pustka</span>
+                        <span id="probeTemp" class="text-amber-300">22°C</span>
+                    </div>
+                </div>
 
-  <script>
-    const audio = document.getElementById("audio");
-    audio.volume = 1;
+                <!-- Przyciski sterowania symulacją -->
+                <div class="glass-panel flex items-center gap-1.5 p-1.5 rounded-2xl">
+                    <button id="btnPause" title="Pauza / Wznów (Spacja)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition">
+                        <span id="pauseIcon">⏸</span>
+                        <span id="pauseText" class="hidden md:inline">Pauza</span>
+                    </button>
+                    <button id="btnClear" title="Wyczyść zbiornik" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/50 transition">
+                        <span>🗑️</span>
+                        <span class="hidden md:inline">Wyczyść</span>
+                    </button>
+                    <button id="btnTogglePanel" title="Pokaż / Ukryj panel parametrów" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-950/70 hover:bg-sky-900/80 text-sky-300 border border-sky-700/50 transition">
+                        <span>⚙️</span>
+                        <span class="hidden md:inline">Parametry</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+<div id="workArea" class="flex flex-col md:flex-row flex-1 min-h-0 gap-3 px-3">
+<div id="canvasContainer" class="relative flex-1 min-w-0 min-h-0 overflow-hidden rounded-2xl border border-sky-400/15 flex items-center justify-center bg-[radial-gradient(ellipse_at_top,#0f172a_0%,#060913_55%,#020408_100%)]">
+        <!-- Subtelna siatka optyczna w tle -->
+        <div class="absolute inset-0 pointer-events-none opacity-20"
+             style="background-image: radial-gradient(rgba(56, 189, 248, 0.22) 1px, transparent 1px); background-size: 28px 28px;">
+        </div>
+        <canvas id="simCanvas"></canvas>
 
-    audio.play().catch(() => {
-      document.addEventListener("click", () => {
-        audio.play();
-      }, { once: true });
+        <!-- Górny pasek telemetryczny HUD -->
+        
+
+        <!-- Boczny panel parametrów fizycznych i scenariuszy -->
+        
+
+        <!-- Komunikat powiadomień (zamiast alert) -->
+        <div id="toastMsg" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-30 opacity-0 transition-opacity duration-300 glass-panel px-4 py-2 rounded-full text-xs font-medium text-sky-300 border border-sky-500/40">
+            Załadowano scenariusz
+        </div>
+
+        <!-- Dolny dok z wyborem substancji i narzędzi -->
+        
+    </div>
+<aside id="settingsDrawer" class="glass-panel relative z-20 shrink-0 w-full md:w-72 max-h-[36vh] md:max-h-none overflow-y-auto rounded-2xl p-4 flex flex-col gap-3.5 transition-all duration-200">
+            <!-- Scenariusze laboratoryjne -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400 font-semibold">🧪 Scenariusze Testowe</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button data-preset="glassworks" class="preset-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700/70 text-left flex items-center gap-1.5 transition">
+                        <span>🔥</span> <span class="truncate">Huta Szkła</span>
+                    </button>
+                    <button data-preset="volcano" class="preset-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700/70 text-left flex items-center gap-1.5 transition">
+                        <span>🌋</span> <span class="truncate">Wulkan i Ocean</span>
+                    </button>
+                    <button data-preset="acidTank" class="preset-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700/70 text-left flex items-center gap-1.5 transition">
+                        <span>☣️</span> <span class="truncate">Kwas vs Metal</span>
+                    </button>
+                    <button data-preset="cryo" class="preset-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700/70 text-left flex items-center gap-1.5 transition">
+                        <span>❄️</span> <span class="truncate">Kriogeneza</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="h-px bg-slate-800/90"></div>
+
+            <!-- Suwaki parametrów w czasie rzeczywistym -->
+            <div class="flex flex-col gap-3">
+                <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400 font-semibold">🎛️ Fizyka Środowiska</span>
+
+                <!-- Rozmiar pędzla -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Rozmiar pędzla / wiru</span>
+                        <span id="valBrush" class="font-mono text-sky-400">6</span>
+                    </div>
+                    <input id="sliderBrush" type="range" min="1" max="18" value="6" class="w-full">
+                </div>
+
+                <!-- Grawitacja -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Grawitacja</span>
+                        <span id="valGravity" class="font-mono text-sky-400">+1.0 G</span>
+                    </div>
+                    <input id="sliderGravity" type="range" min="-1.5" max="2.0" step="0.1" value="1.0" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-500 mt-0.5 font-mono">
+                        <span>Odwrócona</span>
+                        <span>Zero-G</span>
+                        <span>2G</span>
+                    </div>
+                </div>
+
+                <!-- Prędkość symulacji -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Prędkość symulacji</span>
+                        <span id="valSpeed" class="font-mono text-sky-400">100%</span>
+                    </div>
+                    <input id="sliderSpeed" type="range" min="1" max="3" step="1" value="2" class="w-full">
+                </div>
+
+                <!-- Temperatura otoczenia -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Temp. otoczenia</span>
+                        <span id="valTemp" class="font-mono text-amber-400">22°C</span>
+                    </div>
+                    <input id="sliderTemp" type="range" min="-150" max="1100" step="10" value="22" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-500 mt-0.5 font-mono">
+                        <span>-150°C</span>
+                        <span>22°C</span>
+                        <span>1100°C</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="h-px bg-slate-800/90"></div>
+
+            <!-- Informacja o aktywnej substancji -->
+            <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800 text-xs">
+                <div class="flex items-center justify-between mb-1">
+                    <span id="infoName" class="font-semibold text-sky-300">Woda (H₂O)</span>
+                    <span id="infoDensity" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">Gęstość: 1.00</span>
+                </div>
+                <p id="infoDesc" class="text-[11px] text-slate-400 leading-relaxed">
+                    Krystaliczna ciecz z odbiciami Fresnela i absorpcją głębi. Gasi ogień, chłodzi lawę w obsydian i zamarza w kontakcie z ciekłym azotem.
+                </p>
+            </div>
+        </aside>
+</div>
+<footer class="relative z-20 shrink-0 flex justify-center px-3 pb-3 pt-3">
+            <div class="glass-panel pointer-events-auto max-w-full overflow-x-auto rounded-2xl p-2 flex items-center gap-1.5">
+                
+                <!-- Narzędzia specjalne -->
+                <button data-mat="vortex" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="text-base leading-none mb-1">🌀</span>
+                    <span class="text-[10px] font-medium text-cyan-300">Wir</span>
+                </button>
+
+                <button data-mat="torch" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="text-base leading-none mb-1">🔦</span>
+                    <span class="text-[10px] font-medium text-amber-300">Palnik</span>
+                </button>
+
+                <button data-mat="erase" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="text-base leading-none mb-1">🧽</span>
+                    <span class="text-[10px] font-medium text-slate-300">Gumka</span>
+                </button>
+
+                <div class="w-px h-8 bg-slate-700/80 mx-0.5 shrink-0"></div>
+
+                <!-- Ciecze -->
+                <button data-mat="water" class="mat-btn active flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="w-3.5 h-3.5 rounded-full mb-1 bg-gradient-to-br from-cyan-200 via-sky-400 to-blue-700 shadow-[0_0_8px_#38bdf8]"></span>
+                    <span class="text-[10px] font-medium text-slate-100">Woda</span>
+                </button>
+
+                <button data-mat="lava" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="w-3.5 h-3.5 rounded-full mb-1 bg-gradient-to-br from-yellow-200 via-orange-500 to-red-700 shadow-[0_0_10px_#f97316]"></span>
+                    <span class="text-[10px] font-medium text-slate-100">Lawa</span>
+                </button>
+
+                <button data-mat="acid" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="w-3.5 h-3.5 rounded-full mb-1 bg-gradient-to-br from-lime-200 to-emerald-600 shadow-[0_0_10px_#84cc16]"></span>
+                    <span class="text-[10px] font-medium text-slate-100">Kwas</span>
+                </button>
+
+                <button data-mat="slime" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="w-3.5 h-3.5 rounded-full mb-1 bg-gradient-to-br from-fuchsia-300 to-purple-700 shadow-[0_0_8px_#c084fc]"></span>
+                    <span class="text-[10px] font-medium text-slate-100">Szlam</span>
+                </button>
+
+                <button data-mat="oil" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="w-3.5 h-3.5 rounded-full mb-1 bg-gradient-to-br from-amber-500 to-stone-900 shadow-[0_0_6px_#b45309]"></span>
+                    <span class="text-[10px] font-medium text-slate-100">Olej</span>
+                </button>
+
+                <button data-mat="nitrogen" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="w-3.5 h-3.5 rounded-full mb-1 bg-gradient-to-br from-cyan-100 to-cyan-400 shadow-[0_0_10px_#22d3ee]"></span>
+                    <span class="text-[10px] font-medium text-slate-100">Azot</span>
+                </button>
+
+                <div class="w-px h-8 bg-slate-700/80 mx-0.5 shrink-0"></div>
+
+                <!-- Ciała sypkie i stałe z grawitacją -->
+                <button data-mat="sand" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="w-3.5 h-3.5 rounded-full mb-1 bg-gradient-to-br from-amber-200 via-yellow-500 to-amber-700 shadow-[0_0_6px_#f59e0b]"></span>
+                    <span class="text-[10px] font-medium text-amber-200">Piach</span>
+                </button>
+
+                <button data-mat="stone" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="w-3.5 h-3.5 rounded-sm mb-1 bg-gradient-to-br from-slate-400 to-slate-700 border border-slate-500"></span>
+                    <span class="text-[10px] font-medium text-slate-100">Kamień</span>
+                </button>
+
+                <button data-mat="metal" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="w-3.5 h-3.5 rounded-sm mb-1 bg-gradient-to-br from-zinc-100 via-zinc-400 to-zinc-700 border border-zinc-300"></span>
+                    <span class="text-[10px] font-medium text-slate-100">Metal</span>
+                </button>
+
+                <button data-mat="glass" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="w-3.5 h-3.5 rounded-sm mb-1 bg-gradient-to-br from-cyan-100/70 to-sky-400/30 border border-cyan-200/90 shadow-[0_0_6px_rgba(165,243,252,0.4)]"></span>
+                    <span class="text-[10px] font-medium text-cyan-100">Szkło</span>
+                </button>
+
+                <button data-mat="wall" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="w-3.5 h-3.5 rounded-sm mb-1 bg-slate-800 border-2 border-dashed border-slate-400"></span>
+                    <span class="text-[10px] font-medium text-slate-400">Mur</span>
+                </button>
+
+                <button data-mat="fire" class="mat-btn flex flex-col items-center justify-center min-w-[60px] px-2 py-1.5 rounded-xl border border-slate-700/70 bg-slate-900/70 hover:bg-slate-800">
+                    <span class="text-base leading-none mb-1">🔥</span>
+                    <span class="text-[10px] font-medium text-slate-100">Ogień</span>
+                </button>
+
+            </div>
+        </footer>
+
+
+<script>
+/**
+ * ============================================================================
+ * HYPERFLUID LAB — SILNIK GEMINI 4 HYDROGEN (PBR, TERMODYNAMIKA I FIZYKA CIAŁ)
+ * ============================================================================
+ * Ulepszenia architektoniczne:
+ * 1. Pełna fizyka grawitacji dla ciał stałych i sypkich:
+ *    - Kamień, Metal, Szkło oraz Piach podlegają grawitacji! Spadają w powietrzu,
+ *      toną w cieczach zgodnie ze swoją wysoką gęstością (Metal 7.8 > Kamień 2.7 > Szkło 2.5 > Piach 1.6 > Woda 1.0)
+ *      i układają się w naturalne warstwy lub nasypy (Piach ma niski kąt zsypu).
+ *    - Opcjonalny "Mur (Statyczny)" pozwala budować wiszące w powietrzu koryta i naczynia.
+ * 2. Realistyczna termodynamika Szkła i Piasku:
+ *    - Szkło NIE płonie jak drewno! W wysokiej temperaturze (od Lawy, Palnika, Ognia > 780°C)
+ *      rozgrzewa się do pomarańczowo-białego żaru i topi w "Stopione Szkło" (gęstą, żarzącą ciecz),
+ *      które po ostygnięciu z powrotem krzepnie w krystaliczne Szkło.
+ *    - Szok termiczny: gwałtowne schłodzenie gorącego szkła zimną wodą lub azotem powoduje jego pękanie!
+ *    - Piach pod wpływem wysokiej temperatury (Lawa / Palnik > 850°C) stapia się w Stopione Szkło,
+ *      a w kontakcie z wodą nasiąka (wilgotny piach).
+ * 3. Hiperrealistyczny renderer wielowarstwowy (Gemini 4 Hydrogen Aesthetics):
+ *    - Normal-mapping w czasie rzeczywistym (wektor normalny z sąsiednich komórek),
+ *      odbicia zwierciadlane (Specular + Fresnel) na powierzchni wody, szkła, oleju i metalu.
+ *    - Absorpcja światła Beera-Lamberta (głęboka woda przechodzi w szafirowy błękit).
+ *    - Okluzja otoczenia (Ambient Occlusion) dająca miękkie cienie wokół kamieni, metalu i piasku.
+ *    - Dwustopniowy wolumetryczny HDR Bloom dla lawy, stopionego szkła, kwasu i iskier.
+ */
+
+(() => {
+    // --- DEFINICJE TYPÓW SUBSTANCJI ---
+    const MAT = {
+        EMPTY: 0,
+        WATER: 1,
+        LAVA: 2,
+        ACID: 3,
+        SLIME: 4,
+        OIL: 5,
+        NITROGEN: 6,
+        STEAM: 7,
+        SMOKE: 8,
+        FIRE: 9,
+        STONE: 10,
+        METAL: 11,
+        GLASS: 12,
+        OBSIDIAN: 13,
+        ICE: 14,
+        FROST_MIST: 15,
+        SAND: 16,
+        MOLTEN_GLASS: 17,
+        STATIC_WALL: 18
+    };
+
+    // Stany skupienia i zachowania kinematyczne
+    const STATE = {
+        EMPTY: 0,
+        STATIC: 1,   // Nieruchomy mur
+        LIQUID: 2,   // Ciecz
+        GAS: 3,      // Gaz
+        GRANULAR: 4, // Sypkie ciało stałe (Piach - duży kąt rozsypywania)
+        HEAVY_SOLID: 5 // Ciężkie bryły/odłamki podlegające grawitacji (Kamień, Metal, Szkło, Lód, Obsydian)
+    };
+
+    // Właściwości fizyczne, termiczne i optyczne materiałów
+    const MAT_PROPS = {
+        [MAT.EMPTY]:        { name: 'Pustka', state: STATE.EMPTY, density: 0, viscosity: 0, dispersion: 0, baseTemp: 22, conductivity: 0.05, flammable: false, acidResist: 1 },
+        [MAT.WATER]:        { name: 'Woda (H₂O)', state: STATE.LIQUID, density: 1.0, viscosity: 1, dispersion: 6, baseTemp: 20, conductivity: 0.25, flammable: false, acidResist: 0.99,
+                              desc: 'Krystaliczna ciecz z odbiciami Fresnela i absorpcją głębi. Gasi ogień, chłodzi lawę w obsydian i zamarza od azotu.' },
+        [MAT.LAVA]:         { name: 'Lawa Magmowa', state: STATE.LIQUID, density: 3.1, viscosity: 4, dispersion: 2, baseTemp: 1150, conductivity: 0.35, flammable: false, acidResist: 0.98,
+                              desc: 'Rozżarzona magma (1150°C). Topi piach oraz szkło w Stopione Szkło, zapala olej i stygnie w obsydian pod wodą.' },
+        [MAT.ACID]:         { name: 'Kwas Siarkowy', state: STATE.LIQUID, density: 1.25, viscosity: 1, dispersion: 5, baseTemp: 25, conductivity: 0.2, flammable: false, acidResist: 1.0,
+                              desc: 'Silnie żrąca ciecz. Rozpuszcza metal, kamień, piach i szlam (nie reaguje ze szkłem), wydzielając opary.' },
+        [MAT.SLIME]:        { name: 'Bio-Szlam', state: STATE.LIQUID, density: 1.45, viscosity: 7, dispersion: 1, baseTemp: 22, conductivity: 0.15, flammable: true, acidResist: 0.15,
+                              desc: 'Gęsty, lepki polimer o wysokiej kohezji. Powoli spływa po przeszkodach i pali się w wysokiej temperaturze.' },
+        [MAT.OIL]:          { name: 'Ropa / Olej', state: STATE.LIQUID, density: 0.78, viscosity: 2, dispersion: 5, baseTemp: 22, conductivity: 0.15, flammable: true, acidResist: 0.85,
+                              desc: 'Lekka ciecz węglowodorowa z opalizującym filmem. Unosi się na wodzie i gwałtownie płonie.' },
+        [MAT.NITROGEN]:     { name: 'Ciekły Azot (LN₂)', state: STATE.LIQUID, density: 0.81, viscosity: 1, dispersion: 7, baseTemp: -196, conductivity: 0.3, flammable: false, acidResist: 0.95,
+                              desc: 'Ciecz kriogeniczna (-196°C). Zamraża wodę w lód i wywołuje szok termiczny w gorącym szkle.' },
+        [MAT.STEAM]:        { name: 'Para Wodna', state: STATE.GAS, density: -0.4, viscosity: 1, dispersion: 4, baseTemp: 105, conductivity: 0.1, flammable: false, acidResist: 1 },
+        [MAT.SMOKE]:        { name: 'Dym / Opary', state: STATE.GAS, density: -0.5, viscosity: 1, dispersion: 3, baseTemp: 65, conductivity: 0.08, flammable: false, acidResist: 1 },
+        [MAT.FIRE]:         { name: 'Ogień / Plazma', state: STATE.GAS, density: -0.8, viscosity: 1, dispersion: 3, baseTemp: 820, conductivity: 0.35, flammable: false, acidResist: 1 },
+        [MAT.SAND]:         { name: 'Piach Kwarcowy', state: STATE.GRANULAR, density: 1.65, viscosity: 1, dispersion: 0, baseTemp: 22, conductivity: 0.18, flammable: false, acidResist: 0.45,
+                              desc: 'Granulowany piasek z grawitacją. Tworzy naturalne nasypy, nasiąka wodą i topi się w Stopione Szkło powyżej 850°C!' },
+        [MAT.STONE]:        { name: 'Kamień / Skała', state: STATE.HEAVY_SOLID, density: 2.75, viscosity: 1, dispersion: 0, baseTemp: 22, conductivity: 0.22, flammable: false, acidResist: 0.28,
+                              desc: 'Ciężka skała podlegająca grawitacji. Spada w dół, tonie w wodzie i lawie, a kwas powoli ją trawi.' },
+        [MAT.METAL]:        { name: 'Stal / Metal', state: STATE.HEAVY_SOLID, density: 7.85, viscosity: 1, dispersion: 0, baseTemp: 22, conductivity: 0.65, flammable: false, acidResist: 0.35,
+                              desc: 'Bardzo ciężki metal (gęstość 7.85). Opada na samo dno nawet w lawie, doskonale przewodzi ciepło i rozżarza się.' },
+        [MAT.GLASS]:        { name: 'Szkło Krystaliczne', state: STATE.HEAVY_SOLID, density: 2.50, viscosity: 1, dispersion: 0, baseTemp: 22, conductivity: 0.16, flammable: false, acidResist: 1.0,
+                              desc: 'Przezroczyste szkło z grawitacją i odbiciami światła. Nie pali się — powyżej 780°C topi się w płynne Stopione Szkło!' },
+        [MAT.MOLTEN_GLASS]: { name: 'Stopione Szkło', state: STATE.LIQUID, density: 2.40, viscosity: 5, dispersion: 2, baseTemp: 980, conductivity: 0.28, flammable: false, acidResist: 0.95,
+                              desc: 'Lepka, rozżarzona masa szklana (>780°C). Gdy ostygnie poniżej 650°C, krzepnie z powrotem w przezroczyste Szkło!' },
+        [MAT.STATIC_WALL]:  { name: 'Mur Izolacyjny', state: STATE.STATIC, density: 99.0, viscosity: 0, dispersion: 0, baseTemp: 22, conductivity: 0.02, flammable: false, acidResist: 1.0,
+                              desc: 'Statyczna, niezniszczalna przegroda zawieszona w przestrzeni. Idealna do budowy lejków, półek i komór reakcyjnych.' },
+        [MAT.OBSIDIAN]:     { name: 'Obsydian', state: STATE.HEAVY_SOLID, density: 2.60, viscosity: 1, dispersion: 0, baseTemp: 90, conductivity: 0.2, flammable: false, acidResist: 0.75,
+                              desc: 'Ciężkie szkliwo wulkaniczne powstałe z gwałtownego schłodzenia lawy wodą.' },
+        [MAT.ICE]:          { name: 'Lód', state: STATE.HEAVY_SOLID, density: 0.92, viscosity: 1, dispersion: 0, baseTemp: -15, conductivity: 0.25, flammable: false, acidResist: 0.2,
+                              desc: 'Zamarznięta woda (gęstość 0.92 — unosi się na wodzie!). Topi się pod wpływem ciepła.' },
+        [MAT.FROST_MIST]:   { name: 'Zimna Mgła', state: STATE.GAS, density: -0.15, viscosity: 1, dispersion: 3, baseTemp: -45, conductivity: 0.1, flammable: false, acidResist: 1 }
+    };
+
+    const KEY_TO_MAT = {
+        water: MAT.WATER,
+        lava: MAT.LAVA,
+        acid: MAT.ACID,
+        slime: MAT.SLIME,
+        oil: MAT.OIL,
+        nitrogen: MAT.NITROGEN,
+        sand: MAT.SAND,
+        stone: MAT.STONE,
+        metal: MAT.METAL,
+        glass: MAT.GLASS,
+        wall: MAT.STATIC_WALL,
+        fire: MAT.FIRE
+    };
+
+    // --- KONFIGURACJA CANVAS I SIATKI ---
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const container = document.getElementById('canvasContainer');
+
+    // Warstwy offscreen dla silnika Gemini 4 Hydrogen
+    const simCanvas = document.createElement('canvas');
+    const simCtx = simCanvas.getContext('2d');
+    const glowCanvas = document.createElement('canvas');
+    const glowCtx = glowCanvas.getContext('2d');
+    const wideGlowCanvas = document.createElement('canvas');
+    const wideGlowCtx = wideGlowCanvas.getContext('2d');
+
+    let CELL_SIZE = 4;
+    let cols = 0;
+    let rows = 0;
+    let totalCells = 0;
+
+    // Bufory danych siatki (TypedArrays dla 60 FPS)
+    let grid = new Uint8Array(0);
+    let updated = new Uint8Array(0);
+    let tempGrid = new Float32Array(0);
+    let colorSeed = new Uint8Array(0);
+    let lifeGrid = new Uint8Array(0);
+    let velX = new Int8Array(0);
+    let velY = new Int8Array(0);
+    let imgData = null;
+    let buf32 = null;
+
+    // Cząsteczki efektowe (iskry, odłamki szkła, bąbelki)
+    const fxParticles = [];
+
+    // Stan symulacji i kontrolki użytkownika
+    let selectedTool = 'water';
+    let brushRadius = 6;
+    let gravity = 1.0;
+    let simSpeed = 2;
+    let ambientTemp = 22;
+    let isPaused = false;
+    let tickCount = 0;
+
+    const pointer = {
+        down: false,
+        x: 0,
+        y: 0,
+        prevX: 0,
+        prevY: 0,
+        gridX: 0,
+        gridY: 0
+    };
+
+    // --- INICJALIZACJA I RESIZE ---
+    let worldReady = false;
+
+    // Dopasowanie wyświetlania canvasu do sceny (bez zmiany siatki symulacji)
+    function fitCanvas() {
+        const w = container.clientWidth, h = container.clientHeight;
+        if (!w || !h || !canvas.width) return;
+        const k = Math.min(w / canvas.width, h / canvas.height);
+        canvas.style.width = Math.floor(canvas.width * k) + 'px';
+        canvas.style.height = Math.floor(canvas.height * k) + 'px';
+    }
+
+    function initGrid() {
+        // Rozmiar świata ustalany JEDEN raz - zoom/resize okna go nie zmienia
+        CELL_SIZE = 4;
+        if (!worldReady) {
+            const rect = container.getBoundingClientRect();
+            const aspect = Math.max(0.5, Math.min(3, rect.width / Math.max(1, rect.height)));
+            cols = Math.max(80, Math.min(400, Math.round(Math.sqrt(70000 * aspect))));
+            rows = Math.max(60, Math.min(400, Math.round(cols / aspect)));
+            worldReady = true;
+        }
+        totalCells = cols * rows;
+
+        canvas.width = cols * CELL_SIZE;
+        canvas.height = rows * CELL_SIZE;
+
+        simCanvas.width = cols;
+        simCanvas.height = rows;
+        glowCanvas.width = Math.max(1, Math.floor(cols / 2));
+        glowCanvas.height = Math.max(1, Math.floor(rows / 2));
+        wideGlowCanvas.width = Math.max(1, Math.floor(cols / 4));
+        wideGlowCanvas.height = Math.max(1, Math.floor(rows / 4));
+
+        grid = new Uint8Array(totalCells);
+        updated = new Uint8Array(totalCells);
+        tempGrid = new Float32Array(totalCells);
+        colorSeed = new Uint8Array(totalCells);
+        lifeGrid = new Uint8Array(totalCells);
+        velX = new Int8Array(totalCells);
+        velY = new Int8Array(totalCells);
+
+        tempGrid.fill(ambientTemp);
+        for (let i = 0; i < totalCells; i++) {
+            colorSeed[i] = (Math.random() * 255) | 0;
+        }
+
+        imgData = simCtx.createImageData(cols, rows);
+        buf32 = new Uint32Array(imgData.data.buffer);
+        fitCanvas();
+    }
+
+    function idx(x, y) {
+        return y * cols + x;
+    }
+
+    function inBounds(x, y) {
+        return x >= 0 && x < cols && y >= 0 && y < rows;
+    }
+
+    function setCell(x, y, type, customTemp = null) {
+        if (!inBounds(x, y)) return;
+        const i = idx(x, y);
+        grid[i] = type;
+        tempGrid[i] = customTemp !== null ? customTemp : MAT_PROPS[type].baseTemp;
+        colorSeed[i] = (Math.random() * 255) | 0;
+        velX[i] = 0;
+        velY[i] = 0;
+        if (type === MAT.FIRE) lifeGrid[i] = 35 + ((Math.random() * 45) | 0);
+        else if (type === MAT.STEAM) lifeGrid[i] = 140 + ((Math.random() * 100) | 0);
+        else if (type === MAT.SMOKE) lifeGrid[i] = 160 + ((Math.random() * 110) | 0);
+        else if (type === MAT.FROST_MIST) lifeGrid[i] = 90 + ((Math.random() * 70) | 0);
+        else if (type === MAT.NITROGEN) lifeGrid[i] = 180 + ((Math.random() * 75) | 0);
+        else lifeGrid[i] = 0;
+    }
+
+    function swapCells(i1, i2) {
+        const tMat = grid[i1];
+        grid[i1] = grid[i2];
+        grid[i2] = tMat;
+
+        const tTemp = tempGrid[i1];
+        tempGrid[i1] = tempGrid[i2];
+        tempGrid[i2] = tTemp;
+
+        const tSeed = colorSeed[i1];
+        colorSeed[i1] = colorSeed[i2];
+        colorSeed[i2] = tSeed;
+
+        const tLife = lifeGrid[i1];
+        lifeGrid[i1] = lifeGrid[i2];
+        lifeGrid[i2] = tLife;
+
+        const tvx = velX[i1];
+        velX[i1] = velX[i2];
+        velX[i2] = tvx;
+
+        const tvy = velY[i1];
+        velY[i1] = velY[i2];
+        velY[i2] = tvy;
+
+        updated[i1] = 1;
+        updated[i2] = 1;
+    }
+
+    function spawnFX(gx, gy, color, vx, vy, life = 25, size = 2) {
+        if (fxParticles.length > 550) return;
+        fxParticles.push({
+            x: (gx + 0.5) * CELL_SIZE,
+            y: (gy + 0.5) * CELL_SIZE,
+            vx,
+            vy,
+            color,
+            life,
+            maxLife: life,
+            size
+        });
+    }
+
+    // --- APLIKOWANIE NARZĘDZI (PĘDZEL, WIR, PALNIK, GUMKA) ---
+    function applyToolAt(gx, gy) {
+        const r = brushRadius;
+        const rSq = r * r;
+
+        if (selectedTool === 'vortex') {
+            const swirlRadius = r * 2.6;
+            const srSq = swirlRadius * swirlRadius;
+            const dxMove = (pointer.x - pointer.prevX) * 0.25;
+            const dyMove = (pointer.y - pointer.prevY) * 0.25;
+
+            for (let dy = -Math.ceil(swirlRadius); dy <= Math.ceil(swirlRadius); dy++) {
+                for (let dx = -Math.ceil(swirlRadius); dx <= Math.ceil(swirlRadius); dx++) {
+                    const d2 = dx * dx + dy * dy;
+                    if (d2 > srSq || d2 === 0) continue;
+                    const x = gx + dx;
+                    const y = gy + dy;
+                    if (!inBounds(x, y)) continue;
+                    const i = idx(x, y);
+                    const mat = grid[i];
+                    if (mat === MAT.EMPTY || MAT_PROPS[mat].state === STATE.STATIC) continue;
+
+                    const dist = Math.sqrt(d2);
+                    const factor = (1 - dist / swirlRadius);
+                    // Cięższe ciała stałe stawiają większy opór wirowi niż ciecze
+                    const massFactor = (MAT_PROPS[mat].state === STATE.HEAVY_SOLID) ? 0.45 : 1.0;
+                    const tx = Math.round(((-dy / dist) * 4 * factor + dxMove * factor) * massFactor);
+                    const ty = Math.round(((dx / dist) * 4 * factor + dyMove * factor) * massFactor);
+                    velX[i] = Math.max(-6, Math.min(6, velX[i] + tx));
+                    velY[i] = Math.max(-6, Math.min(6, velY[i] + ty));
+
+                    if (Math.random() < 0.35 * factor * massFactor) {
+                        const nx = x + Math.sign(tx);
+                        const ny = y + Math.sign(ty);
+                        if (inBounds(nx, ny)) {
+                            const ni = idx(nx, ny);
+                            const nMat = grid[ni];
+                            if (nMat !== MAT.EMPTY && MAT_PROPS[nMat].state !== STATE.STATIC) {
+                                swapCells(i, ni);
+                            }
+                        }
+                    }
+                }
+            }
+            if (Math.random() < 0.55) {
+                spawnFX(gx + (Math.random() - 0.5) * r, gy + (Math.random() - 0.5) * r, 'rgba(56, 189, 248, 0.8)', (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 18, 2);
+            }
+            return;
+        }
+
+        if (selectedTool === 'torch') {
+            // Palnik plazmowy: gwałtownie podgrzewa materię (topi szkło, piach i lód, gotuje wodę)
+            for (let dy = -r; dy <= r; dy++) {
+                for (let dx = -r; dx <= r; dx++) {
+                    if (dx * dx + dy * dy > rSq) continue;
+                    const x = gx + dx;
+                    const y = gy + dy;
+                    if (!inBounds(x, y)) continue;
+                    const i = idx(x, y);
+                    const mat = grid[i];
+                    if (mat === MAT.EMPTY) {
+                        if (Math.random() < 0.25) setCell(x, y, MAT.FIRE, 1200);
+                    } else if (mat !== MAT.STATIC_WALL) {
+                        tempGrid[i] = Math.min(1600, tempGrid[i] + 180);
+                    }
+                }
+            }
+            if (Math.random() < 0.7) {
+                spawnFX(gx + (Math.random() - 0.5) * r, gy + (Math.random() - 0.5) * r, 'rgba(251, 191, 36, 0.95)', (Math.random() - 0.5) * 2.5, -2 - Math.random() * 2, 16, 2.2);
+            }
+            return;
+        }
+
+        const matType = selectedTool === 'erase' ? MAT.EMPTY : KEY_TO_MAT[selectedTool];
+        const isStatic = matType === MAT.STATIC_WALL;
+
+        for (let dy = -r; dy <= r; dy++) {
+            for (let dx = -r; dx <= r; dx++) {
+                if (dx * dx + dy * dy > rSq) continue;
+                const x = gx + dx;
+                const y = gy + dy;
+                if (!inBounds(x, y)) continue;
+
+                if (selectedTool === 'erase') {
+                    setCell(x, y, MAT.EMPTY);
+                } else if (isStatic) {
+                    setCell(x, y, matType);
+                } else {
+                    // Ciecze, piach, kamienie, metal i szkło spawnują się z naturalnym rozproszeniem i opadają!
+                    const fillProb = (MAT_PROPS[matType].state === STATE.HEAVY_SOLID) ? 0.85 : 0.75;
+                    if (grid[idx(x, y)] === MAT.EMPTY && Math.random() < fillProb) {
+                        setCell(x, y, matType);
+                        velY[idx(x, y)] = 1;
+                    }
+                }
+            }
+        }
+    }
+
+    function drawLineTool(x0, y0, x1, y1) {
+        const dist = Math.hypot(x1 - x0, y1 - y0);
+        const steps = Math.max(1, Math.ceil(dist));
+        for (let s = 0; s <= steps; s++) {
+            const t = s / steps;
+            const x = Math.round(x0 + (x1 - x0) * t);
+            const y = Math.round(y0 + (y1 - y0) * t);
+            applyToolAt(x, y);
+        }
+    }
+
+    // --- KROK FIZYKI, TERMODYNAMIKI I GRAWITACJI ---
+    function stepSimulation() {
+        tickCount++;
+        updated.fill(0);
+
+        const gravDir = gravity > 0.05 ? 1 : (gravity < -0.05 ? -1 : 0);
+        const gravChance = Math.min(1, Math.abs(gravity));
+
+        const startY = gravDir >= 0 ? rows - 1 : 0;
+        const endY = gravDir >= 0 ? -1 : rows;
+        const stepY = gravDir >= 0 ? -1 : 1;
+
+        for (let y = startY; y !== endY; y += stepY) {
+            const leftToRight = ((y + tickCount) & 1) === 0;
+            for (let step = 0; step < cols; step++) {
+                const x = leftToRight ? step : (cols - 1 - step);
+                const i = idx(x, y);
+                if (updated[i]) continue;
+
+                const mat = grid[i];
+                if (mat === MAT.EMPTY) continue;
+
+                const props = MAT_PROPS[mat];
+
+                // 1. Termoregulacja z otoczeniem i przemiany fazowe
+                tempGrid[i] += (ambientTemp - tempGrid[i]) * 0.0025;
+                const T = tempGrid[i];
+
+                // Przemiany fazowe zależne od temperatury:
+                // A) SZKŁO -> STOPIONE SZKŁO (> 780°C) — szkło NIE pali się, lecz topi!
+                if (mat === MAT.GLASS && T > 780) {
+                    setCell(x, y, MAT.MOLTEN_GLASS, T);
+                    spawnFX(x, y, 'rgba(251, 146, 60, 0.85)', (Math.random() - 0.5), -1, 16, 2);
+                    continue;
+                }
+                // B) STOPIONE SZKŁO -> SZKŁO (< 640°C) — krzepnie z powrotem w szkło!
+                if (mat === MAT.MOLTEN_GLASS && T < 640) {
+                    setCell(x, y, MAT.GLASS, T);
+                    continue;
+                }
+                // C) PIACH -> STOPIONE SZKŁO (> 850°C) — witryfikacja piasku kwarcowego!
+                if (mat === MAT.SAND && T > 850) {
+                    setCell(x, y, MAT.MOLTEN_GLASS, T);
+                    spawnFX(x, y, 'rgba(253, 186, 116, 0.9)', (Math.random() - 0.5) * 1.5, -1.2, 18, 2);
+                    continue;
+                }
+                // D) WODA -> PARA (> 100°C) lub LÓD (< 0°C)
+                if (mat === MAT.WATER) {
+                    if (T > 105 && Math.random() < 0.08) {
+                        setCell(x, y, MAT.STEAM, T);
+                        continue;
+                    } else if (T < -2 && Math.random() < 0.04) {
+                        setCell(x, y, MAT.ICE, T);
+                        continue;
+                    }
+                }
+                // E) LÓD -> WODA (> 4°C)
+                if (mat === MAT.ICE && T > 4 && Math.random() < 0.04) {
+                    setCell(x, y, MAT.WATER, T);
+                    continue;
+                }
+                // F) OLEJ / SZLAM -> SAMOZAPŁON (> 380°C)
+                if (props.flammable && T > 380 && Math.random() < 0.12) {
+                    setCell(x, y, MAT.FIRE, 820);
+                    continue;
+                }
+
+                // Starzenie się gazów i parowanie azotu
+                if (mat === MAT.FIRE || mat === MAT.STEAM || mat === MAT.SMOKE || mat === MAT.FROST_MIST) {
+                    if (lifeGrid[i] > 0) {
+                        lifeGrid[i]--;
+                    } else {
+                        if (mat === MAT.STEAM && (T < 45 || y < 6) && Math.random() < 0.08) {
+                            setCell(x, y, MAT.WATER, 35);
+                        } else if (mat === MAT.FIRE && Math.random() < 0.28) {
+                            setCell(x, y, MAT.SMOKE, 70);
+                        } else {
+                            setCell(x, y, MAT.EMPTY);
+                        }
+                        continue;
+                    }
+                }
+
+                if (mat === MAT.NITROGEN && ambientTemp > -100 && Math.random() < 0.009) {
+                    setCell(x, y, MAT.FROST_MIST, -60);
+                    continue;
+                }
+
+                // 2. Reakcje chemiczne i wymiana ciepła z sąsiadami
+                if (processReactions(x, y, i, mat)) {
+                    continue;
+                }
+
+                // Statyczny mur nie porusza się
+                if (props.state === STATE.STATIC) continue;
+
+                // 3. Obsługa pędu (np. z wiru)
+                if (velX[i] !== 0 || velY[i] !== 0) {
+                    const vx = Math.sign(velX[i]);
+                    const vy = Math.sign(velY[i]);
+                    const nx = x + vx;
+                    const ny = y + vy;
+                    if (velX[i] > 0) velX[i]--; else if (velX[i] < 0) velX[i]++;
+                    if (velY[i] > 0) velY[i]--; else if (velY[i] < 0) velY[i]++;
+
+                    if (inBounds(nx, ny)) {
+                        const ni = idx(nx, ny);
+                        const nMat = grid[ni];
+                        if (nMat === MAT.EMPTY || (MAT_PROPS[nMat].state !== STATE.STATIC && Math.random() < 0.45)) {
+                            swapCells(i, ni);
+                            continue;
+                        }
+                    }
+                }
+
+                // 4. Ruch grawitacyjny (Ciecze, Gazy, Piach oraz Ciała Stałe: Kamień, Metal, Szkło!)
+                const isGas = props.state === STATE.GAS;
+                let moveDirY = isGas ? (gravDir === 0 ? -1 : -gravDir) : gravDir;
+
+                // Zero-G: swobodne dryfowanie
+                if (moveDirY === 0) {
+                    const rx = x + ((Math.random() * 3) | 0) - 1;
+                    const ry = y + ((Math.random() * 3) | 0) - 1;
+                    if (inBounds(rx, ry)) {
+                        const ri = idx(rx, ry);
+                        if (grid[ri] === MAT.EMPTY && Math.random() < 0.2) {
+                            swapCells(i, ri);
+                        }
+                    }
+                    continue;
+                }
+
+                // Lepkość cieczy
+                if (props.state === STATE.LIQUID && props.viscosity > 1 && (tickCount % props.viscosity !== 0) && Math.random() > 0.35) {
+                    continue;
+                }
+
+                if (Math.random() > gravChance && !isGas) continue;
+
+                const targetY = y + moveDirY;
+                let moved = false;
+
+                // A) Próba ruchu pionowego (spadanie lub tonięcie w lżejszej cieczy)
+                if (inBounds(x, targetY)) {
+                    const ti = idx(x, targetY);
+                    if (canDisplace(mat, grid[ti], isGas)) {
+                        swapCells(i, ti);
+                        moved = true;
+                    }
+                }
+
+                // B) Ruch po skosie (zsuwanie się)
+                if (!moved) {
+                    // Ciężkie bryły (Kamień, Metal, Szkło) tworzą bardziej strome stosy niż sypki Piach czy Ciecze
+                    const slideProb = (props.state === STATE.HEAVY_SOLID) ? 0.55 : 0.95;
+                    if (Math.random() < slideProb) {
+                        const dir1 = Math.random() < 0.5 ? -1 : 1;
+                        const dir2 = -dir1;
+                        for (const d of [dir1, dir2]) {
+                            const tx = x + d;
+                            if (inBounds(tx, targetY)) {
+                                const ti = idx(tx, targetY);
+                                if (canDisplace(mat, grid[ti], isGas)) {
+                                    swapCells(i, ti);
+                                    moved = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // C) Rozlewanie się na boki (tylko dla Cieczy i Gazów; Piach i Kamienie zostają w stosach)
+                if (!moved && (props.state === STATE.LIQUID || props.state === STATE.GAS)) {
+                    const disp = props.dispersion;
+                    const dir1 = Math.random() < 0.5 ? -1 : 1;
+                    const dir2 = -dir1;
+
+                    for (const d of [dir1, dir2]) {
+                        for (let stepD = 1; stepD <= disp; stepD++) {
+                            const tx = x + d * stepD;
+                            if (!inBounds(tx, y)) break;
+                            const ti = idx(tx, y);
+                            const tMat = grid[ti];
+                            if (tMat === MAT.EMPTY) {
+                                const nextStep = idx(x + d, y);
+                                if (grid[nextStep] === MAT.EMPTY) {
+                                    swapCells(i, nextStep);
+                                    moved = true;
+                                }
+                                break;
+                            } else if (MAT_PROPS[tMat].state === STATE.STATIC || MAT_PROPS[tMat].state === STATE.HEAVY_SOLID || MAT_PROPS[tMat].state === STATE.GRANULAR) {
+                                break;
+                            } else if (!isGas && MAT_PROPS[tMat].state === STATE.LIQUID && props.density > MAT_PROPS[tMat].density && Math.random() < 0.25) {
+                                const nextStep = idx(x + d, y);
+                                if (canDisplace(mat, grid[nextStep], false)) {
+                                    swapCells(i, nextStep);
+                                    moved = true;
+                                }
+                                break;
+                            }
+                        }
+                        if (moved) break;
+                    }
+                }
+            }
+        }
+    }
+
+    // Sprawdza czy substancja A może wyprzeć substancję B (gęstość i opór ośrodka)
+    function canDisplace(matA, matB, isGasA) {
+        if (matB === MAT.EMPTY) return true;
+        const propsB = MAT_PROPS[matB];
+        if (propsB.state === STATE.STATIC) return false;
+
+        const propsA = MAT_PROPS[matA];
+        if (isGasA) {
+            return propsB.state === STATE.LIQUID || propsA.density < propsB.density;
+        }
+
+        // Ciała stałe (Kamień, Metal, Szkło) i Piach nie przenikają przez inne ciała stałe/piach,
+        // ale TONĄ w cieczach o mniejszej gęstości (np. Metal tonie w wodzie i lawie, Lód pływa na wodzie!)
+        if (propsA.state === STATE.HEAVY_SOLID || propsA.state === STATE.GRANULAR) {
+            if (propsB.state === STATE.GAS) return true;
+            if (propsB.state === STATE.LIQUID && propsA.density > propsB.density) {
+                // Opór lepkości cieczy podczas tonięcia
+                const sinkProb = propsB.viscosity > 3 ? 0.35 : 0.78;
+                return Math.random() < sinkProb;
+            }
+            return false;
+        }
+
+        // Ciecze wypierają gazy oraz lżejsze ciecze
+        if (propsA.state === STATE.LIQUID) {
+            if (propsB.state === STATE.GAS) return true;
+            if (propsB.state === STATE.LIQUID && propsA.density > propsB.density) {
+                return Math.random() < 0.65;
+            }
+        }
+        return false;
+    }
+
+    // --- SILNIK REAKCJI CHEMICZNYCH I TERMICZNYCH ---
+    const NEIGHBORS = [
+        [0, -1], [0, 1], [-1, 0], [1, 0],
+        [-1, -1], [1, -1], [-1, 1], [1, 1]
+    ];
+
+    function processReactions(x, y, i, mat) {
+        const condA = MAT_PROPS[mat].conductivity;
+
+        for (let n = 0; n < 4; n++) {
+            const [dx, dy] = NEIGHBORS[(n + (tickCount & 3)) & 7];
+            const nx = x + dx;
+            const ny = y + dy;
+            if (!inBounds(nx, ny)) continue;
+
+            const ni = idx(nx, ny);
+            const nMat = grid[ni];
+            if (nMat === MAT.EMPTY || nMat === mat) continue;
+
+            // Przewodnictwo cieplne zależne od materiału (Metal błyskawicznie przewodzi ciepło!)
+            const cond = Math.min(0.45, (condA + MAT_PROPS[nMat].conductivity) * 0.5);
+            const diffT = tempGrid[ni] - tempGrid[i];
+            tempGrid[i] += diffT * cond;
+            tempGrid[ni] -= diffT * cond;
+
+            // 1. LAWA + WODA -> OBSYDIAN + PARA WODNA
+            if (mat === MAT.LAVA && nMat === MAT.WATER) {
+                if (Math.random() < 0.2) {
+                    setCell(nx, ny, MAT.STEAM, 120);
+                    spawnFX(nx, ny, 'rgba(226, 232, 240, 0.75)', (Math.random() - 0.5) * 1.5, -1.6, 22, 2.5);
+                    if (Math.random() < 0.35) {
+                        setCell(x, y, MAT.OBSIDIAN, 150);
+                        return true;
+                    }
+                }
+            }
+
+            // 2. STOPIONE SZKŁO + ZIMNA WODA / AZOT -> SZOK TERMICZNY (Szkło krzepnie z pęknięciem i parą)
+            if (mat === MAT.MOLTEN_GLASS && (nMat === MAT.WATER || nMat === MAT.NITROGEN)) {
+                setCell(nx, ny, nMat === MAT.WATER ? MAT.STEAM : MAT.FROST_MIST, 110);
+                setCell(x, y, MAT.GLASS, 95);
+                spawnFX(x, y, 'rgba(186, 230, 253, 0.95)', (Math.random() - 0.5) * 3.5, -1.5 - Math.random() * 2, 22, 2.2);
+                return true;
+            }
+
+            // 3. LAWA / OGIEŃ + OLEJ / SZLAM -> ZAPŁON
+            if ((mat === MAT.LAVA || mat === MAT.FIRE) && MAT_PROPS[nMat].flammable) {
+                if (Math.random() < 0.24) {
+                    setCell(nx, ny, MAT.FIRE, 850);
+                    spawnFX(nx, ny, 'rgba(251, 146, 60, 0.9)', (Math.random() - 0.5) * 2.5, -2 - Math.random() * 2, 20, 2);
+                }
+            }
+
+            // 4. WODA + OGIEŃ -> GASZENIE I PARA
+            if (mat === MAT.WATER && nMat === MAT.FIRE) {
+                setCell(nx, ny, MAT.STEAM, 105);
+                if (Math.random() < 0.25) {
+                    setCell(x, y, MAT.STEAM, 105);
+                    return true;
+                }
+            }
+
+            // 5. KWAS + INNE MATERIAŁY (Szkło jest w pełni odporne!)
+            if (mat === MAT.ACID) {
+                const resist = MAT_PROPS[nMat].acidResist;
+                if (resist < 1.0 && Math.random() > resist * 0.92) {
+                    setCell(nx, ny, Math.random() < 0.45 ? MAT.SMOKE : MAT.EMPTY, 65);
+                    spawnFX(nx, ny, 'rgba(163, 230, 53, 0.9)', (Math.random() - 0.5) * 2, -1.3 - Math.random(), 18, 2);
+                    if (Math.random() < 0.52) {
+                        setCell(x, y, MAT.SMOKE, 65);
+                        return true;
+                    }
+                }
+            }
+
+            // 6. CIEKŁY AZOT + WODA -> LÓD
+            if (mat === MAT.NITROGEN && nMat === MAT.WATER) {
+                if (Math.random() < 0.28) {
+                    setCell(nx, ny, MAT.ICE, -25);
+                    setCell(x, y, MAT.FROST_MIST, -50);
+                    spawnFX(x, y, 'rgba(165, 243, 252, 0.8)', (Math.random() - 0.5) * 1.5, -1, 20, 2.5);
+                    return true;
+                }
+            }
+
+            // 7. CIEKŁY AZOT + LAWA -> KAMIEŃ + ZIMNA MGŁA
+            if (mat === MAT.NITROGEN && nMat === MAT.LAVA) {
+                if (Math.random() < 0.35) {
+                    setCell(nx, ny, MAT.STONE, 40);
+                    setCell(x, y, MAT.FROST_MIST, -40);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // --- HIPERREALISTYCZNY RENDERER GEMINI 4 HYDROGEN (PBR + NORMAL MAPPING + HDR BLOOM) ---
+    function packABGR(r, g, b, a = 255) {
+        return ((a & 0xff) << 24) | ((b & 0xff) << 16) | ((g & 0xff) << 8) | (r & 0xff);
+    }
+
+    function clamp255(v) {
+        return v < 0 ? 0 : (v > 255 ? 255 : (v | 0));
+    }
+
+    function renderSimulation() {
+        buf32.fill(0x00000000);
+        glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+
+        const time = performance.now() * 0.003;
+        // Kierunek głównego źródła światła (górny-lewy skos dla trójwymiarowego cieniowania)
+        const lightX = -0.6;
+        const lightY = -0.8;
+
+        for (let y = 0; y < rows; y++) {
+            const rowOffset = y * cols;
+            for (let x = 0; x < cols; x++) {
+                const i = rowOffset + x;
+                const mat = grid[i];
+                if (mat === MAT.EMPTY) continue;
+
+                const seed = colorSeed[i];
+                const T = tempGrid[i];
+
+                // Sąsiedzi do obliczania wektora normalnego powierzchni i okluzji otoczenia (AO)
+                const nTop = (y > 0) ? grid[i - cols] : MAT.STATIC_WALL;
+                const nBot = (y < rows - 1) ? grid[i + cols] : MAT.STATIC_WALL;
+                const nLeft = (x > 0) ? grid[i - 1] : MAT.STATIC_WALL;
+                const nRight = (x < cols - 1) ? grid[i + 1] : MAT.STATIC_WALL;
+
+                const topEmpty = (nTop === MAT.EMPTY);
+                const topDiff = (nTop !== mat);
+
+                // Wektor normalny powierzchni (wykrywa krawędzie i wypukłości 3D)
+                const nx = (nLeft === MAT.EMPTY ? -1 : 0) + (nRight === MAT.EMPTY ? 1 : 0);
+                const ny = (nTop === MAT.EMPTY ? -1 : 0) + (nBot === MAT.EMPTY ? 1 : 0);
+                const ndotl = (nx * lightX + ny * lightY); // > 0 oświetlone, < 0 w cieniu
+
+                // Głębia optyczna (Beer-Lambert absorption)
+                let depth = 0;
+                if (MAT_PROPS[mat].state === STATE.LIQUID || mat === MAT.GLASS || mat === MAT.ICE) {
+                    for (let d = 1; d <= 7; d++) {
+                        if (y - d >= 0 && grid[i - d * cols] === mat) depth++;
+                        else break;
+                    }
+                }
+
+                let r = 0, g = 0, b = 0, a = 255;
+
+                switch (mat) {
+                    case MAT.WATER: {
+                        // Kaustyka świetlna i odbicia Fresnela na powierzchni
+                        const caustic = Math.sin(x * 0.21 + y * 0.14 + time * 1.9) * Math.cos(x * 0.13 - time * 1.2) * 18;
+                        const sparkle = ((seed + ((time * 28) | 0)) & 31) === 0 ? 42 : 0;
+                        if (topEmpty || ndotl > 0.5) {
+                            // Odbicie nieba / menisk
+                            r = 175 + caustic * 0.4 + ndotl * 35;
+                            g = 235 + caustic * 0.4 + ndotl * 20;
+                            b = 255;
+                            a = 242;
+                        } else {
+                            // Absorpcja Beera-Lamberta: płycizna turkusowa, głębia szafirowa
+                            r = 26 - depth * 3 + caustic * 0.3 + sparkle * 0.4;
+                            g = 162 - depth * 11 + caustic + sparkle * 0.6;
+                            b = 248 - depth * 8 + caustic * 0.5 + sparkle;
+                            a = 212 + depth * 6;
+                        }
+                        break;
+                    }
+
+                    case MAT.LAVA: {
+                        const flow = Math.sin(x * 0.2 - time * 2.1 + seed * 0.04) * 32;
+                        if (topEmpty && (seed & 3) !== 0) {
+                            // Zastygająca skorupa bazaltowa z żarzącymi pęknięciami
+                            r = 115 + flow * 0.4;
+                            g = 24;
+                            b = 10;
+                        } else {
+                            const core = Math.min(1, Math.max(0, 0.42 + depth * 0.11 + flow * 0.01));
+                            r = 255;
+                            g = 72 + core * 175 + flow;
+                            b = core * core * 120;
+                        }
+                        break;
+                    }
+
+                    case MAT.MOLTEN_GLASS: {
+                        // Rozżarzona, lepka masa szklana (od jaskrawożółtej w 1100°C do pomarańczowo-czerwonej w 650°C)
+                        const heatRatio = Math.min(1, Math.max(0, (T - 640) / 450));
+                        const glowWave = Math.sin(x * 0.18 + y * 0.18 - time * 1.6) * 20;
+                        r = 255;
+                        g = 75 + heatRatio * 165 + glowWave + (ndotl > 0 ? 25 : 0);
+                        b = 15 + heatRatio * heatRatio * 145 + (ndotl > 0 ? 20 : 0);
+                        a = 245;
+                        break;
+                    }
+
+                    case MAT.ACID: {
+                        const bubble = ((seed + ((time * 42) | 0)) & 63) === 0;
+                        if (topEmpty || bubble) {
+                            r = 205;
+                            g = 255;
+                            b = 110;
+                        } else {
+                            const pulse = Math.sin(y * 0.24 + time * 3.1) * 16;
+                            r = 105 - depth * 7 + pulse * 0.5;
+                            g = 252 - depth * 9;
+                            b = 38 - depth * 3;
+                        }
+                        a = 235;
+                        break;
+                    }
+
+                    case MAT.SLIME: {
+                        const spec = ndotl > 0 ? ndotl * 55 : 0;
+                        const wave = Math.cos(x * 0.16 + y * 0.18 + time) * 14;
+                        r = 148 - depth * 7 + spec + wave;
+                        g = 40 - depth * 3 + spec * 0.6;
+                        b = 220 - depth * 8 + spec + wave;
+                        a = 230;
+                        break;
+                    }
+
+                    case MAT.OIL: {
+                        if (topEmpty) {
+                            // Tęczowa interferencja cienkowarstwowa na ropie
+                            const irid = Math.sin(x * 0.32 + time * 1.2) * 42;
+                            r = 88 + irid;
+                            g = 64 - irid * 0.4;
+                            b = 105 + irid;
+                        } else {
+                            const v = (seed & 15);
+                            r = 36 + v;
+                            g = 24 + (v >> 1);
+                            b = 20 + (v >> 1);
+                        }
+                        a = 248;
+                        break;
+                    }
+
+                    case MAT.NITROGEN: {
+                        const boil = ((seed + ((time * 52) | 0)) & 15) === 0 ? 50 : 0;
+                        r = 145 + boil + (topEmpty ? 65 : 0);
+                        g = 235 + boil * 0.5;
+                        b = 255;
+                        a = 222;
+                        break;
+                    }
+
+                    case MAT.SAND: {
+                        // Granulowany piach kwarcowy z cieniowaniem stoków i efektem nasiąkania wodą
+                        const wet = (nTop === MAT.WATER || nLeft === MAT.WATER || nRight === MAT.WATER || nBot === MAT.WATER);
+                        const grain = ((seed & 31) - 15) * 1.4;
+                        const shade = ndotl * 24;
+                        if (wet) {
+                            r = 158 + grain * 0.7 + shade;
+                            g = 122 + grain * 0.6 + shade;
+                            b = 64 + grain * 0.4 + shade * 0.5;
+                        } else {
+                            r = 232 + grain + shade;
+                            g = 192 + grain * 0.85 + shade;
+                            b = 112 + grain * 0.6 + shade * 0.7;
+                        }
+                        break;
+                    }
+
+                    case MAT.STONE: {
+                        // Tekstura mineralna z wypukłym oświetleniem 3D i okluzją
+                        const mineral = ((seed & 31) - 15) * 1.5;
+                        const speckle = ((seed >> 5) === 0) ? -22 : (((seed >> 5) === 7) ? 20 : 0);
+                        const shade = ndotl * 32;
+                        r = 98 + mineral + speckle + shade;
+                        g = 104 + mineral + speckle + shade;
+                        b = 116 + mineral + speckle + shade;
+                        break;
+                    }
+
+                    case MAT.METAL: {
+                        // Szczotkowana stal z anizotropowym połyskiem (Specular)
+                        const brush = Math.sin(y * 0.5 + x * 0.1) * 16 + ((seed & 7) - 3);
+                        const spec = ndotl > 0 ? ndotl * 65 : ndotl * 35;
+                        r = 165 + brush + spec;
+                        g = 176 + brush + spec;
+                        b = 194 + brush + spec * 1.1;
+                        break;
+                    }
+
+                    case MAT.GLASS: {
+                        // Krystaliczne szkło z wyraźną krawędzią Fresnela (Rim Light) i ukośnym refleksem
+                        const isEdge = (nx !== 0 || ny !== 0 || topDiff);
+                        const diagRefl = (((x + y) & 15) === 0) ? 45 : 0;
+                        if (isEdge) {
+                            // Jasna, krystaliczna krawędź załamania światła
+                            r = 195 + (ndotl > 0 ? 45 : 0);
+                            g = 242 + (ndotl > 0 ? 13 : 0);
+                            b = 255;
+                            a = 185;
+                        } else {
+                            r = 135 + diagRefl - depth * 4;
+                            g = 215 + diagRefl * 0.7 - depth * 3;
+                            b = 242 - depth * 2;
+                            a = 95 + depth * 6;
+                        }
+                        break;
+                    }
+
+                    case MAT.STATIC_WALL: {
+                        // Ciemny stop tytanowo-węglowy z technicznym wzorem
+                        const gridPat = ((x % 4 === 0) || (y % 4 === 0)) ? -14 : 8;
+                        const rim = (nx !== 0 || ny !== 0) ? 28 : 0;
+                        r = 46 + gridPat + rim;
+                        g = 54 + gridPat + rim;
+                        b = 68 + gridPat + rim * 1.2;
+                        break;
+                    }
+
+                    case MAT.OBSIDIAN: {
+                        const glint = (seed & 31) === 0 ? 55 : 0;
+                        const shade = ndotl * 22;
+                        r = 36 + glint + shade;
+                        g = 22 + glint * 0.5 + shade;
+                        b = 58 + glint * 1.3 + shade;
+                        break;
+                    }
+
+                    case MAT.ICE: {
+                        const facet = (seed & 15) * 2.2;
+                        const rim = (nx !== 0 || ny !== 0) ? 35 : 0;
+                        r = 160 + facet + rim;
+                        g = 228 + facet + rim;
+                        b = 255;
+                        a = 232;
+                        break;
+                    }
+
+                    case MAT.FIRE: {
+                        const l = Math.min(1, lifeGrid[i] / 55);
+                        r = 255;
+                        g = 45 + 205 * l;
+                        b = 145 * l * l;
+                        a = 145 + l * 110;
+                        break;
+                    }
+
+                    case MAT.STEAM: {
+                        const l = Math.min(1, lifeGrid[i] / 140);
+                        r = 220;
+                        g = 234;
+                        b = 248;
+                        a = Math.max(20, l * 130);
+                        break;
+                    }
+
+                    case MAT.SMOKE: {
+                        const l = Math.min(1, lifeGrid[i] / 160);
+                        r = 62;
+                        g = 68;
+                        b = 76;
+                        a = Math.max(25, l * 150);
+                        break;
+                    }
+
+                    case MAT.FROST_MIST: {
+                        const l = Math.min(1, lifeGrid[i] / 100);
+                        r = 185;
+                        g = 244;
+                        b = 255;
+                        a = Math.max(25, l * 140);
+                        break;
+                    }
+                }
+
+                // Termiczna poświata ciała stałego (Blackbody radiation: Metal, Kamień i Szkło żarzą się gdy są gorące!)
+                if (T > 350 && mat !== MAT.LAVA && mat !== MAT.MOLTEN_GLASS && mat !== MAT.FIRE) {
+                    const incand = Math.min(1, (T - 350) / 650);
+                    r = r + (255 - r) * incand * 0.85;
+                    g = g + (110 - g) * incand * 0.65;
+                    b = b * (1 - incand * 0.7);
+                    a = Math.max(a, 180 + incand * 75);
+                }
+
+                buf32[i] = packABGR(clamp255(r), clamp255(g), clamp255(b), clamp255(a));
+
+                // Źródła światła do wolumetrycznej mapy HDR Bloom
+                if (((x | y) & 1) === 0) {
+                    if (mat === MAT.LAVA || mat === MAT.MOLTEN_GLASS) {
+                        glowCtx.fillStyle = 'rgba(255, 115, 25, 0.36)';
+                        glowCtx.fillRect(x >> 1, y >> 1, 2, 2);
+                    } else if (mat === MAT.ACID) {
+                        glowCtx.fillStyle = 'rgba(132, 204, 22, 0.25)';
+                        glowCtx.fillRect(x >> 1, y >> 1, 2, 2);
+                    } else if (mat === MAT.FIRE) {
+                        glowCtx.fillStyle = 'rgba(251, 146, 60, 0.38)';
+                        glowCtx.fillRect(x >> 1, y >> 1, 2, 2);
+                    } else if (mat === MAT.NITROGEN) {
+                        glowCtx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+                        glowCtx.fillRect(x >> 1, y >> 1, 2, 2);
+                    } else if (T > 550) {
+                        glowCtx.fillStyle = 'rgba(255, 95, 20, 0.24)';
+                        glowCtx.fillRect(x >> 1, y >> 1, 2, 2);
+                    }
+                }
+            }
+        }
+
+        simCtx.putImageData(imgData, 0, 0);
+
+        // Wielowarstwowe składanie obrazu (Gemini 4 Hydrogen Pipeline)
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Warstwa 1: Główna symulacja PBR
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(simCanvas, 0, 0, canvas.width, canvas.height);
+
+        // Warstwa 2: Bliski ostry Bloom (Core Glow)
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.filter = 'blur(8px)';
+        ctx.drawImage(glowCanvas, 0, 0, canvas.width, canvas.height);
+
+        // Warstwa 3: Szeroki rozproszony Bloom atmosferyczny (Volumetric Light Scatter)
+        wideGlowCtx.clearRect(0, 0, wideGlowCanvas.width, wideGlowCanvas.height);
+        wideGlowCtx.drawImage(glowCanvas, 0, 0, wideGlowCanvas.width, wideGlowCanvas.height);
+        ctx.globalAlpha = 0.55;
+        ctx.filter = 'blur(22px)';
+        ctx.drawImage(wideGlowCanvas, 0, 0, canvas.width, canvas.height);
+        ctx.filter = 'none';
+        ctx.restore();
+
+        // Warstwa 4: Cząsteczki wtórne (iskry, odłamki szkła, bąbelki)
+        renderFXParticles();
+
+        // Warstwa 5: Celownik / Sonda pod kursorem
+        renderBrushCursor();
+    }
+
+    function renderFXParticles() {
+        for (let i = fxParticles.length - 1; i >= 0; i--) {
+            const p = fxParticles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.05 * gravity;
+            p.life--;
+
+            if (p.life <= 0) {
+                fxParticles.splice(i, 1);
+                continue;
+            }
+
+            const alpha = p.life / p.maxLife;
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    function renderBrushCursor() {
+        if (pointer.x <= 0 && pointer.y <= 0) return;
+        const rPx = (selectedTool === 'vortex' ? brushRadius * 2.6 : brushRadius) * CELL_SIZE;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, rPx, 0, Math.PI * 2);
+        if (selectedTool === 'vortex') {
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.75)';
+            ctx.setLineDash([5, 5]);
+        } else if (selectedTool === 'torch') {
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+        } else {
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.5)';
+        }
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // --- GOTOWE SCENARIUSZE / PRESETY ---
+    function loadPreset(name) {
+        grid.fill(MAT.EMPTY);
+        tempGrid.fill(ambientTemp);
+        fxParticles.length = 0;
+
+        const midX = Math.floor(cols / 2);
+
+        if (name === 'glassworks') {
+            // Huta Szkła: Tygiel ze statycznego muru, wydma piasku, szklana tafla i strumień lawy
+            const left = Math.floor(cols * 0.22);
+            const right = Math.floor(cols * 0.78);
+            const bottom = Math.floor(rows * 0.88);
+            const top = Math.floor(rows * 0.35);
+
+            // Tygiel z muru izolacyjnego
+            for (let y = top; y <= bottom; y++) {
+                setCell(left, y, MAT.STATIC_WALL);
+                setCell(left + 1, y, MAT.STATIC_WALL);
+                setCell(right, y, MAT.STATIC_WALL);
+                setCell(right - 1, y, MAT.STATIC_WALL);
+            }
+            for (let x = left; x <= right; x++) {
+                setCell(x, bottom, MAT.STATIC_WALL);
+                setCell(x, bottom - 1, MAT.STATIC_WALL);
+            }
+
+            // Po lewej kopiec piasku, po prawej tafla szkła, na górze lawa
+            for (let y = bottom - 22; y < bottom - 2; y++) {
+                for (let x = left + 4; x < midX - 2; x++) {
+                    setCell(x, y, MAT.SAND);
+                }
+                for (let x = midX + 2; x < right - 4; x++) {
+                    setCell(x, y, MAT.GLASS);
+                }
+            }
+            for (let y = top - 8; y < top + 6; y++) {
+                for (let x = midX - 14; x <= midX + 14; x++) {
+                    if (Math.random() < 0.85) setCell(x, y, MAT.LAVA);
+                }
+            }
+            showToast('Załadowano: Huta Szkła (Piach + Szkło + Lawa)');
+        }
+        else if (name === 'volcano') {
+            // Wulkan po lewej, zbiornik oceaniczny po prawej
+            for (let y = rows - 1; y >= Math.floor(rows * 0.35); y--) {
+                const progress = (rows - y) / (rows * 0.65);
+                const halfW = Math.floor((1 - progress * 0.75) * cols * 0.24);
+                const centerX = Math.floor(cols * 0.28);
+                for (let x = centerX - halfW; x <= centerX + halfW; x++) {
+                    if (Math.abs(x - centerX) < Math.max(4, Math.floor(halfW * 0.28)) && y < rows - 6) {
+                        setCell(x, y, MAT.LAVA);
+                    } else {
+                        setCell(x, y, MAT.STATIC_WALL);
+                    }
+                }
+            }
+            for (let x = Math.floor(cols * 0.45); x < cols - 2; x++) {
+                for (let y = rows - 4; y < rows; y++) setCell(x, y, MAT.STATIC_WALL);
+                for (let y = Math.floor(rows * 0.62); y < rows - 4; y++) {
+                    if (grid[idx(x, y)] === MAT.EMPTY) setCell(x, y, MAT.WATER);
+                }
+            }
+            showToast('Załadowano: Wulkan i Ocean');
+        }
+        else if (name === 'acidTank') {
+            // Szklane naczynie na statycznej podstawie z metalowymi sztabami, kamieniami i kwasem
+            const left = Math.floor(cols * 0.24);
+            const right = Math.floor(cols * 0.76);
+            const top = Math.floor(rows * 0.22);
+            const bottom = Math.floor(rows * 0.88);
+
+            for (let y = top; y <= bottom; y++) {
+                setCell(left, y, MAT.STATIC_WALL);
+                setCell(right, y, MAT.STATIC_WALL);
+            }
+            for (let x = left; x <= right; x++) {
+                setCell(x, bottom, MAT.STATIC_WALL);
+            }
+
+            // Warstwa szkła na dnie (odporna na kwas), wyżej metal i kamienie, na górze kwas
+            for (let y = bottom - 8; y < bottom; y++) {
+                for (let x = left + 2; x < right - 1; x++) setCell(x, y, MAT.GLASS);
+            }
+            for (let y = bottom - 20; y < bottom - 8; y++) {
+                for (let x = left + 4; x < right - 4; x++) {
+                    setCell(x, y, (x < midX) ? MAT.METAL : MAT.STONE);
+                }
+            }
+            for (let y = top + 2; y < top + 16; y++) {
+                for (let x = left + 6; x < right - 6; x++) {
+                    if (Math.random() < 0.85) setCell(x, y, MAT.ACID);
+                }
+            }
+            showToast('Załadowano: Kwas vs Metal, Kamień i Szkło');
+        }
+        else if (name === 'cryo') {
+            // Zbiornik z wodą, lawą i opadającym ciekłym azotem
+            const left = Math.floor(cols * 0.22);
+            const right = Math.floor(cols * 0.78);
+            const bottom = Math.floor(rows * 0.88);
+            const top = Math.floor(rows * 0.35);
+
+            for (let y = top; y <= bottom; y++) {
+                setCell(left, y, MAT.STATIC_WALL);
+                setCell(right, y, MAT.STATIC_WALL);
+            }
+            for (let x = left; x <= right; x++) setCell(x, bottom, MAT.STATIC_WALL);
+
+            for (let y = bottom - 24; y < bottom; y++) {
+                for (let x = left + 2; x < right - 1; x++) {
+                    setCell(x, y, MAT.WATER);
+                }
+            }
+            for (let y = top - 12; y < top + 4; y++) {
+                for (let x = left + 8; x < right - 8; x++) {
+                    if (Math.random() < 0.8) setCell(x, y, MAT.NITROGEN);
+                }
+            }
+            showToast('Załadowano: Kriogeneza (Ciekły Azot + Woda)');
+        }
+    }
+
+    // --- POWIADOMIENIA TOAST ---
+    let toastTimer = null;
+    function showToast(text) {
+        const el = document.getElementById('toastMsg');
+        el.textContent = text;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            el.classList.remove('opacity-100');
+            el.classList.add('opacity-0');
+        }, 2200);
+    }
+
+    // --- OBSŁUGA ZDARZEŃ MYSZY I DOTYKU ---
+    const probeMatEl = document.getElementById('probeMat');
+    const probeTempEl = document.getElementById('probeTemp');
+
+    function updateProbeHUD() {
+        if (!inBounds(pointer.gridX, pointer.gridY)) return;
+        const i = idx(pointer.gridX, pointer.gridY);
+        const mat = grid[i];
+        const t = Math.round(tempGrid[i]);
+        probeMatEl.textContent = MAT_PROPS[mat].name.split(' ')[0];
+        probeTempEl.textContent = `${t}°C`;
+        probeTempEl.className = t > 400 ? 'text-orange-400 font-semibold' : (t < 0 ? 'text-cyan-300 font-semibold' : 'text-amber-300');
+    }
+
+    function updatePointerPos(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+        const nx = (clientX - rect.left) * sx, ny = (clientY - rect.top) * sy;
+        pointer.prevX = pointer.x || nx;
+        pointer.prevY = pointer.y || ny;
+        pointer.x = nx;
+        pointer.y = ny;
+        pointer.gridX = Math.floor(pointer.x / CELL_SIZE);
+        pointer.gridY = Math.floor(pointer.y / CELL_SIZE);
+        updateProbeHUD();
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        pointer.down = true;
+        updatePointerPos(e.clientX, e.clientY);
+        applyToolAt(pointer.gridX, pointer.gridY);
     });
-  </script>
+
+    window.addEventListener('mousemove', (e) => {
+        const prevGX = pointer.gridX;
+        const prevGY = pointer.gridY;
+        updatePointerPos(e.clientX, e.clientY);
+        if (pointer.down) {
+            drawLineTool(prevGX, prevGY, pointer.gridX, pointer.gridY);
+        }
+    });
+
+    window.addEventListener('mouseup', () => {
+        pointer.down = false;
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (e.touches.length > 0) {
+            pointer.down = true;
+            const t = e.touches[0];
+            updatePointerPos(t.clientX, t.clientY);
+            applyToolAt(pointer.gridX, pointer.gridY);
+        }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (pointer.down && e.touches.length > 0) {
+            const prevGX = pointer.gridX;
+            const prevGY = pointer.gridY;
+            const t = e.touches[0];
+            updatePointerPos(t.clientX, t.clientY);
+            drawLineTool(prevGX, prevGY, pointer.gridX, pointer.gridY);
+        }
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+        pointer.down = false;
+    });
+
+    // --- POWIĄZANIA INTERFEJSU UŻYTKOWNIKA (UI) ---
+    const matButtons = document.querySelectorAll('.mat-btn');
+    const infoName = document.getElementById('infoName');
+    const infoDensity = document.getElementById('infoDensity');
+    const infoDesc = document.getElementById('infoDesc');
+
+    matButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            matButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedTool = btn.dataset.mat;
+
+            if (selectedTool === 'vortex') {
+                infoName.textContent = 'Wir Hydrodynamiczny';
+                infoDensity.textContent = 'Narzędzie';
+                infoDesc.textContent = 'Przeciągnij po cieczach, piasku lub odłamkach, aby wywołać wir i wymieszać warstwy.';
+            } else if (selectedTool === 'torch') {
+                infoName.textContent = 'Palnik Plazmowy (1600°C)';
+                infoDensity.textContent = 'Narzędzie';
+                infoDesc.textContent = 'Rozgrzewa materię do ekstremalnych temperatur: topi piach i szkło w płynne Stopione Szkło, rozżarza metal i gotuje wodę.';
+            } else if (selectedTool === 'erase') {
+                infoName.textContent = 'Gumka';
+                infoDensity.textContent = 'Narzędzie';
+                infoDesc.textContent = 'Usuwa dowolne ciecze, gazy, bryły oraz mury ze zbiornika.';
+            } else {
+                const mId = KEY_TO_MAT[selectedTool];
+                const p = MAT_PROPS[mId];
+                infoName.textContent = p.name;
+                infoDensity.textContent = p.state === STATE.STATIC ? 'Statyczny' : `Gęstość: ${p.density.toFixed(2)}`;
+                infoDesc.textContent = p.desc || '';
+            }
+        });
+    });
+
+    const sliderBrush = document.getElementById('sliderBrush');
+    const valBrush = document.getElementById('valBrush');
+    sliderBrush.addEventListener('input', () => {
+        brushRadius = parseInt(sliderBrush.value, 10);
+        valBrush.textContent = brushRadius;
+    });
+
+    const sliderGravity = document.getElementById('sliderGravity');
+    const valGravity = document.getElementById('valGravity');
+    sliderGravity.addEventListener('input', () => {
+        gravity = parseFloat(sliderGravity.value);
+        if (Math.abs(gravity) < 0.05) {
+            valGravity.textContent = '0.0 G (Zero-G)';
+        } else {
+            valGravity.textContent = `${gravity > 0 ? '+' : ''}${gravity.toFixed(1)} G`;
+        }
+    });
+
+    const sliderSpeed = document.getElementById('sliderSpeed');
+    const valSpeed = document.getElementById('valSpeed');
+    const speedLabels = { 1: '50% (Wolno)', 2: '100% (Norma)', 3: '150% (Szybko)' };
+    sliderSpeed.addEventListener('input', () => {
+        simSpeed = parseInt(sliderSpeed.value, 10);
+        valSpeed.textContent = speedLabels[simSpeed];
+    });
+
+    const sliderTemp = document.getElementById('sliderTemp');
+    const valTemp = document.getElementById('valTemp');
+    sliderTemp.addEventListener('input', () => {
+        ambientTemp = parseInt(sliderTemp.value, 10);
+        valTemp.textContent = `${ambientTemp}°C`;
+    });
+
+    const btnPause = document.getElementById('btnPause');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const pauseText = document.getElementById('pauseText');
+
+    function togglePause() {
+        isPaused = !isPaused;
+        pauseIcon.textContent = isPaused ? '▶️' : '⏸';
+        pauseText.textContent = isPaused ? 'Wznów' : 'Pauza';
+        showToast(isPaused ? 'Symulacja wstrzymana' : 'Symulacja wznowiona');
+    }
+
+    btnPause.addEventListener('click', togglePause);
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+            e.preventDefault();
+            togglePause();
+        }
+    });
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+        grid.fill(MAT.EMPTY);
+        tempGrid.fill(ambientTemp);
+        fxParticles.length = 0;
+        showToast('Zbiornik wyczyszczony');
+    });
+
+    const settingsDrawer = document.getElementById('settingsDrawer');
+    document.getElementById('btnTogglePanel').addEventListener('click', () => {
+        settingsDrawer.classList.toggle('hidden');
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            loadPreset(btn.dataset.preset);
+        });
+    });
+
+    // --- GŁÓWNA PĘTLA RENDEROWANIA I TELEMETRII ---
+    const fpsCounter = document.getElementById('fpsCounter');
+    const particleCounter = document.getElementById('particleCounter');
+    let lastTime = performance.now();
+    let frameCount = 0;
+    let lastFpsUpdate = lastTime;
+
+    function mainLoop(now) {
+        frameCount++;
+        if (now - lastFpsUpdate >= 400) {
+            const fps = Math.round((frameCount * 1000) / (now - lastFpsUpdate));
+            fpsCounter.textContent = Math.min(60, fps);
+            frameCount = 0;
+            lastFpsUpdate = now;
+
+            let activeCount = 0;
+            for (let i = 0; i < totalCells; i++) {
+                if (grid[i] !== MAT.EMPTY) activeCount++;
+            }
+            particleCounter.textContent = activeCount.toLocaleString('pl-PL');
+            updateProbeHUD();
+        }
+
+        if (!isPaused) {
+            const subSteps = simSpeed;
+            for (let s = 0; s < subSteps; s++) {
+                stepSimulation();
+            }
+        }
+
+        renderSimulation();
+        requestAnimationFrame(mainLoop);
+    }
+
+    new ResizeObserver(fitCanvas).observe(container);
+    window.addEventListener('resize', fitCanvas);
+
+    // Blokada zoomu przeglądarki (Ctrl+kółko, pinch, Ctrl +/-/0) - UI i świat mają stały rozmiar
+    window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(n =>
+        document.addEventListener(n, (e) => e.preventDefault()));
+    window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '_', '0'].includes(e.key)) e.preventDefault();
+    });
+
+    // Kółko myszy nad sceną = rozmiar pędzla
+    canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const v = Math.max(1, Math.min(18, brushRadius + (e.deltaY < 0 ? 1 : -1)));
+        sliderBrush.value = v;
+        sliderBrush.dispatchEvent(new Event('input'));
+    }, { passive: false });
+
+    window.onload = function () {
+        initGrid();
+        fitCanvas();
+        // Na start ładujemy "Hutę Szkła", aby od razu zobaczyć grawitację piasku, szkła i topienie pod wpływem lawy
+        loadPreset('glassworks');
+        if (window.innerWidth < 768) {
+            settingsDrawer.classList.add('hidden');
+        }
+        requestAnimationFrame(mainLoop);
+    };
+})();
+</script>
 </body>
 </html>
