@@ -1,78 +1,187 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="pl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#008080">
-<meta name="description" content="DimiNet - darmowe, wirtualne pakiety RAM i GPU. Kliknij, pobierz, patrz jak liczby rosnÄ….">
-<title>DimiNet | Pobierz RAM za darmo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ff5a1f">
+  <meta name="description" content="DimiNet - sklep z darmowymi, wirtualnymi pakietami RAM i GPU.">
+  <title>DimiNet | Darmowe zasoby RAM i GPU</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="animations.css">
 </head>
 <body>
-<div class="shell">
-<header class="win head">
-  <div class="bar"><h1 class="bar-title">DimiNet.exe</h1><span class="ctl" aria-hidden="true"><i>_</i><i>â–ˇ</i><i>Ă—</i></span></div>
-  <div class="menu">
-    <nav aria-label="Sekcje"><a href="#ram-store">PamiÄ™Ä‡ RAM</a><a href="#gpu-store">Karty graficzne</a><a href="#activity">Historia</a></nav>
-    <form role="search" onsubmit="return false"><label for="search-products">Szukaj:</label><input id="search-products" type="search" placeholder="np. RTX 3070" autocomplete="off"></form>
-  </div>
-</header>
+  <div class="top-promo">DARMOWE ZASOBY DLA KAŻDEGO <span>•</span> 0,00 ZŁ ZA KAŻDY PAKIET</div>
 
-<section class="intro">
-  <div class="intro-copy">
-    <p class="big">Pobierz RAM za darmo.</p>
-    <p>Wybierz pakiet, kliknij â€žPobierzâ€ť i patrz, jak rosnÄ… liczby obok. NaprawdÄ™ wszystko.</p>
-    <a class="btn" href="#ram-store">Zobacz pakiety</a>
-  </div>
-  <section class="win sys" id="account" aria-label="Twoje zasoby">
-    <div class="bar"><h2>WĹ‚aĹ›ciwoĹ›ci systemu</h2><span class="ctl" aria-hidden="true"><i>Ă—</i></span></div>
-    <dl>
-      <dt>UĹĽytkownik</dt><dd>GoĹ›Ä‡</dd>
-      <dt>PamiÄ™Ä‡ RAM</dt><dd class="num" id="ram-total">0 GB</dd>
-      <dt>PamiÄ™Ä‡ GPU</dt><dd class="num" id="gpu-total">0 GB</dd>
-      <dt>Odebrane pakiety</dt><dd id="claim-total">0</dd>
-    </dl>
-    <p class="fine">Pakiety sÄ… wirtualne, to ĹĽart. Prawdziwy komputer nie dostaje nic. Na telefonach nie dziaĹ‚a, ale pracujemy nad tym.</p>
-  </section>
-</section>
+  <header class="site-header">
+    <div class="header-main wrap">
+      <a class="brand" href="#top" aria-label="DimiNet - strona główna">
+        <span class="brand-symbol">D</span>
+        <span class="brand-name">Dimi<span>Net</span></span>
+      </a>
 
-<section class="win" id="ram-store"><div class="bar"><h2>PamiÄ™Ä‡ RAM</h2><span class="ctl" aria-hidden="true"><i>_</i><i>â–ˇ</i><i>Ă—</i></span></div><ul class="pkgs">
-<li class="pkg" data-search="ram noob 8 gb ddr4"><img src="8gb.jpg" alt="ModuĹ‚ pamiÄ™ci RAM" loading="lazy" referrerpolicy="no-referrer"><div class="pkg-info"><h3>NOOB 8 GB</h3><p>Na dobry poczÄ…tek.</p></div><span class="pkg-type">DDR4</span><div class="pkg-buy"><span class="price">0,00 zĹ‚</span><button class="btn claim" type="button" data-kind="ram" data-amount="8" data-label="NOOB 8 GB">Pobierz</button></div></li>
-<li class="pkg" data-search="ram medium 16 gb hyperx ddr4"><img src="16gb.jpg" alt="Dwa moduĹ‚y HyperX" loading="lazy" referrerpolicy="no-referrer"><div class="pkg-info"><h3>MEDIUM 16 GB</h3><p>Do codziennych zadaĹ„.</p></div><span class="pkg-type">DDR4</span><div class="pkg-buy"><span class="price">0,00 zĹ‚</span><button class="btn claim" type="button" data-kind="ram" data-amount="16" data-label="MEDIUM 16 GB">Pobierz</button></div></li>
-<li class="pkg" data-search="ram pro 32 gb corsair ddr5"><img src="32gb.jpg" alt="ModuĹ‚ Corsair Vengeance" loading="lazy" referrerpolicy="no-referrer"><div class="pkg-info"><h3>PRO 32 GB</h3><p>DuĹĽy zapas pamiÄ™ci.</p></div><span class="pkg-type">DDR5</span><div class="pkg-buy"><span class="price">0,00 zĹ‚</span><button class="btn claim" type="button" data-kind="ram" data-amount="32" data-label="PRO 32 GB">Pobierz</button></div></li>
-<li class="pkg" data-search="ram ultra x 64 gb corsair rgb"><img src="64gb.jpg" alt="Kolorowe moduĹ‚y RAM" loading="lazy" referrerpolicy="no-referrer"><div class="pkg-info"><h3>ULTRA X 64 GB</h3><p>Dla wymagajÄ…cych.</p></div><span class="pkg-type">DDR5</span><div class="pkg-buy"><span class="price">0,00 zĹ‚</span><button class="btn claim" type="button" data-kind="ram" data-amount="64" data-label="ULTRA X 64 GB">Pobierz</button></div></li>
-<li class="pkg" data-search="ram hacker 1 tb ddr6"><img src="1tb.jpg" alt="Zestaw moduĹ‚Ăłw Corsair" loading="lazy" referrerpolicy="no-referrer"><div class="pkg-info"><h3>HACKER 1 TB</h3><p>NajwiÄ™kszy w sklepie.</p></div><span class="pkg-type">DDR6</span><div class="pkg-buy"><span class="price">0,00 zĹ‚</span><button class="btn claim" type="button" data-kind="ram" data-amount="1024" data-label="HACKER 1 TB">Pobierz</button></div></li>
-</ul></section>
-<section class="win" id="gpu-store"><div class="bar"><h2>Karty graficzne</h2><span class="ctl" aria-hidden="true"><i>_</i><i>â–ˇ</i><i>Ă—</i></span></div><ul class="pkgs">
-<li class="pkg" data-search="gpu gtx 1050 ti 4 gb nvidia"><img src="GTX1050Ti.jpg" alt="Karta GTX 1050 Ti" loading="lazy" referrerpolicy="no-referrer"><div class="pkg-info"><h3>GTX 1050 Ti</h3><p>Klasyk, wciÄ…ĹĽ daje radÄ™.</p></div><span class="pkg-type">4 GB VRAM</span><div class="pkg-buy"><span class="price">0,00 zĹ‚</span><button class="btn claim" type="button" data-kind="gpu" data-amount="4" data-label="GTX 1050 Ti">Pobierz</button></div></li>
-<li class="pkg" data-search="gpu rtx 3070 8 gb asus nvidia"><img src="rtx3070.jpg" alt="ASUS TUF RTX 3070" loading="lazy" referrerpolicy="no-referrer"><div class="pkg-info"><h3>RTX 3070</h3><p>Mocniejsza, 8 GB VRAM.</p></div><span class="pkg-type">8 GB VRAM</span><div class="pkg-buy"><span class="price">0,00 zĹ‚</span><button class="btn claim" type="button" data-kind="gpu" data-amount="8" data-label="RTX 3070">Pobierz</button></div></li>
-<li class="pkg" data-search="gpu rtx 5090 32 gb msi nvidia"><img src="rtx5090.jpg" alt="MSI RTX 5090" loading="lazy" referrerpolicy="no-referrer"><div class="pkg-info"><h3>RTX 5090</h3><p>Flagowiec, 32 GB VRAM.</p></div><span class="pkg-type">32 GB VRAM</span><div class="pkg-buy"><span class="price">0,00 zĹ‚</span><button class="btn claim" type="button" data-kind="gpu" data-amount="32" data-label="RTX 5090">Pobierz</button></div></li>
-</ul></section>
-<p class="none" id="no-results" hidden>Nic nie znaleziono. SprĂłbuj â€žRAMâ€ť albo â€žRTXâ€ť.</p>
+      <form class="searchbar" role="search" onsubmit="return false">
+        <label class="sr-only" for="search-products">Szukaj w DimiNet</label>
+        <input id="search-products" type="search" placeholder="Czego szukasz? Np. RAM 32 GB, RTX 3070..." autocomplete="off">
+        <button type="submit" aria-label="Szukaj">Szukaj</button>
+      </form>
 
-<section class="win" id="activity"><div class="bar"><h2>historia.log</h2><span class="ctl" aria-hidden="true"><i>_</i><i>â–ˇ</i><i>Ă—</i></span></div>
-<div class="log" id="activity-entries" aria-live="polite"><p class="muted">Brak odebranych pakietĂłw.</p></div></section>
-
-<footer class="status"><span>DimiNet</span><span id="log-status">Gotowe</span><span>Obrazki z zewnÄ™trznych ĹşrĂłdeĹ‚, sprawdĹş licencje przed monetyzacjÄ….</span></footer>
-</div>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<div class="overlay" id="download-overlay" hidden>
-  <section class="win dlg" role="dialog" aria-modal="true" aria-labelledby="download-title">
-    <div class="bar"><h2 id="download-title">Kopiowanie plikĂłw</h2></div>
-    <div class="dlg-body">
-      <p id="download-label">Przygotowywanieâ€¦</p>
-      <div class="track"><div class="fill" id="download-progress-fill"></div></div>
-      <div class="meta"><span id="download-stage">ĹÄ…czenieâ€¦</span><b id="download-percent">0%</b></div>
-      <div class="console" id="download-console" aria-live="polite"></div>
-      <button type="button" class="btn" id="cancel-download">Anuluj</button>
+      <div class="header-actions">
+        <span class="online"><i></i> Online</span>
+        <a href="#account" class="account-link">Moje konto</a>
+      </div>
     </div>
-  </section>
-</div>
-<script src="download.js"></script>
+
+    <nav class="main-nav wrap" aria-label="Główna nawigacja">
+      <a href="#ram-store">Pamięć RAM</a>
+      <a href="#gpu-store">Karty graficzne</a>
+      <a href="#account">Moje zasoby</a>
+      <a href="#activity">Historia odbiorów</a>
+      <span class="nav-note">Wszystko za darmo. Bo to uczciwa cena.</span>
+    </nav>
+  </header>
+
+  <main id="top" class="wrap page-content">
+    <div class="breadcrumbs"><a href="#top">DimiNet</a><span>›</span><span>Sklep z zasobami</span></div>
+
+    <section class="hero-card">
+      <div class="hero-copy">
+        <span class="hero-label">DARMOWY SKLEP DIMINET</span>
+        <h1>Więcej mocy.<br><strong>Bez wydawania złotówki.</strong></h1>
+        <p>Wybierz pakiet RAM lub GPU i dodaj go do swojego komputera.</p>
+        <div class="hero-buttons">
+          <a class="button-primary" href="#ram-store">Przeglądaj pakiety</a>
+          <span class="hero-free">0 zł <small>za wszystko</small></span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-chip chip-ram"><span>RAM</span><b>+32 GB</b></div>
+        <div class="hero-chip chip-gpu"><span>GPU</span><b>+8 GB</b></div>
+        <div class="hero-circle">D</div>
+      </div>
+    </section>
+
+    <section class="benefit-row" aria-label="Zalety DimiNet">
+      <div><span class="benefit-icon">✓</span><span><b>0,00 zł</b><small>Każdy pakiet jest darmowy</small></span></div>
+      <div><span class="benefit-icon">↗</span><span><b>Od ręki</b><small>Odbiór w kilka sekund</small></span></div>
+      <div><span class="benefit-icon">▣</span><span><b>Bez instalacji</b><small>Wirtualny ekwipunek konta</small></span></div>
+    </section>
+
+    <section class="account-panel" id="account" aria-label="Twoje konto">
+      <div class="account-panel-title">
+        <div>
+          <span class="eyebrow">PANEL UŻYTKOWNIKA</span>
+          <h2>Twoje zasoby</h2>
+        </div>
+        <span class="user-badge">GOŚĆ · FREE</span>
+      </div>
+      <div class="stats-grid">
+        <article class="stat-box"><span class="stat-icon">▤</span><div><small>Łącznie RAM</small><strong id="ram-total">0 <em>GB</em></strong></div></article>
+        <article class="stat-box"><span class="stat-icon">▧</span><div><small>Łącznie GPU</small><strong id="gpu-total">0 <em>GB</em></strong></div></article>
+        <article class="stat-box"><span class="stat-icon">✓</span><div><small>Odebrane pakiety</small><strong id="claim-total">0</strong></div></article>
+        <article class="stat-box plan-box"><span class="stat-icon">★</span><div><small>Twój plan</small><strong>FREE</strong></div></article>
+      </div>
+      <p class="account-disclaimer">Nasza technologia nie działa aktualnie na smartphonach i iphonach, Ale ciągle nad tym pracujemy</p>
+    </section>
+
+    <section class="store-section" id="ram-store">
+      <div class="section-heading">
+        <div><span class="eyebrow">KATEGORIA 01</span><h2>Pamięć RAM</h2><p>Wybierz pakiet pamięci dla swojego konta.</p></div>
+        <span class="results-count">5 ofert</span>
+      </div>
+      <div class="product-grid">
+        <article class="product-card" data-search="ram noob 8 gb ddr4 podstawowy">
+          <div class="product-flags"><span class="flag-free">ZA DARMO</span><span class="product-code">RAM-008</span></div>
+          <div class="product-image"><img src="8gb.jpg" alt="Moduł pamięci RAM" loading="lazy" referrerpolicy="no-referrer"></div>
+          <div class="product-info"><span class="product-category">Pamięć RAM · DDR4</span><h3>NOOB 8 GB</h3><p class="product-description">Pakiet na dobry początek.</p><div class="product-meta"><span>Odbiór cyfrowy</span><span>● Dostępny</span></div><div class="price-row"><strong>0,00 <small>zł</small></strong><span class="old-price">zawsze gratis</span></div>
+          <button class="claim-button" type="button" data-kind="ram" data-amount="8" data-label="NOOB RAM 8 GB">Pobierz pakiet</button></div>
+        </article>
+
+        <article class="product-card" data-search="ram medium 16 gb hyperx ddr4">
+          <div class="product-flags"><span class="flag-free">ZA DARMO</span><span class="product-code">RAM-016</span></div>
+          <div class="product-image"><img src="16gb.jpg" alt="Zestaw dwóch modułów HyperX RAM" loading="lazy" referrerpolicy="no-referrer"></div>
+          <div class="product-info"><span class="product-category">Pamięć RAM · DDR4</span><h3>MEDIUM 16 GB</h3><p class="product-description">Większy pakiet do codziennych zadań.</p><div class="product-meta"><span>Odbiór cyfrowy</span><span>● Dostępny</span></div><div class="price-row"><strong>0,00 <small>zł</small></strong><span class="old-price">zawsze gratis</span></div>
+          <button class="claim-button" type="button" data-kind="ram" data-amount="16" data-label="MEDIUM RAM 16 GB">Pobierz pakiet</button></div>
+        </article>
+
+        <article class="product-card product-featured" data-search="ram pro 32 gb corsair ddr5 gaming">
+          <div class="product-flags"><span class="flag-hit">POPULARNE</span><span class="product-code">RAM-032</span></div>
+          <div class="product-image"><img src="32gb.jpg" alt="Moduł pamięci Corsair Vengeance" loading="lazy" referrerpolicy="no-referrer"></div>
+          <div class="product-info"><span class="product-category">Pamięć RAM · DDR5</span><h3>PRO 32 GB</h3><p class="product-description">Duży zapas wirtualnej pamięci.</p><div class="product-meta"><span>Odbiór cyfrowy</span><span>● Dostępny</span></div><div class="price-row"><strong>0,00 <small>zł</small></strong><span class="old-price">zawsze gratis</span></div>
+          <button class="claim-button" type="button" data-kind="ram" data-amount="32" data-label="PRO RAM 32 GB">Pobierz pakiet</button></div>
+        </article>
+
+        <article class="product-card" data-search="ram ultra x 64 gb corsair gaming rgb">
+          <div class="product-flags"><span class="flag-free">ZA DARMO</span><span class="product-code">RAM-064</span></div>
+          <div class="product-image"><img src="64gb.jpg" alt="Kolorowe moduły pamięci gaming RAM" loading="lazy" referrerpolicy="no-referrer"></div>
+          <div class="product-info"><span class="product-category">Pamięć RAM · DDR5</span><h3>ULTRA X 64 GB</h3><p class="product-description">Pakiet dla wymagających użytkowników.</p><div class="product-meta"><span>Odbiór cyfrowy</span><span>● Dostępny</span></div><div class="price-row"><strong>0,00 <small>zł</small></strong><span class="old-price">zawsze gratis</span></div>
+          <button class="claim-button" type="button" data-kind="ram" data-amount="64" data-label="ULTRA X RAM 64 GB">Pobierz pakiet</button></div>
+        </article>
+
+        <article class="product-card" data-search="ram hacker 1 tb ddr 6">
+          <div class="product-flags"><span class="flag-rare">LIMITOWANY</span><span class="product-code">RAM-1024</span></div>
+          <div class="product-image"><img src="1tb.jpg" alt="Zestaw modułów Corsair Vengeance" loading="lazy" referrerpolicy="no-referrer"></div>
+          <div class="product-info"><span class="product-category">Pamięć RAM · DDR6</span><h3>HACKER 1 TB</h3><p class="product-description">Największy pakiet w całym sklepie.</p><div class="product-meta"><span>Odbiór cyfrowy</span><span>● Dostępny</span></div><div class="price-row"><strong>0,00 <small>zł</small></strong><span class="old-price">zawsze gratis</span></div>
+          <button class="claim-button" type="button" data-kind="ram" data-amount="1024" data-label="HACKER RAM 1 TB">Pobierz pakiet</button></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="store-section" id="gpu-store">
+      <div class="section-heading">
+        <div><span class="eyebrow">KATEGORIA 02</span><h2>Karty graficzne</h2><p>Wirtualne pakiety GPU i VRAM.</p></div>
+        <span class="results-count">3 oferty</span>
+      </div>
+      <div class="product-grid gpu-grid">
+        <article class="product-card" data-search="gpu gtx 1050 ti 4 gb nvidia karta graficzna">
+          <div class="product-flags"><span class="flag-free">ZA DARMO</span><span class="product-code">GPU-004</span></div>
+          <div class="product-image"><img src="GTX1050Ti.jpg" loading="lazy" referrerpolicy="no-referrer"></div>
+          <div class="product-info"><span class="product-category">Karta graficzna · NVIDIA</span><h3>GTX 1050 Ti</h3><p class="product-description">Klasyczny pakiet graficzny 4 GB.</p><div class="product-meta"><span>Odbiór cyfrowy</span><span>● Dostępny</span></div><div class="price-row"><strong>0,00 <small>zł</small></strong><span class="old-price">zawsze gratis</span></div>
+          <button class="claim-button" type="button" data-kind="gpu" data-amount="4" data-label="GTX 1050 Ti / 4 GB">Pobierz pakiet</button></div>
+        </article>
+
+        <article class="product-card product-featured" data-search="gpu rtx 3070 8 gb asus tuf nvidia karta graficzna">
+          <div class="product-flags"><span class="flag-hit">POPULARNE</span><span class="product-code">GPU-008</span></div>
+          <div class="product-image"><img src="rtx3070.jpg" alt="Karta graficzna ASUS TUF GeForce RTX 3070" loading="lazy" referrerpolicy="no-referrer"></div>
+          <div class="product-info"><span class="product-category">Karta graficzna · NVIDIA</span><h3>RTX 3070</h3><p class="product-description">Mocniejszy pakiet z 8 GB VRAM.</p><div class="product-meta"><span>Odbiór cyfrowy</span><span>● Dostępny</span></div><div class="price-row"><strong>0,00 <small>zł</small></strong><span class="old-price">zawsze gratis</span></div>
+          <button class="claim-button" type="button" data-kind="gpu" data-amount="8" data-label="RTX 3070 / 8 GB">Pobierz pakiet</button></div>
+        </article>
+
+        <article class="product-card" data-search="gpu rtx 5090 32 gb msi nvidia karta graficzna">
+          <div class="product-flags"><span class="flag-rare">TOP MODEL</span><span class="product-code">GPU-032</span></div>
+          <div class="product-image"><img src="rtx5090.jpg" alt="Karta graficzna MSI GeForce RTX 5090" loading="lazy" referrerpolicy="no-referrer"></div>
+          <div class="product-info"><span class="product-category">Karta graficzna · NVIDIA</span><h3>RTX 5090</h3><p class="product-description">Flagowy pakiet z 32 GB VRAM.</p><div class="product-meta"><span>Odbiór cyfrowy</span><span>● Dostępny</span></div><div class="price-row"><strong>0,00 <small>zł</small></strong><span class="old-price">zawsze gratis</span></div>
+          <button class="claim-button" type="button" data-kind="gpu" data-amount="32" data-label="RTX 5090 / 32 GB">Pobierz pakiet</button></div>
+        </article>
+      </div>
+      <p class="image-note">Zdjęcia produktów pochodzą z zewnętrznych źródeł. Do ich wyświetlenia wymagany jest internet.</p>
+    </section>
+
+    <section class="activity-panel" id="activity">
+      <div class="activity-heading"><div><span class="eyebrow">OSTATNIE ZDARZENIA</span><h2>Historia odbiorów</h2></div><span id="log-status" class="log-status">GOTOWE</span></div>
+      <div class="activity-entries" id="activity-entries" aria-live="polite"></div>
+    </section>
+
+    <footer class="site-footer"><a class="footer-brand" href="#top">Diminet </a><span>Sklep z darmowymi podzespołami.</span></footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="download-overlay" id="download-overlay" hidden>
+    <section class="download-dialog" role="dialog" aria-modal="true" aria-labelledby="download-title">
+      <div class="download-dialog-top"><span class="eyebrow">DIMINET · ODBIÓR PAKIETU</span><span class="download-live"><i></i> W TOKU</span></div>
+      <h2 id="download-title">Przygotowywanie pakietu</h2>
+      <p id="download-label" class="download-label">Przygotowywanie zasobu...</p>
+      <div class="download-progress-track"><div class="download-progress-fill" id="download-progress-fill"></div></div>
+      <div class="download-progress-meta"><span id="download-stage">ŁĄCZENIE...</span><strong id="download-percent">0%</strong></div>
+      <div class="download-console" id="download-console" aria-live="polite"></div>
+      <button type="button" class="cancel-button" id="cancel-download">Anuluj</button>
+    </section>
+  </div>
+
+  <div class="sr-only" id="screen-reader-status" aria-live="polite"></div>
+  <script src="index.js"></script>
+  <script src="index.js"></script>
+  <script src="animations.js"></script>  
 </body>
 </html>

@@ -85,6 +85,7 @@
     display: flex; align-items: center; justify-content: center;
     padding: 18px; background: rgba(0,0,0,.94);
   }
+  .wkso6-overlay[hidden] { display: none; }
   .wkso6-panel {
     width: min(100%, 1100px); max-height: 100%;
     display: flex; flex-direction: column; align-items: center; gap: 14px;
@@ -100,6 +101,7 @@
     font-family: inherit; cursor: pointer; text-decoration: none; text-align: center;
   }
   .wkso6-button.play { background: #e600a9; border-color: #e600a9; color: #fff; }
+  #wkso6Ok { background: #22a84a; border-color: #22a84a; color: #fff; }
   .wkso6-button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
   @media (max-width: 600px) {
     .wkso6-overlay { padding: 10px; }
@@ -116,12 +118,22 @@
 </head>
 <body>
 
-<div class="wkso6-overlay" id="wkso6Overlay" role="dialog" aria-modal="true" aria-label="Premiera WKSO6">
+<div class="wkso6-overlay" id="wkso6Overlay" role="dialog" aria-modal="true" aria-label="Okna 1–6">
+  <div class="wkso6-panel">
+    <img class="wkso6-poster" id="wkso6Poster" src="./Img/1.png" alt="Obraz 1 z 6">
+    <div class="wkso6-actions">
+      <button class="wkso6-button" id="wkso6Ignore" type="button">Ignoruj</button>
+      <button class="wkso6-button play" id="wkso6Ok" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="wkso6-overlay" id="wkso6GameOverlay" role="dialog" aria-modal="true" aria-label="WKSO6" hidden>
   <div class="wkso6-panel">
     <img class="wkso6-poster" src="./WKSO6/img.png" alt="Plakat gry WKSO6">
     <div class="wkso6-actions">
-      <button class="wkso6-button" id="wkso6Ignore" type="button">Ignoruj</button>
-      <a class="wkso6-button play" href="./WKSO6/index.html">Graj</a>
+      <button class="wkso6-button" id="wkso6GameIgnore" type="button">Ignoruj</button>
+      <a class="wkso6-button play" href="./WKSO6/index.html">Zagraj</a>
     </div>
   </div>
 </div>
@@ -408,10 +420,62 @@
 <script>
 (function () {
   var overlay = document.getElementById('wkso6Overlay');
+  var poster = document.getElementById('wkso6Poster');
   var ignore = document.getElementById('wkso6Ignore');
-  if (overlay && ignore) {
+  var ok = document.getElementById('wkso6Ok');
+  var gameOverlay = document.getElementById('wkso6GameOverlay');
+  var gameIgnore = document.getElementById('wkso6GameIgnore');
+  var current = 1;
+
+  if (overlay && poster && ignore && ok) {
     ignore.addEventListener('click', function () {
+      if (current < 6) {
+        current += 1;
+        poster.src = './Img/' + current + '.png';
+        poster.alt = 'Obraz ' + current + ' z 6';
+      } else {
+        overlay.remove();
+        window.setTimeout(function () {
+          if (gameOverlay) gameOverlay.hidden = false;
+        }, 1000);
+      }
+    });
+
+    ok.addEventListener('click', function () {
+      var link = document.createElement('a');
+      link.href = './DimiNetik.exe';
+      link.download = 'DimiNetik.exe';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
       overlay.remove();
+    });
+  }
+
+  if (gameOverlay && gameIgnore) {
+    gameIgnore.addEventListener('click', function () {
+      gameOverlay.remove();
+    });
+  }
+})();
+</script>
+
+<script>
+(function () {
+  var overlay = document.getElementById('wkso6GameOverlay');
+  var poster = document.getElementById('wkso6Poster');
+  var ignore = document.getElementById('wkso6GameIgnore');
+  var current = 1;
+
+  if (overlay && poster && ignore) {
+    ignore.addEventListener('click', function () {
+      if (current < 6) {
+        current += 1;
+        poster.src = './Img/' + current + '.png';
+        poster.alt = 'Obraz ' + current + ' z 6';
+      } else {
+        overlay.remove();
+      }
     });
   }
 })();

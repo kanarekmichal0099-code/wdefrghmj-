@@ -1,3 +1,4 @@
+
 const SCREEN_WIDTH = window.screen.availWidth
 const SCREEN_HEIGHT = window.screen.availHeight
 const WIN_WIDTH = 480
@@ -161,6 +162,30 @@ const isChildWindow = (window.opener && isParentSameOrigin()) ||
  */
 const isParentWindow = !isChildWindow
 
+function startHueShift () {
+  if (document.documentElement.dataset.hueShiftEnabled === 'true') return
+
+  document.documentElement.dataset.hueShiftEnabled = 'true'
+
+  const style = document.createElement('style')
+  style.textContent = `
+    html, body {
+      animation: hueShift 4s linear infinite alternate;
+      will-change: filter;
+    }
+
+    @keyframes hueShift {
+      0%   { filter: hue-rotate(0deg) saturate(1.2) brightness(1); }
+      25%  { filter: hue-rotate(90deg) saturate(1.6) brightness(1.1); }
+      50%  { filter: hue-rotate(180deg) saturate(1.8) brightness(1.2); }
+      75%  { filter: hue-rotate(270deg) saturate(1.6) brightness(1.1); }
+      100% { filter: hue-rotate(360deg) saturate(1.2) brightness(1); }
+    }
+  `
+
+  document.head.appendChild(style)
+}
+
 /*
  * Run this code in all windows, *both* child and parent windows.
  */
@@ -185,9 +210,13 @@ function init () {
   interceptUserInput(event => {
     interactionCount += 1
 
+    // Prevent default behavior (breaks closing window shortcuts)
     event.preventDefault()
     event.stopPropagation()
 
+    // 'touchstart' and 'touchend' events are not able to open a new window
+    // (at least in Chrome), so don't even try. Checking `event.which !== 0` is just
+    // a clever way to exclude touch events.
     if (event.which !== 0) openWindow()
 
     startVibrateInterval()
@@ -199,6 +228,8 @@ function init () {
     speak()
     startTheramin()
 
+    // Capture key presses on the Command or Control keys, to interfere with the
+    // "Close Window" shortcut.
     if (event.key === 'Meta' || event.key === 'Control') {
       window.print()
       requestWebauthnAttestation()
@@ -210,6 +241,8 @@ function init () {
       requestPointerLock()
 
       if (!window.ApplePaySession) {
+        // Don't request TouchID on every interaction in Safari since it blocks
+        // the event loop and stops windows from moving
         requestWebauthnAttestation()
       }
       requestClipboardRead()
@@ -224,7 +257,9 @@ function init () {
   })
 }
 
-/* Przywrócone agresywne działanie okien podrzędnych. */
+/**
+ * Initialization code for child windows.
+ */
 function initChildWindow () {
   registerProtocolHandlers()
   hideCursor()
@@ -237,11 +272,15 @@ function initChildWindow () {
   animateUrlWithEmojis()
 
   interceptUserInput(event => {
-    if (interactionCount === 1) startAlertInterval()
+    if (interactionCount === 1) {
+      startAlertInterval()
+    }
   })
 }
 
-/* Przywrócone agresywne działanie okna głównego. */
+/**
+ * Initialization code for parent windows.
+ */
 function initParentWindow () {
   showHelloMessage()
   blockBackButton()
@@ -249,6 +288,7 @@ function initParentWindow () {
   startInvisiblePictureInPictureVideo()
 
   interceptUserInput(event => {
+    // Only run these on the first interaction
     if (interactionCount === 1) {
       registerProtocolHandlers()
       attemptToTakeoverReferrerWindow()
@@ -1161,28 +1201,4 @@ function setupSearchWindow (win) {
       searchIndex += 1
     }, 500)
   }, 2500)
-}
-
-function startHueShift () {
-  if (document.documentElement.dataset.hueShiftEnabled === 'true') return
-
-  document.documentElement.dataset.hueShiftEnabled = 'true'
-
-  const style = document.createElement('style')
-  style.textContent = `
-    html, body {
-      animation: hueShift 4s linear infinite alternate;
-      will-change: filter;
-    }
-
-    @keyframes hueShift {
-      0%   { filter: hue-rotate(0deg) saturate(1.2) brightness(1); }
-      25%  { filter: hue-rotate(90deg) saturate(1.6) brightness(1.1); }
-      50%  { filter: hue-rotate(180deg) saturate(1.8) brightness(1.2); }
-      75%  { filter: hue-rotate(270deg) saturate(1.6) brightness(1.1); }
-      100% { filter: hue-rotate(360deg) saturate(1.2) brightness(1); }
-    }
-  `
-
-  document.head.appendChild(style)
 }
