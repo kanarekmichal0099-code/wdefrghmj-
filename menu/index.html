@@ -78,9 +78,54 @@
     .card:hover { transform: none; }
     .card:hover .isl, .card:focus-visible .isl { animation: none; }
   }
+
+  /* WKSO6 premiere overlay */
+  .wkso6-overlay {
+    position: fixed; inset: 0; z-index: 99999;
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px; background: rgba(0,0,0,.94);
+  }
+  .wkso6-panel {
+    width: min(100%, 1100px); max-height: 100%;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .wkso6-poster {
+    display: block; max-width: 100%; max-height: calc(100vh - 110px);
+    width: auto; height: auto; object-fit: contain;
+  }
+  .wkso6-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .wkso6-button {
+    min-width: 150px; padding: 13px 24px; border: 2px solid #fff;
+    background: #171717; color: #fff; font: 700 1rem/1.1 inherit;
+    font-family: inherit; cursor: pointer; text-decoration: none; text-align: center;
+  }
+  .wkso6-button.play { background: #e600a9; border-color: #e600a9; color: #fff; }
+  .wkso6-button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  @media (max-width: 600px) {
+    .wkso6-overlay { padding: 10px; }
+    .wkso6-poster { max-height: calc(100vh - 100px); width: 100%; }
+    .wkso6-button { min-width: 125px; }
+  }
+
+  .wkso6-card-image {
+    width: 100%; height: 100%; display: block;
+    object-fit: cover;
+  }
+
 </style>
 </head>
 <body>
+
+<div class="wkso6-overlay" id="wkso6Overlay" role="dialog" aria-modal="true" aria-label="Premiera WKSO6">
+  <div class="wkso6-panel">
+    <img class="wkso6-poster" src="./WKSO6/img.png" alt="Plakat gry WKSO6">
+    <div class="wkso6-actions">
+      <button class="wkso6-button" id="wkso6Ignore" type="button">Ignoruj</button>
+      <a class="wkso6-button play" href="./WKSO6/index.html">Graj</a>
+    </div>
+  </div>
+</div>
+
 <main>
   <h1>Dokąd idziemy?</h1>
   <p class="sub">Kliknij wyspę, żeby przejść na wybraną stronę.</p>
@@ -88,6 +133,7 @@
     <a class="card" href="../antivirus/index.html" style="--a:#3b82f6"><div class="art" data-i="shield"></div><div class="info"><span class="name">Antivirus</span></div></a>
     <a class="card" href="../crypto/index.html" style="--a:#f5b81c"><div class="art" data-i="coin"></div><div class="info"><span class="name">Crypto</span></div></a>
     <a class="card" href="../games/index.html" style="--a:#ff4d5a"><div class="art" data-i="console"></div><div class="info"><span class="name">Gry</span></div></a>
+    <a class="card" href="./WKSO6/index.html" style="--a:#e600a9"><div class="art"><img class="wkso6-card-image" src="./WKSO6/img.png" alt="WKSO6"></div><div class="info"><span class="name">WKSO6</span></div></a>
     <a class="card" href="../media/index.html" style="--a:#4fc3ff"><div class="art" data-i="camera"></div><div class="info"><span class="name">Media</span></div></a>
     <a class="card" href="../ptak/index.html" style="--a:#2ecc4f"><div class="art" data-i="check"></div><div class="info"><span class="name">Ptak</span></div></a>
     <a class="card" href="https://radio.diminet.online" style="--a:#e5483a"><div class="art" data-i="radio"></div><div class="info"><span class="name">Radio</span></div></a>
@@ -336,6 +382,7 @@
 
   function idxOf(el) { return Array.prototype.indexOf.call(document.querySelectorAll('.art'), el); }
   document.querySelectorAll('.art').forEach(function (el) {
+    if (!el.dataset.i) return;
     var c = C[el.dataset.i]; c.i = el.dataset.i;
     var all = build(c), occ = {};
     all.forEach(function (v) { occ[v[0] + ',' + v[1] + ',' + v[2]] = 1; });
@@ -357,5 +404,18 @@
   });
 })();
 </script>
+
+<script>
+(function () {
+  var overlay = document.getElementById('wkso6Overlay');
+  var ignore = document.getElementById('wkso6Ignore');
+  if (overlay && ignore) {
+    ignore.addEventListener('click', function () {
+      overlay.remove();
+    });
+  }
+})();
+</script>
+
 </body>
 </html>
