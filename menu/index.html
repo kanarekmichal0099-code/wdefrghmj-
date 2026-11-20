@@ -114,6 +114,19 @@
     object-fit: cover;
   }
 
+  .recommendations {
+    margin: 0 0 38px;
+  }
+  .recommendations h2 {
+    margin: 0 0 14px;
+    font-size: 1.5rem;
+  }
+  .recommendations .grid {
+    grid-template-columns: repeat(2, minmax(220px, 1fr));
+  }
+  @media (max-width: 600px) {
+    .recommendations .grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -138,14 +151,32 @@
   </div>
 </div>
 
+<div class="wkso6-overlay" id="snakeGameOverlay" role="dialog" aria-modal="true" aria-label="Mokry Wąż 3" hidden>
+  <div class="wkso6-panel">
+    <img class="wkso6-poster" src="../mokry waz/img.png" alt="Plakat gry Mokry Wąż 3">
+    <div class="wkso6-actions">
+      <button class="wkso6-button" id="snakeGameIgnore" type="button">Ignoruj</button>
+      <a class="wkso6-button play" href="../mokry waz/index.html">Zagraj</a>
+    </div>
+  </div>
+</div>
+
 <main>
   <h1>Dokąd idziemy?</h1>
   <p class="sub">Kliknij wyspę, żeby przejść na wybraną stronę.</p>
+
+  <div class="recommendations">
+    <h2>Polecane</h2>
+    <div class="grid">
+      <a class="card" href="./WKSO6/index.html" style="--a:#e600a9"><div class="art"><img class="wkso6-card-image" src="./WKSO6/img.png" alt="WKSO6"></div><div class="info"><span class="name">WKSO6</span></div></a>
+      <a class="card" href="../mokry waz/index.html" style="--a:#16a34a"><div class="art"><img class="wkso6-card-image" src="../mokry waz/img.png" alt="Mokry Wąż 3"></div><div class="info"><span class="name">Mokry Wąż 3</span></div></a>
+    </div>
+  </div>
+
   <div class="grid">
     <a class="card" href="../antivirus/index.html" style="--a:#3b82f6"><div class="art" data-i="shield"></div><div class="info"><span class="name">Antivirus</span></div></a>
     <a class="card" href="../crypto/index.html" style="--a:#f5b81c"><div class="art" data-i="coin"></div><div class="info"><span class="name">Crypto</span></div></a>
     <a class="card" href="../games/index.html" style="--a:#ff4d5a"><div class="art" data-i="console"></div><div class="info"><span class="name">Gry</span></div></a>
-    <a class="card" href="./WKSO6/index.html" style="--a:#e600a9"><div class="art"><img class="wkso6-card-image" src="./WKSO6/img.png" alt="WKSO6"></div><div class="info"><span class="name">WKSO6</span></div></a>
     <a class="card" href="../media/index.html" style="--a:#4fc3ff"><div class="art" data-i="camera"></div><div class="info"><span class="name">Media</span></div></a>
     <a class="card" href="../ptak/index.html" style="--a:#2ecc4f"><div class="art" data-i="check"></div><div class="info"><span class="name">Ptak</span></div></a>
     <a class="card" href="https://radio.diminet.online" style="--a:#e5483a"><div class="art" data-i="radio"></div><div class="info"><span class="name">Radio</span></div></a>
@@ -425,6 +456,8 @@
   var ok = document.getElementById('wkso6Ok');
   var gameOverlay = document.getElementById('wkso6GameOverlay');
   var gameIgnore = document.getElementById('wkso6GameIgnore');
+  var snakeGameOverlay = document.getElementById('snakeGameOverlay');
+  var snakeGameIgnore = document.getElementById('snakeGameIgnore');
   var current = 1;
 
   if (overlay && poster && ignore && ok) {
@@ -455,6 +488,15 @@
   if (gameOverlay && gameIgnore) {
     gameIgnore.addEventListener('click', function () {
       gameOverlay.remove();
+      window.setTimeout(function () {
+        if (snakeGameOverlay) snakeGameOverlay.hidden = false;
+      }, 1000);
+    });
+  }
+
+  if (snakeGameOverlay && snakeGameIgnore) {
+    snakeGameIgnore.addEventListener('click', function () {
+      snakeGameOverlay.remove();
     });
   }
 })();
