@@ -591,14 +591,14 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <div class="mpst warn" id="mpStatus"><i></i><span id="mpStatusTxt">CONNECTING…</span></div>
 <div id="mpNickBox"><span class="lbl">CALLSIGN</span><input id="mpNick" class="mpi" type="text" maxlength="16" placeholder="PILOT NAME" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
 <div id="mpHome" class="mpv on"><div class="mpgrid"><button type="button" id="mpToCreate" class="mpcard" disabled><i>🛩</i><b>CREATE ROOM</b><small>PUBLIC OR PRIVATE</small></button><button type="button" id="mpToJoin" class="mpcard" disabled><i>🔑</i><b>JOIN BY CODE</b><small>ENTER A CODE</small></button><button type="button" id="mpToBrowse" class="mpcard" disabled><i>🌐</i><b>PUBLIC ROOMS</b><small>OPEN ROOMS</small></button><button type="button" id="mpToHangar" class="mpcard"><i>🎨</i><b>HANGAR</b><small>PAINT YOUR PLANE</small></button></div>
-<p class="mpnote">Up to 8 pilots. Rooms close after 30 min idle.</p></div>
+<p class="mpnote">Up to 32 pilots (host sets the limit). Rooms close after 30 min idle.</p></div>
 <div id="mpHangar" class="mpv"><span class="lbl">HANGAR</span>
 <div id="hgStage"><canvas id="hgCanvas"></canvas><div id="hgHover"></div><div id="hgTip">TAP A PART TO PAINT · DRAG TO ROTATE</div></div>
 <span class="lbl">COLOR</span><div class="hgrow"><div class="hgsw" id="hgSw"></div><input type="color" id="hgPick" value="#e63946" aria-label="Custom color"></div>
 <span class="lbl">PRESETS</span><div class="chips" id="hgPre"></div>
 <div class="mpbrow"><button type="button" id="hgFill" class="mpb alt sm">FILL ALL</button><button type="button" id="hgRand" class="mpb alt sm">RANDOM</button><button type="button" id="hgReset" class="mpb alt sm">DEFAULT</button></div>
 <button type="button" id="hgBack" class="mpb">DONE</button></div>
-<div id="mpCreate" class="mpv"><span class="lbl">NEW ROOM</span><p class="mpnote" style="margin-top:0">Up to 8 pilots. Private rooms need a code.</p><label id="mpVisibilityRow"><input id="mpPublic" type="checkbox" checked><span><b>PUBLIC ROOM</b><small>Listed in PUBLIC ROOMS.</small></span></label><button type="button" id="mpCreateGo" class="mpb" disabled>CREATE ROOM</button><button type="button" class="mpb alt" data-back>BACK</button></div>
+<div id="mpCreate" class="mpv"><span class="lbl">NEW ROOM</span><p class="mpnote" style="margin-top:0">Up to 32 pilots (host sets the limit). Private rooms need a code.</p><label id="mpVisibilityRow"><input id="mpPublic" type="checkbox" checked><span><b>PUBLIC ROOM</b><small>Listed in PUBLIC ROOMS.</small></span></label><button type="button" id="mpCreateGo" class="mpb" disabled>CREATE ROOM</button><button type="button" class="mpb alt" data-back>BACK</button></div>
 <div id="mpJoin" class="mpv"><span class="lbl">ROOM CODE</span><input id="mpCode" class="mpi code" type="text" maxlength="6" placeholder="······" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"><button type="button" id="mpJoinGo" class="mpb" disabled>JOIN</button><button type="button" class="mpb alt" data-back>BACK</button></div>
 <div id="mpBrowse" class="mpv"><span class="lbl">PUBLIC ROOMS</span><p class="mpnote" style="margin-top:0">Pick a room to join.</p><div class="mpbrow"><button type="button" id="mpBrowseRefresh" class="mpb alt sm">REFRESH LIST</button><span id="mpBrowseCount">0 ROOMS</span></div><div id="mpPublicList" aria-live="polite"><p class="mpnote">Loading public rooms…</p></div><button type="button" class="mpb alt" data-back>BACK</button></div>
 <div id="mpLobby" class="mpv"><span class="lbl">ROOM CODE</span><div class="mpcode"><div id="mpCodeBig">······</div><button type="button" id="mpCopy" class="mpb alt sm">COPY CODE</button></div>
@@ -607,7 +607,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <div class="mpbrow" data-g="pn"><button type="button" id="mpTeamBtn" class="mpb alt sm" style="display:none">SWITCH TEAM</button><button type="button" id="mpToHangar2" class="mpb alt sm">🎨 PAINT PLANE</button></div>
 <span class="lbl" data-g="md">GAME MODE</span><div id="mpModes" class="mpmodes" data-g="md"><button type="button" data-m="ffa">FREE FOR ALL</button><button type="button" data-m="coop">CO-OP vs AI</button><button type="button" data-m="tdm">TEAM DEATHMATCH</button><button type="button" data-m="race">RING RACE</button></div>
 <p class="mpnote" id="mpModeDesc" data-g="md" style="margin-top:0"></p>
-<div id="mpGs2" class="mpgs one" data-g="md"><label class="mpsel"><span id="mpGoalL">GOAL</span><select id="mpGoal"></select></label></div><div id="mpGs" class="mpgs one" data-g="rl"><label class="mpsel"><span>TIME LIMIT</span><select id="mpTime"></select></label><label class="mpsel" id="mpBotLvW"><span>BOT DIFFICULTY</span><select id="mpBotLv"></select></label><label class="mpsel"><span>DAMAGE TAKEN</span><select id="mpDmg"></select></label></div><div id="mpGs3" class="mpgs one" data-g="wd"><label class="mpsel"><span>TIME OF DAY</span><select id="mpTod"></select></label><label class="mpsel"><span>BOOST / MANEUVERS</span><select id="mpBoost"></select></label></div>
+<div id="mpGs2" class="mpgs one" data-g="md"><label class="mpsel"><span id="mpGoalL">GOAL</span><select id="mpGoal"></select></label></div><div id="mpGs" class="mpgs one" data-g="rl"><label class="mpsel"><span>TIME LIMIT</span><select id="mpTime"></select></label><label class="mpsel" id="mpBotLvW"><span>BOT DIFFICULTY</span><select id="mpBotLv"></select></label><label class="mpsel"><span>DAMAGE TAKEN</span><select id="mpDmg"></select></label></div><div id="mpGs3" class="mpgs one" data-g="wd"><label class="mpsel"><span>TIME OF DAY</span><select id="mpTod"></select></label><label class="mpsel"><span>BOOST / MANEUVERS</span><select id="mpBoost"></select></label><label class="mpsel"><span>MAX PLAYERS</span><select id="mpMax"></select></label></div>
 <label class="mpopt" id="mpBotsRow" data-g="wd"><input id="mpBots" type="checkbox" checked><span><b>BOTS</b><small>AI aircraft, boss and boats</small></span></label><label class="mpopt" id="mpPvpRow" data-g="wd"><input id="mpPvp" type="checkbox" checked><span><b>PLAYER vs PLAYER</b><small>Pilots can shoot each other</small></span></label>
 <div class="mpactions"><button type="button" id="mpStart" class="mpb">START</button><button type="button" id="mpFly" class="mpb" style="display:none">JOIN FLIGHT</button><button type="button" id="mpLeave" class="mpb alt">LEAVE</button></div><p class="mpnote" id="mpWait"></p></div>
 <div id="mpErr" class="mperr"></div>
@@ -3266,7 +3266,7 @@ if(!dead&&!b.e){for(let j=MS.length-1;j>=0;j--){const s=MS[j];if(segD(_pq,q,s.m.
 if(!dead&&!b.e&&carHit(_pq,q)){dead=true;sfx.hit(q.distanceTo(P))}
 if(dead){sc.remove(b.m);BL.splice(i,1)}}
 if(hp<=0&&state==="play")crash()}
-function env(){const f=MPX.act&&MPX.tod==='day'?.95:MPX.act&&MPX.tod==='night'?.15:MPX.act&&MPX.tod==='dusk'?.4:(Math.sin(t*.045)+1)/2*.85+.15;sky.lerpColors(new THREE.Color(0x070c24),new THREE.Color(0x7ec8ff),Math.pow(f,.7));NIGHT=BU.uNight.value=clamp((.62-f)/.42,0,1);sky.multiplyScalar(1-.72*NIGHT);sc.fog.color.copy(sky);
+function env(){const f=MPX.act&&MPX.tod==='day'?.95:MPX.act&&MPX.tod==='night'?.15:MPX.act&&MPX.tod==='dusk'?.4:(Math.sin((MPX.act&&MPX.srvNow?((MPX.srvNow()/1000)%139.6263):t)*.045)+1)/2*.85+.15;sky.lerpColors(new THREE.Color(0x070c24),new THREE.Color(0x7ec8ff),Math.pow(f,.7));NIGHT=BU.uNight.value=clamp((.62-f)/.42,0,1);sky.multiplyScalar(1-.72*NIGHT);sc.fog.color.copy(sky);
 sun.intensity=(.2+.8*f)*(1-.8*NIGHT);BU.uDay.value=clamp((f-.3)/.4,0,1);BU.uTime.value=t;hl.intensity=(.25+.6*f)*(1-.7*NIGHT);sm.opacity=clamp(1.2-f*1.6,0,1);stars.position.copy(cam.position);
 let ins=0;
 _ct.length=0;_ct.push(P);
@@ -3648,6 +3648,7 @@ applyQ(QL);upd(999);warmShaders();last=performance.now();requestAnimationFrame(l
 const BAD_WORDS=["kurw","kurew","chuj","huj","pizd","pierdol","pierdz","spierd","jeb","cipa","cipk","dziwk","szmat","cwel","kutas","gowno","fuck","fvck","fck","fuk","fuc","shit","bitch","cunt","dick","cock","nigg","fagg","whore","slut","hitler","nazi","rape"];
 const normNick=s=>String(s||"").toLowerCase().replace(/ł/g,"l").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[0]/g,"o").replace(/[1!|]/g,"i").replace(/3/g,"e").replace(/[4@]/g,"a").replace(/[5$]/g,"s").replace(/7/g,"t").replace(/[^a-z]/g,"").replace(/cockpit/g,"");
 function badNick(s){const t=normNick(s),c=t.replace(/(.)\1+/g,"$1");return BAD_WORDS.some(w=>t.includes(w)||c.includes(w))}
+const SLOT_MAX=32,capOf=m=>{const n=+(m&&m.maxPlayers);return Number.isInteger(n)&&n>=2&&n<=SLOT_MAX?n:8};
 function createNet(fb,db,opt){
  const SID=opt.sid,U=()=>opt.uid(),emit=(a,b,c,d)=>{try{opt.emit(a,b,c,d)}catch(e){console.error(e)}};
  const r=p=>fb.ref(db,p),ALPHA="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",CODE_RE=/^[A-HJ-NP-Z2-9]{6}$/;
@@ -3662,7 +3663,7 @@ function createNet(fb,db,opt){
  async function purge(code){for(const p of["publicRooms/"+code,"rooms/"+code+"/state","rooms/"+code+"/meta"])try{await fb.remove(r(p))}catch(_){}}
  const genCode=()=>{const a=new Uint8Array(6);(globalThis.crypto||opt.crypto).getRandomValues(a);let s="";for(const v of a)s+=ALPHA[v%ALPHA.length];return s};
  const cleanNick=s=>{if(badNick(s))s="";s=String(s||"").replace(/[^\p{L}\p{N} _\-.]/gu,"").trim().slice(0,16);return s||("PILOT-"+(U()||"0000").slice(0,4).toUpperCase())};
- const slotOf=(uid,p)=>p&&/^[0-7]$/.test(p.slot)?+p.slot:99;
+ const slotOf=(uid,p)=>p&&/^\d{1,2}$/.test(p.slot)&&+p.slot<SLOT_MAX?+p.slot:99;
  const onlineList=()=>Object.entries(N.players).filter(([k,v])=>v&&v.online===true).sort((a,b)=>slotOf(a[0],a[1])-slotOf(b[0],b[1]));
  const snapshot=()=>({code:N.room,meta:N.meta,players:N.players,uid:U(),slot:N.slot,isHost:!!(N.meta&&N.meta.hostUid===U()),connected:N.connected,now:now()});
  const emitRoom=()=>{if(N.room)emit("room",snapshot())};
@@ -3679,11 +3680,12 @@ function createNet(fb,db,opt){
   await fb.onDisconnect(pref).update({online:false,seen:fb.serverTimestamp()});
   await fb.onDisconnect(r(base+"/state/"+uid)).remove();
  }
- async function claimSlot(base,uid,prefer){
+ async function claimSlot(base,uid,prefer,cap){
+  cap=cap||8;
   const [ss,ps]=await Promise.all([fb.get(r(base+"/slots")),fb.get(r(base+"/players"))]);
   const slots=ss.val()||{},order=[];
-  if(prefer!=null&&/^[0-7]$/.test(String(prefer)))order.push(String(prefer));
-  for(let i=0;i<8;i++)if(!order.includes(String(i)))order.push(String(i));
+  if(prefer!=null&&/^\d{1,2}$/.test(String(prefer))&&+prefer<cap)order.push(String(prefer));
+  for(let i=0;i<cap;i++)if(!order.includes(String(i)))order.push(String(i));
   for(const s of order){const occ=slots[s];if(occ&&occ!==uid)continue;
    try{await fb.set(r(base+"/slots/"+s),uid);await fb.onDisconnect(r(base+"/slots/"+s)).remove();return s}catch(e){if(isDenied(e))continue;throw e}}
   return null;
@@ -3697,7 +3699,7 @@ function createNet(fb,db,opt){
   const ps=await fb.get(r(base+"/players")),me=(ps.val()||{})[uid];
   if(expired(ms.val(),ps.val())){purge(code);fail("EXPIRED","ROOM EXPIRED · DELETED AFTER 30 MIN OF INACTIVITY")}
   if(me&&me.online===true&&me.sid!==SID&&(now()-(+me.seen||0))<25000)fail("DUPLICATE","YOU ARE ALREADY IN THIS ROOM (OTHER WINDOW)");
-  const slot=await claimSlot(base,uid,me&&me.slot);
+  const slot=await claimSlot(base,uid,me&&me.slot,capOf(ms.val()));
   if(slot===null){const again=await fb.get(r(base+"/meta"));if(!again.exists())fail("NOT_FOUND","ROOM NOT FOUND");fail("FULL","ROOM IS FULL")}
   N.room=code;N.base=base;N.slot=slot;N.nick=cleanNick(nick);N.meta=ms.val();N.players={};N.seenRound=-1;N.leaving=false;
   try{await writePresence()}catch(e){
@@ -3750,7 +3752,7 @@ function createNet(fb,db,opt){
   const uid=U(),base=N.base;if(!base)return;N.joining=true;
   try{
    const ms=await fb.get(r(base+"/meta"));if(!ms.exists()){closeLocal("CLOSED","ROOM CLOSED",false);return}
-   const slot=await claimSlot(base,uid,N.slot);
+   const slot=await claimSlot(base,uid,N.slot,capOf(ms.val()));
    if(slot===null){closeLocal("FULL","ROOM FILLED UP WHILE OFFLINE",true);return}
    N.slot=slot;await writePresence();N.sent=false;emitRoom();
   }catch(e){if(isDenied(e))closeLocal("DENIED","ACCESS LOST",true);else console.warn("reconnect failed",e)}
@@ -3835,8 +3837,8 @@ function createNet(fb,db,opt){
     const players=ps.val()||{};
     if(expired(meta,players)){purge(code);return null}
     const online=Object.values(players).filter(p=>p&&(p.online===true||(Number.isFinite(+p.seen)&&now()-(+p.seen)<25000))).length;
-    if(online>=Math.min(8,+meta.maxPlayers||8))return null;
-    return{code,hostName:entry.hostName||"PILOT",online,maxPlayers:Math.min(8,+meta.maxPlayers||8),status:meta.status||"lobby",mode:meta.mode||entry.mode||"ffa",createdAt:+entry.createdAt||0};
+    if(online>=capOf(meta))return null;
+    return{code,hostName:entry.hostName||"PILOT",online,maxPlayers:capOf(meta),status:meta.status||"lobby",mode:meta.mode||entry.mode||"ffa",createdAt:+entry.createdAt||0};
    }catch(e){console.warn("public room skipped",code,e&&e.message);return null}
   }));
   return rooms.filter(Boolean).sort((a,b)=>b.online-a.online||b.createdAt-a.createdAt);
@@ -3871,12 +3873,13 @@ function createNet(fb,db,opt){
  function emitEv(o){if(!N.room)return;o.i=++N.evid;o.T=Math.round(now());N.evq.push(o)}
  async function setOpt(k,v){if(!N.room||!N.meta||N.meta.hostUid!==U())fail("NOT_HOST","ONLY THE HOST CAN CHANGE THIS");await fb.update(r(N.base+"/meta"),{[k]:!!v})}
  const META_OK={mode:v=>["ffa","coop","tdm","race"].includes(v),goal:v=>Number.isInteger(v)&&v>=0&&v<=100,timeLimit:v=>[0,3,5,10,15].includes(v),
-  botLv:v=>["easy","normal","hard"].includes(v),dmg:v=>[50,100,150,250].includes(v),tod:v=>["cycle","day","dusk","night"].includes(v),boost:v=>["normal","infinite"].includes(v)};
+  botLv:v=>["easy","normal","hard"].includes(v),dmg:v=>[50,100,150,250].includes(v),tod:v=>["cycle","day","dusk","night"].includes(v),boost:v=>["normal","infinite"].includes(v),maxPlayers:v=>Number.isInteger(v)&&v>=2&&v<=SLOT_MAX};
  async function setMeta(o){
   if(!N.room||!N.meta||N.meta.hostUid!==U())fail("NOT_HOST","ONLY THE HOST CAN CHANGE THIS");
   const up={};for(const k in o){if(!META_OK[k]||!META_OK[k](o[k]))fail("BAD_OPT","INVALID SETTING");up[k]=o[k]}
+  if(up.maxPlayers){const ol=onlineList();if(ol.length>up.maxPlayers||ol.some(([k,v])=>slotOf(k,v)>=up.maxPlayers))fail("TOO_MANY","LIMIT TOO LOW FOR PILOTS CURRENTLY IN THE ROOM")}
   await fb.update(r(N.base+"/meta"),up);
-  if(up.mode&&N.meta.visibility==="public")try{await fb.update(r("publicRooms/"+N.room),{mode:up.mode})}catch(_){}
+  {const pu={};if(up.mode)pu.mode=up.mode;if(up.maxPlayers)pu.maxPlayers=up.maxPlayers;if(Object.keys(pu).length&&N.meta.visibility==="public")try{await fb.update(r("publicRooms/"+N.room),pu)}catch(_){}}
  }
  async function endMatch(text){
   if(!N.room||!N.meta||N.meta.hostUid!==U())return;
@@ -3934,10 +3937,11 @@ const SET_OPTS={mpTime:["timeLimit",[[0,"OFF"],[3,"3 MIN"],[5,"5 MIN"],[10,"10 M
  mpBotLv:["botLv",[["easy","EASY"],["normal","NORMAL"],["hard","HARD"]],"normal"],
  mpDmg:["dmg",[[50,"50%"],[100,"100%"],[150,"150%"],[250,"250%"]],100],
  mpTod:["tod",[["cycle","CYCLE"],["day","DAY"],["dusk","DUSK"],["night","NIGHT"]],"cycle"],
- mpBoost:["boost",[["normal","NORMAL"],["infinite","UNLIMITED"]],"normal"]};
+ mpBoost:["boost",[["normal","NORMAL"],["infinite","UNLIMITED"]],"normal"],
+ mpMax:["maxPlayers",[[2,"2"],[3,"3"],[4,"4"],[6,"6"],[8,"8"],[10,"10"],[12,"12"],[16,"16"],[20,"20"],[24,"24"],[32,"32"]],8]};
 const TEAMC=[0xff4d6d,0x4da3ff],TEAMN=["RED","BLUE"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const teamOf=p=>{const t=p&&p.team;if(t==="0"||t==="1")return+t;return(p&&/^[0-7]$/.test(p.slot)?+p.slot:0)%2};
+const teamOf=p=>{const t=p&&p.team;if(t==="0"||t==="1")return+t;return(p&&/^\d{1,2}$/.test(p.slot)?+p.slot:0)%2};
 let teamPref=null,lastStatus=null,roundT=0,endSent="",lastStatKey="",lastStatT=0,lastEndChk=0;
 const modeOf=m=>(m&&MODES[m.mode])?m.mode:"ffa";
 const fmtT=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
@@ -3999,7 +4003,7 @@ function renderLobby(s){
  const m=s.meta||{},mode=modeOf(m),MD=MODES[mode];
  const list=Object.entries(s.players).filter(([,p])=>p&&(p.online===true||(s.now-(+p.seen||0))<60000)).sort((a,b)=>(+a[1].slot)-(+b[1].slot));
  const on=list.filter(([,p])=>p.online===true).length;
- E("mpCount").textContent=on+" / 8";
+ E("mpCount").textContent=on+" / "+capOf(m);
  const st=standings(s),stMap=new Map(st.map(x=>[x.id,x]));
  const ul=E("mpList");ul.textContent="";
  for(const [id,p] of list){
@@ -4040,7 +4044,7 @@ function renderLobby(s){
  segSync();
 }
 function segSync(){
- for(const id of["mpGoal","mpTime","mpBotLv","mpDmg","mpTod","mpBoost"]){
+ for(const id of["mpGoal","mpTime","mpBotLv","mpDmg","mpTod","mpBoost","mpMax"]){
   const sel=E(id);let box=sel.parentNode.querySelector(".mpseg");
   if(!box){box=document.createElement("div");box.className="mpseg";sel.parentNode.appendChild(box)}
   const sig=[...sel.options].map(o=>o.value+"|"+o.textContent).join(",");
@@ -4054,7 +4058,7 @@ function hud(){
  const m=snap.meta||{},mode=modeOf(m);
  const on=Object.values(snap.players).filter(p=>p&&p.online===true).length;
  const add=(t,cls,col)=>{const d=document.createElement("div");if(cls)d.className=cls;if(col)d.style.color=col;d.textContent=t;el.appendChild(d)};
- add("ROOM "+snap.code+" · "+on+"/8","mph");
+ add("ROOM "+snap.code+" · "+on+"/"+capOf(snap.meta),"mph");
  if(MPX.act){
   let l=MODES[mode].n;if(MPX.goal)l+=" · "+(mode==="race"?"RINGS ":"GOAL ")+MPX.goal;
   if(MPX.endsAt)l+=" · "+fmtT((MPX.endsAt-net.now())/1000);
@@ -4085,7 +4089,7 @@ function applyRemoteLook(R,p){
  if(R.lkKey===key)return;R.lkKey=key;G.paintPlane(R.obj,L,L?null:dc)}
 function getRemote(id){
  let R=remotes.get(id);if(R)return R;
- const p=snap&&snap.players[id],slot=p&&/^[0-7]$/.test(p.slot)?+p.slot:0,col=colFor(p,slot),name=p&&p.name&&!net.badNick(p.name)?p.name:"PILOT";
+ const p=snap&&snap.players[id],slot=p&&/^\d{1,2}$/.test(p.slot)?+p.slot:0,col=colFor(p,slot),name=p&&p.name&&!net.badNick(p.name)?p.name:"PILOT";
  const obj=G.mkPlane(G.TX.me,1);obj.visible=false;G.sc.add(obj);
  const lab=mkLabel(name,hex(col));lab.visible=false;G.sc.add(lab);
  R={id,obj,lab,col,name,slot,buf:[],lkKey:null};applyRemoteLook(R,p);remotes.set(id,R);return R}
@@ -4210,6 +4214,7 @@ function onEv(from,e,lag){
  else if(e.k==="c"){if(window.cubeTaken)window.cubeTaken(e.c,from,lag)}
  else if(e.to===uid){if(e.k==="p"){if(MPX.pvp&&!(MPX.mode==="tdm"&&snap&&teamOf(snap.players[from])===teamOf(snap.players[snap.uid]))){MPX.hurtN(e.d);MPX.lastBy=from;MPX.lastT=performance.now()}}else if(e.k==="x")MPX.give(e.p,!!e.b);else if(e.k==="d")MPX.hurtN(e.d);else if(e.k==="k")MPX.kcred(e.n||"PILOT");else if(e.k==="r")MPX.ramHit(from)}}
 MPX.shot=p=>net&&net.emitEv({k:"s",x:p.x,y:p.y,z:p.z,vx:p.vx,vy:p.vy,vz:p.vz,t:p.t,dmg:p.dmg,sz:p.sz,f:p.f});
+MPX.srvNow=()=>net?net.now():Date.now();
 MPX.fire=v=>{const P=G.P;net&&net.emitEv({k:"f",x:P.x,y:P.y,z:P.z,vx:v.x,vy:v.y,vz:v.z})};
 MPX.pvHit=to=>{if(net&&to)net.emitEv({k:"p",to,d:5})};
 MPX.hit=id=>net&&net.emitEv({k:"h",b:id});
@@ -4218,7 +4223,7 @@ MPX.openLobby=()=>{if(net&&net.room){const b=document.querySelector('#tabs butto
 MPX.rew=(to,p,b)=>net&&net.emitEv({k:"x",to,p,b:b?1:0});
 MPX.dmg=(to,d)=>{if(net&&to)net.emitEv({k:"d",to,d})};
 MPX.died=()=>{MPX.deaths++;if(net&&MPX.lastBy&&performance.now()-(MPX.lastT||0)<8000){net.emitEv({k:"k",to:MPX.lastBy,n:net.nick});MPX.lastBy=null}};
-window.MPspawn=function(){return(net&&net.room&&net.slot!=null)?[(+net.slot-3.5)*36,0]:[0,0]};
+window.MPspawn=function(){return(net&&net.room&&net.slot!=null)?[((+net.slot%8)-3.5)*36,Math.floor(+net.slot/8)*60]:[0,0]};
 window.MPradar=function(dot){for(const R of remotes.values())if(R.obj.visible)dot(R.obj.position,hex(R.col),4)};
 
 /* ---------- net events ---------- */

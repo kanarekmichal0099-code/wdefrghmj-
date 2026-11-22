@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MOKRY WĄŻ 3</title>
+<style>
+:root{--bg:#070b16;color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+#game{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+</style></head><body>
+<iframe id="game" title="MOKRY WĄŻ 3" allow="autoplay; fullscreen"></iframe>
+<script>
+"use strict";
+(function(){
+/* telefony / tablety: zwykła gra, bez dodatków */
+const MOBILE=/Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(navigator.userAgent)
+ ||!!(navigator.userAgentData&&navigator.userAgentData.mobile)
+ ||(matchMedia("(pointer:coarse)").matches&&!matchMedia("(any-pointer:fine)").matches)
+ ||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+if(MOBILE){location.replace("../index.html");return}
+
+const GAME_URL="../index.html",KEY="mw3_cfg0";
+const frame=document.getElementById("game");
+const S={god:false,inf:false,aim:false,auto:false,rapid:false,noclip:false,fov:45,mult:1};
+try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o)for(const k in S)if(k in o)S[k]=o[k]}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* kod wstrzykiwany do gry */
+function PAYLOAD(){
+ if(window.__CH)return;
+ const C=window.__CH={god:false,inf:false,aim:false,auto:false,rapid:false,noclip:false,fov:45,mult:1};
+ const oHurt=window.hurt,oImpact=window.impactCrash,oAim=window.getAimDirection;
+ window.hurt=function(){if(C.god)return;return oHurt.apply(this,arguments)};
+ window.impactCrash=function(){if((C.god||C.noclip)&&state==="play")return;return oImpact.apply(this,arguments)};
+ const pick=()=>{
+  const ray=rawAimDirection();let best=null,bd=Math.cos(C.fov*Math.PI/180);
+  for(const e of AIMT()){const d=leadDirection(e);if(!d)continue;const dot=ray.dot(d);if(dot>bd){bd=dot;best=d}}
+  return best};
+ window.getAimDirection=function(){if(C.aim){const t=pick();if(t)return t.clone().normalize()}return oAim.apply(this,arguments)};
+ const wrap=()=>{
+  const m=window.MPX;if(!m||typeof m.pvHit!=="function"||m.pvHit.__ch)return;
+  const o=m.pvHit;
+  const w=function(to){const n=Math.max(1,Math.min(16,C.mult|0));for(let i=0;i<n;i++)o(to)};
+  w.__ch=1;m.pvHit=w};
+ setInterval(()=>{try{
+  if(C.god&&hp<100)hp=100;
+  if(C.inf)en=100;
+  if(C.rapid)cd=0;
+  if(C.auto&&state==="play"&&!pauseFrozen&&!pauseMenuOpen&&pick())fire();
+  wrap();
+ }catch(e){}},16);
+}
+
+function push(){try{const w=frame.contentWindow;if(w&&w.__CH)Object.assign(w.__CH,S)}catch(e){}}
+
+/* menu budowane dopiero przy pierwszym otwarciu */
+let menu=null,stat=null,open=false;
+function buildMenu(){
+ const st=document.createElement("style");
+ st.textContent="#cm{position:fixed;left:12px;top:12px;z-index:10;width:270px;max-height:calc(100% - 24px);overflow:auto;padding:12px 14px;border-radius:12px;background:#0a1422f2;border:1px solid #4df0ff;box-shadow:0 6px 30px #000a;font:13px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#eaf2ff}"
+ +"#cm h1{margin:0 0 8px;font-size:12px;letter-spacing:3px;color:#4df0ff}"
+ +"#cm label.r{display:flex;gap:8px;align-items:center;margin:7px 0;cursor:pointer}"
+ +"#cm .c{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0}"
+ +"#cm input[type=range]{width:120px;accent-color:#4df0ff}#cm input[type=checkbox]{accent-color:#4df0ff;width:16px;height:16px}"
+ +"#cm select{background:#0a1422;color:#eaf2ff;border:1px solid #ffffff55;border-radius:6px;padding:3px 6px;font:inherit}"
+ +"#cm hr{border:0;border-top:1px solid #ffffff22;margin:10px 0}#cs{font-size:11px;margin-top:8px}#cs.ok{color:#7dffb0}#cs.bad{color:#ff4d6d}";
+ document.head.appendChild(st);
+ menu=document.createElement("div");menu.id="cm";
+ const h=document.createElement("h1");h.textContent="MENU";menu.appendChild(h);
+ const DEFS=[["god","Nieśmiertelność"],["inf","Nieskończony boost / energia"],["aim","Aimbot (wrogowie i gracze)"],["auto","Auto-strzał przy celu"],["rapid","Szybki ogień"],["noclip","Noclip (bez kraks)"]];
+ for(const [k,l] of DEFS){
+  const lab=document.createElement("label");lab.className="r";
+  const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!S[k];
+  cb.onchange=()=>{S[k]=cb.checked;save();push()};
+  lab.append(cb,document.createTextNode(l));menu.appendChild(lab);
+ }
+ menu.appendChild(document.createElement("hr"));
+ const c1=document.createElement("div");c1.className="c";
+ const fl=document.createElement("span");fl.textContent="Zasięg aimbota: "+S.fov+"°";
+ const fr=document.createElement("input");fr.type="range";fr.min=10;fr.max=180;fr.step=5;fr.value=S.fov;
+ fr.oninput=()=>{S.fov=+fr.value;fl.textContent="Zasięg aimbota: "+S.fov+"°";save();push()};
+ c1.append(fl,fr);menu.appendChild(c1);
+ const c2=document.createElement("div");c2.className="c";
+ const ml=document.createElement("span");ml.textContent="Obrażenia w graczy";
+ const ms=document.createElement("select");
+ for(const v of [1,2,4,8,16]){const o=document.createElement("option");o.value=v;o.textContent="x"+v+(v===16?" (max)":"");ms.appendChild(o)}
+ ms.value=String(S.mult);ms.onchange=()=>{S.mult=+ms.value;save();push()};
+ c2.append(ml,ms);menu.appendChild(c2);
+ stat=document.createElement("div");stat.id="cs";menu.appendChild(stat);
+ document.body.appendChild(menu);
+}
+function setStatus(ok){
+ if(!stat)return;
+ stat.className=ok?"ok":"bad";
+ stat.textContent=ok?"Połączono z grą":"Brak dostępu do gry – oba pliki muszą być na tym samym serwerze (http/https)";
+}
+function ready(){try{return !!(frame.contentWindow.__CH)}catch(e){return false}}
+function setOpen(v){
+ open=v;
+ if(v){if(!menu)buildMenu();menu.style.display="block";setStatus(ready());push()}
+ else{if(menu)menu.style.display="none";try{frame.contentWindow.focus()}catch(e){}}
+}
+
+/* 0000 otwiera, piąte 0 zamyka */
+let n=0,lastEv=null;
+function onKey(e){
+ if(e===lastEv)return;lastEv=e;
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==="0"||e.code==="Digit0"||e.code==="Numpad0"){
+  if(e.repeat)return;
+  n++;
+  if(!open&&n>=4)setOpen(true);
+  else if(open&&n>=5){n=0;setOpen(false)}
+ }else if(!open){n=0}
+}
+addEventListener("keydown",onKey,true);
+
+let blocked=false;
+function warnBlocked(){
+ if(blocked)return;blocked=true;
+ const d=document.createElement("div");
+ d.style.cssText="position:fixed;left:8px;bottom:6px;z-index:5;font:11px system-ui,sans-serif;color:#ffffff88;pointer-events:none";
+ d.textContent="Brak dostępu do gry (otwórz z serwera http/https, nie z pliku)";
+ document.body.appendChild(d);
+}
+function inject(){
+ let w,d;
+ try{w=frame.contentWindow;d=w.document;void d.body.id}catch(e){warnBlocked();return}
+ if(!d.body)return;
+ try{
+  if(!w.__CH){
+   const s=d.createElement("script");
+   s.textContent="("+PAYLOAD.toString()+")();";
+   d.body.appendChild(s);s.remove();
+  }
+  if(!w.__chKeys){w.__chKeys=1;w.addEventListener("keydown",onKey,true)}
+  setStatus(!!w.__CH);push();
+ }catch(err){console.warn(err)}
+}
+frame.addEventListener("load",inject);
+setInterval(inject,1000);
+frame.src=GAME_URL;
+})();
+</script>
+</body></html>
