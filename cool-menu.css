@@ -1,0 +1,79 @@
+/* Shared premium menu effects — add-on, no layout rules overwritten */
+:root { --menu-ease: cubic-bezier(.16, 1, .3, 1); }
+
+@keyframes menuTitleIn {
+  from { opacity: 0; translate: 0 18px; filter: blur(8px); }
+  to { opacity: 1; translate: 0 0; filter: blur(0); }
+}
+@keyframes menuCardIn {
+  from { opacity: 0; translate: 0 28px; scale: .94; filter: blur(5px); }
+  to { opacity: 1; translate: 0 0; scale: 1; filter: blur(0); }
+}
+@keyframes menuAurora {
+  0%, 100% { transform: translate3d(-3%, -2%, 0) scale(1); }
+  50% { transform: translate3d(4%, 3%, 0) scale(1.12); }
+}
+@keyframes menuGlow {
+  0%, 100% { opacity: .15; }
+  50% { opacity: .32; }
+}
+
+body { position: relative; isolation: isolate; }
+body::before {
+  content: "";
+  position: fixed; z-index: -1; pointer-events: none;
+  width: 60vw; height: 60vw; left: -18vw; top: -28vw;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--a, #7c9cff) 22%, transparent), transparent 68%);
+  filter: blur(18px); animation: menuAurora 14s ease-in-out infinite;
+}
+main > h1 { animation: menuTitleIn .75s var(--menu-ease) both; }
+main > .sub { animation: menuTitleIn .75s var(--menu-ease) .08s both; }
+
+.recommendations { animation: menuTitleIn .75s var(--menu-ease) .12s both; }
+.grid .card {
+  --mx: 50%; --my: 50%;
+  opacity: 0;
+  animation: menuCardIn .72s var(--menu-ease) both;
+  animation-delay: calc(.13s + var(--menu-index, 0) * 55ms);
+  transition: transform .28s var(--menu-ease), box-shadow .28s ease, border-color .28s ease;
+  will-change: transform;
+}
+.grid .card:nth-child(1) { --menu-index: 1; }
+.grid .card:nth-child(2) { --menu-index: 2; }
+.grid .card:nth-child(3) { --menu-index: 3; }
+.grid .card:nth-child(4) { --menu-index: 4; }
+.grid .card:nth-child(5) { --menu-index: 5; }
+.grid .card:nth-child(6) { --menu-index: 6; }
+.grid .card:nth-child(7) { --menu-index: 7; }
+.grid .card:nth-child(8) { --menu-index: 8; }
+.grid .card:nth-child(9) { --menu-index: 9; }
+.grid .card:nth-child(10) { --menu-index: 10; }
+
+.card::before {
+  content: "";
+  position: absolute; z-index: 3; inset: 0; pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(230px circle at var(--mx) var(--my), color-mix(in srgb, var(--a, #fff) 30%, transparent), transparent 65%);
+  opacity: 0; transition: opacity .25s ease;
+}
+.card:hover::before, .card:focus-visible::before { opacity: 1; }
+.card:hover, .card:focus-visible {
+  border-color: color-mix(in srgb, var(--a, #fff) 58%, var(--line));
+}
+.card .art { transition: transform .55s var(--menu-ease), filter .35s ease; }
+.card:hover .art, .card:focus-visible .art { filter: saturate(1.12) brightness(1.06); }
+.card .name { transition: color .25s ease, translate .25s ease; }
+.card:hover .name, .card:focus-visible .name { color: var(--a, currentColor); translate: 3px 0; }
+
+/* Premiere and game overlays */
+.wkso6-panel { animation: menuCardIn .55s var(--menu-ease) both; }
+.wkso6-button { transition: transform .2s var(--menu-ease), filter .2s ease, box-shadow .2s ease; }
+.wkso6-button:hover { transform: translateY(-3px); filter: brightness(1.12); box-shadow: 0 12px 28px rgba(0,0,0,.28); }
+.wkso6-button:active { transform: translateY(0) scale(.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before, .grid .card, main > h1, main > .sub, .recommendations, .wkso6-panel { animation: none !important; }
+  .grid .card { opacity: 1; }
+  .card, .card .art, .card .name, .wkso6-button { transition: none !important; }
+}

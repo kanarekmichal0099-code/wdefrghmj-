@@ -176,3 +176,14 @@
   .hero-art { transform: none !important; }
   .reveal:not(.in) { opacity: 1; translate: none; }
 }
+
+/* Stable storefront palette: no hue shifts or sweeping gradients. */
+body, html { filter: none !important; animation: none !important; }
+.hero-card, .hero-card::before, .hero-art,
+.hero-circle, .chip-ram, .chip-gpu,
+.hero-card h1 strong { display: none !important; animation: none !important; }
+
+.store-section, .product-grid, .product-card,
+.store-section *, .product-grid *, .product-card * {
+  animation: none !important;
+}

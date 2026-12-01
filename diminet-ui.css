@@ -1,0 +1,53 @@
+/* DimiNet shared UI polish + performance layer */
+:root { --dui-ease: cubic-bezier(.2,.75,.25,1); }
+html { scroll-behavior: smooth; }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+img, video, canvas { max-width: 100%; }
+img { image-rendering: auto; }
+:focus-visible { outline: 3px solid color-mix(in srgb, #7aa2ff 80%, transparent); outline-offset: 3px; }
+
+.card, .product-card, .lesson-card, .metric, .panel,
+.mbox, .menu-card, .menu-panel, .pause-shell {
+  contain: layout style;
+}
+
+.card, .product-card, .lesson-card, .menu-card, .menu-panel,
+.panel, .metric, .mbox {
+  transition: transform .28s var(--dui-ease), box-shadow .28s var(--dui-ease), border-color .25s ease, background .25s ease;
+}
+
+@media (hover:hover) {
+  .card:hover, .product-card:hover, .lesson-card:hover:not(:disabled),
+  .panel:hover, .metric:hover, .mbox:hover {
+    transform: translateY(-3px);
+  }
+}
+
+/* Stable media sizing avoids layout jumps while assets load. */
+.product-image img, .hero-art, .logo-wrap img, .fake-monitor,
+.card .art, .menu-card, .menu-panel { backface-visibility: hidden; }
+
+/* Polished, quiet scrollbars across Chromium and Firefox. */
+* { scrollbar-width: thin; scrollbar-color: rgba(125,145,180,.45) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(125,145,180,.42); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+
+.dui-media-ready { opacity: 1 !important; }
+.dui-media-wait { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .card, .product-card, .lesson-card, .menu-card, .menu-panel,
+  .panel, .metric, .mbox { contain: layout style; }
+}

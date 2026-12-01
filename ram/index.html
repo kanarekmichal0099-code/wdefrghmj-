@@ -7,8 +7,9 @@
   <meta name="description" content="DimiNet - sklep z darmowymi, wirtualnymi pakietami RAM i GPU.">
   <title>DimiNet | Darmowe zasoby RAM i GPU</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="animations.css">
+  <link rel="stylesheet" href="../diminet-ui.css">
+  <script src="../diminet-ui.js" defer></script>
 </head>
 <body>
   <div class="top-promo">DARMOWE ZASOBY DLA KAŻDEGO <span>•</span> 0,00 ZŁ ZA KAŻDY PAKIET</div>
@@ -16,7 +17,7 @@
   <header class="site-header">
     <div class="header-main wrap">
       <a class="brand" href="#top" aria-label="DimiNet - strona główna">
-        <span class="brand-symbol">D</span>
+        <img class="brand-symbol" src="../media/images/Logo.png" alt="DimiNet">
         <span class="brand-name">Dimi<span>Net</span></span>
       </a>
 
@@ -33,62 +34,15 @@
     </div>
 
     <nav class="main-nav wrap" aria-label="Główna nawigacja">
-      <a href="#ram-store">Pamięć RAM</a>
+      <a href="#ram-store" class="active">Pamięć RAM</a>
       <a href="#gpu-store">Karty graficzne</a>
-      <a href="#account">Moje zasoby</a>
-      <a href="#activity">Historia odbiorów</a>
       <span class="nav-note">Wszystko za darmo. Bo to uczciwa cena.</span>
     </nav>
   </header>
 
   <main id="top" class="wrap page-content">
-    <div class="breadcrumbs"><a href="#top">DimiNet</a><span>›</span><span>Sklep z zasobami</span></div>
-
-    <section class="hero-card">
-      <div class="hero-copy">
-        <span class="hero-label">DARMOWY SKLEP DIMINET</span>
-        <h1>Więcej mocy.<br><strong>Bez wydawania złotówki.</strong></h1>
-        <p>Wybierz pakiet RAM lub GPU i dodaj go do swojego komputera.</p>
-        <div class="hero-buttons">
-          <a class="button-primary" href="#ram-store">Przeglądaj pakiety</a>
-          <span class="hero-free">0 zł <small>za wszystko</small></span>
-        </div>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="hero-chip chip-ram"><span>RAM</span><b>+32 GB</b></div>
-        <div class="hero-chip chip-gpu"><span>GPU</span><b>+8 GB</b></div>
-        <div class="hero-circle">D</div>
-      </div>
-    </section>
-
-    <section class="benefit-row" aria-label="Zalety DimiNet">
-      <div><span class="benefit-icon">✓</span><span><b>0,00 zł</b><small>Każdy pakiet jest darmowy</small></span></div>
-      <div><span class="benefit-icon">↗</span><span><b>Od ręki</b><small>Odbiór w kilka sekund</small></span></div>
-      <div><span class="benefit-icon">▣</span><span><b>Bez instalacji</b><small>Wirtualny ekwipunek konta</small></span></div>
-    </section>
-
-    <section class="account-panel" id="account" aria-label="Twoje konto">
-      <div class="account-panel-title">
-        <div>
-          <span class="eyebrow">PANEL UŻYTKOWNIKA</span>
-          <h2>Twoje zasoby</h2>
-        </div>
-        <span class="user-badge">GOŚĆ · FREE</span>
-      </div>
-      <div class="stats-grid">
-        <article class="stat-box"><span class="stat-icon">▤</span><div><small>Łącznie RAM</small><strong id="ram-total">0 <em>GB</em></strong></div></article>
-        <article class="stat-box"><span class="stat-icon">▧</span><div><small>Łącznie GPU</small><strong id="gpu-total">0 <em>GB</em></strong></div></article>
-        <article class="stat-box"><span class="stat-icon">✓</span><div><small>Odebrane pakiety</small><strong id="claim-total">0</strong></div></article>
-        <article class="stat-box plan-box"><span class="stat-icon">★</span><div><small>Twój plan</small><strong>FREE</strong></div></article>
-      </div>
-      <p class="account-disclaimer">Nasza technologia nie działa aktualnie na smartphonach i iphonach, Ale ciągle nad tym pracujemy</p>
-    </section>
 
     <section class="store-section" id="ram-store">
-      <div class="section-heading">
-        <div><span class="eyebrow">KATEGORIA 01</span><h2>Pamięć RAM</h2><p>Wybierz pakiet pamięci dla swojego konta.</p></div>
-        <span class="results-count">5 ofert</span>
-      </div>
       <div class="product-grid">
         <article class="product-card" data-search="ram noob 8 gb ddr4 podstawowy">
           <div class="product-flags"><span class="flag-free">ZA DARMO</span><span class="product-code">RAM-008</span></div>
@@ -128,10 +82,6 @@
     </section>
 
     <section class="store-section" id="gpu-store">
-      <div class="section-heading">
-        <div><span class="eyebrow">KATEGORIA 02</span><h2>Karty graficzne</h2><p>Wirtualne pakiety GPU i VRAM.</p></div>
-        <span class="results-count">3 oferty</span>
-      </div>
       <div class="product-grid gpu-grid">
         <article class="product-card" data-search="gpu gtx 1050 ti 4 gb nvidia karta graficzna">
           <div class="product-flags"><span class="flag-free">ZA DARMO</span><span class="product-code">GPU-004</span></div>
@@ -156,13 +106,6 @@
       </div>
       <p class="image-note">Zdjęcia produktów pochodzą z zewnętrznych źródeł. Do ich wyświetlenia wymagany jest internet.</p>
     </section>
-
-    <section class="activity-panel" id="activity">
-      <div class="activity-heading"><div><span class="eyebrow">OSTATNIE ZDARZENIA</span><h2>Historia odbiorów</h2></div><span id="log-status" class="log-status">GOTOWE</span></div>
-      <div class="activity-entries" id="activity-entries" aria-live="polite"></div>
-    </section>
-
-    <footer class="site-footer"><a class="footer-brand" href="#top">Diminet </a><span>Sklep z darmowymi podzespołami.</span></footer>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -180,7 +123,7 @@
   </div>
 
   <div class="sr-only" id="screen-reader-status" aria-live="polite"></div>
-  <script src="index.js"></script>
+  <script src="ram-shop.js"></script>
   <script src="index.js"></script>
   <script src="animations.js"></script>  
 </body>
