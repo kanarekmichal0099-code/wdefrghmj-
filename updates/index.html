@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aktualizacje – DimiNet</title>
+<link rel="icon" href="../media/images/Logo.png">
+<style>
+:root{--sky:#8fd3f4;--ink:#17324d;--sun:#ffd23f;--signal:#ff5a36;--cloud:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sky);color:var(--ink);font:1.05rem/1.5 Rubik,system-ui,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}
+main{max-width:780px;margin:0 auto;padding:6vh 20px 70px}
+.back{display:inline-block;background:var(--cloud);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:6px 14px;font-weight:500}
+.back:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+h1{margin:30px 0 8px;font:clamp(2.6rem,10vw,5rem)/.95 "Bowlby One","Arial Black",Impact,sans-serif;color:var(--cloud);text-shadow:.05em .05em 0 var(--ink)}
+.sub{margin:0 0 22px;font-size:1.15rem}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.pill{border:3px solid var(--ink);background:var(--cloud);color:var(--ink);padding:5px 14px;font:500 .95rem Rubik,system-ui,sans-serif;cursor:pointer}
+.pill.on{background:var(--ink);color:var(--cloud)}
+.pill:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+.rel{background:var(--cloud);border:3px solid var(--ink);box-shadow:7px 7px 0 var(--ink);padding:18px 22px;margin-bottom:28px}
+.rel.latest{background:var(--sun)}
+.head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.ver{font:1.9rem "Bowlby One","Arial Black",sans-serif}.date{font-weight:500}
+.new{background:var(--signal);color:#fff;padding:1px 9px;font-weight:500;font-size:.85rem}
+.rel h3{margin:4px 0 12px;font-size:1.1rem;font-weight:500}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:12px;align-items:flex-start;padding:5px 0;border-top:2px solid #17324d22}
+.b{flex:none;min-width:88px;text-align:center;border:2px solid var(--ink);font-size:.82rem;font-weight:500;padding:1px 0;margin-top:3px;text-transform:lowercase}
+.b::first-letter{text-transform:uppercase}
+.NOWE{background:#7ed957}.POPRAWKA{background:#ff8c73}.LEPIEJ{background:#8fd3f4}.GRY{background:#ffb3e1}
+.empty{display:none;text-align:center}
+footer{margin-top:10px;text-align:center}
+@media(max-width:520px){li{flex-direction:column;gap:4px}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+<main>
+  <a class="back" href="../menu/index.html">← Wróć na wyspy</a>
+  <h1>Aktualizacje</h1>
+  <p class="sub">Historia zmian DimiNet. Najnowsze na górze.</p>
+  <div class="bar" id="bar"></div>
+  <div class="tl" id="tl"></div>
+  <p class="empty" id="empty">Brak wpisów dla tego filtra.</p>
+  <footer>Chcesz coś zgłosić? Daj znać na Discordzie DimiNet.</footer>
+</main>
+<script>
+// Żeby dodać nową aktualizację: wklej nowy obiekt NA POCZĄTEK tej listy.
+// Typy: NOWE, POPRAWKA, LEPIEJ, GRY
+const LOG=[
+ {v:'2.0',d:'2026-12-02',t:'Nowy wygląd strony głównej',c:[
+  ['NOWE','Zupełnie nowe menu: każda strona to teraz osobna klockowa wyspa.'],
+  ['NOWE','Ta strona: pełne update logi z filtrowaniem.'],
+  ['LEPIEJ','Nowy wygląd i czcionki, czytelniejsze opisy.'],
+  ['LEPIEJ','Menu działa lepiej na telefonie.'],
+  ['LEPIEJ','Usunięte irytujące okna na starcie menu.']]},
+ {v:'1.6',d:'2026-12-01',t:'Wspólny styl i nowy sklep RAM',c:[
+  ['LEPIEJ','Dodane wspólne animacje i płynniejsze efekty na wielu podstronach.'],
+  ['LEPIEJ','Poprawki wyglądu: Antivirus, Gry, Ptak i Radio.'],
+  ['NOWE','Przebudowany Ram Downloader: nowy wygląd, logo i skrypt sklepu.']]},
+ {v:'1.5',d:'2026-11-22',t:'Mokry Wąż 3: tryb 0990',c:[
+  ['GRY','Nowy tryb 0990 w Mokrym Wężu 3.'],
+  ['LEPIEJ','Dużo poprawek w samej grze.']]},
+ {v:'1.4',d:'2026-11-20',t:'Premiera Mokrego Węża 3',c:[
+  ['GRY','Mokry Wąż 3 trafił na stronę, razem z plakatem w menu.'],
+  ['LEPIEJ','Menu odświeżone pod nową grę.']]},
+ {v:'1.3',d:'2026-11-18',t:'Duży update menu i WKSO6',c:[
+  ['NOWE','Nowe obrazy w menu i plik DimiNetik.exe do pobrania.'],
+  ['LEPIEJ','Przebudowany Ram Downloader (wygląd i skrypty).']]},
+ {v:'1.2',d:'2026-11-15',t:'Massive games update',c:[
+  ['GRY','Duża aktualizacja gier: więcej zawartości i poprawki.']]},
+ {v:'1.1',d:'2026-11-08',t:'Strona 404 i radio',c:[
+  ['LEPIEJ','Całkiem nowa strona 404 z nowym tłem.'],
+  ['POPRAWKA','Stream radia przełączony na bezpieczne HTTPS.']]}
+];
+const $=s=>document.querySelector(s);let f='WSZYSTKO';
+const types=['WSZYSTKO','NOWE','LEPIEJ','POPRAWKA','GRY'];
+$('#bar').innerHTML=types.map(t=>`<button class="pill${t==f?' on':''}" data-t="${t}" type="button">${t[0]+t.slice(1).toLowerCase()}</button>`).join('');
+function render(){
+ const html=LOG.map((r,k)=>{
+  const items=r.c.filter(x=>f=='WSZYSTKO'||x[0]==f);if(!items.length)return'';
+  return `<article class="rel${k==0?' latest':''}" ><div class="head"><span class="ver">v${r.v}</span>${k==0?'<span class="new">NAJNOWSZE</span>':''}<span class="date">${new Date(r.d).toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'})}</span></div><h3>${r.t}</h3><ul>${items.map(x=>`<li><span class="b ${x[0]}">${x[0]}</span><span>${x[1]}</span></li>`).join('')}</ul></article>`}).join('');
+ $('#tl').innerHTML=html;$('#empty').style.display=html?'none':'block'}
+$('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f=b.dataset.t;document.querySelectorAll('#bar .pill').forEach(x=>x.classList.toggle('on',x==b));render()});
+try{const t=localStorage.getItem('dn-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+render();
+</script>
+</body>
+</html>

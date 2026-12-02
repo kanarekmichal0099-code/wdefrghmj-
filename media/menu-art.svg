@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <linearGradient id="sky-blue" x2="0" y2="1"><stop stop-color="#a9d8e5"/><stop offset="1" stop-color="#ecdfc8"/></linearGradient>
+    <linearGradient id="sky-green" x2="0" y2="1"><stop stop-color="#b6d2c3"/><stop offset="1" stop-color="#e8d9ba"/></linearGradient>
+    <linearGradient id="sky-night" x2="0" y2="1"><stop stop-color="#273c53"/><stop offset="1" stop-color="#67747a"/></linearGradient>
+    <linearGradient id="sky-warm" x2="0" y2="1"><stop stop-color="#e8a36f"/><stop offset="1" stop-color="#f2d19a"/></linearGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#91d8db"/><stop offset="1" stop-color="#338c9a"/></linearGradient>
+    <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#f4eddd"/><stop offset="1" stop-color="#d7c8aa"/></linearGradient>
+    <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#707e82"/><stop offset=".45" stop-color="#293a40"/><stop offset="1" stop-color="#19282d"/></linearGradient>
+  </defs>
+
+  <symbol id="main-car" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="url(#sky-night)"/><circle cx="304" cy="55" r="31" fill="#e6b983" opacity=".8"/>
+    <path d="M0 153 53 102l30 28 45-62 51 84 54-49 57 54 48-69 62 58v82H0Z" fill="#354852"/>
+    <path d="M0 182 74 143l40 37 61-52 60 41 61-47 104 48v110H0Z" fill="#526064"/>
+    <path d="m0 216 160-30 90 8 150 29v57H0Z" fill="#27353a"/>
+    <path d="m0 247 160-29m94 2 146 31M27 278l124-23m125-1 95 18" stroke="#98a5a0" stroke-width="3" opacity=".48"/>
+    <path d="m102 201 29-34q7-8 20-8h88q15 0 24 11l24 30 37 9q13 4 15 15l3 16H72l4-22q2-12 15-15Z" fill="#ce397a" stroke="#5d2945" stroke-width="5"/>
+    <path d="m148 165-24 34h78v-34Zm63 0v34h58l-22-27q-4-7-13-7Z" fill="#a7d7d6" stroke="#5d2945" stroke-width="4"/>
+    <path d="M79 220h250" stroke="#eea5a1" stroke-width="4"/><circle cx="127" cy="239" r="23" fill="#202b31"/><circle cx="127" cy="239" r="10" fill="#c9c4ae"/><circle cx="283" cy="239" r="23" fill="#202b31"/><circle cx="283" cy="239" r="10" fill="#c9c4ae"/>
+    <path d="m82 214-19 8m271-4 18 5" stroke="#f3c878" stroke-width="7" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="main-snake" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="url(#water)"/><path d="M0 205q54-28 107 0t107 0 107 0 79 0v75H0Z" fill="#277f8e"/>
+    <g fill="none" stroke="#b9ece2" stroke-width="5" opacity=".8"><ellipse cx="198" cy="205" rx="154" ry="41"/><ellipse cx="198" cy="205" rx="112" ry="26"/><path d="M30 71q45-30 88 0m166 42q38-27 79 0"/></g>
+    <path d="M64 189c4-56 58-82 111-56s94 54 147 27 48-75-3-93-97 11-71 41 69 18 90 1" fill="none" stroke="#155b48" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64 189c4-56 58-82 111-56s94 54 147 27 48-75-3-93-97 11-71 41 69 18 90 1" fill="none" stroke="#65b867" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="337" cy="64" r="4" fill="#202f30"/><path d="m345 80 18 5-18 6" fill="#e7a752"/><path d="m137 126 25 6m88 36 23 5" stroke="#a5dc87" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="main-games" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="url(#sky-warm)"/><path d="M0 224h400v56H0Z" fill="#6b6054"/>
+    <path d="M65 70h111l18 27v129H52V93Z" fill="#344b58"/><path d="M83 91h76v72H83Z" fill="#f2c65f"/><path d="m91 149 18-31 16 17 12-21 17 35Z" fill="#3b9295"/><circle cx="103" cy="181" r="6" fill="#d95b48"/><circle cx="125" cy="181" r="6" fill="#e8c962"/>
+    <path d="M222 92h96l16 23v111h-123V115Z" fill="#644e56"/><path d="M239 111h67v61h-67Z" fill="#a6d9cd"/><path d="m241 159 20-23 13 13 18-28 15 38Z" fill="#d77051"/><circle cx="256" cy="190" r="7" fill="#e7bc54"/><circle cx="281" cy="190" r="7" fill="#64b2a1"/>
+    <path d="M25 226h347" stroke="#d5b68f" stroke-width="5"/><path d="M72 244h48m70-4h52m45 11h49" stroke="#c2ab8b" stroke-width="4" opacity=".7"/>
+  </symbol>
+
+  <symbol id="main-shield" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="url(#sky-blue)"/><circle cx="200" cy="139" r="111" fill="#d5ebe2"/>
+    <path d="M200 45 294 78v65q0 68-94 106-94-38-94-106V78Z" fill="#335d76"/>
+    <path d="M200 64 274 90v52q0 51-74 85-74-34-74-85V90Z" fill="#4c91a0"/>
+    <path d="m153 143 31 32 67-70" fill="none" stroke="#f4e3b4" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M58 226h83m118 0h83" stroke="#668590" stroke-width="3" opacity=".55"/>
+  </symbol>
+
+  <symbol id="main-crypto" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#e6d9b8"/><path d="M0 210q70-28 137 0t131 0 132 0v70H0Z" fill="#d1c09a"/>
+    <path d="M75 186v-46h35v46m29 0V98h35v88m29 0v-70h35v70m29 0V61h35v125m29 0v-93h35v93" fill="#748d82" opacity=".72"/>
+    <circle cx="190" cy="130" r="78" fill="#bd7d35"/><circle cx="190" cy="130" r="64" fill="#e6b84e"/><circle cx="190" cy="130" r="49" fill="#f1d583"/>
+    <path d="M190 87v85m-23-64h34q22 0 22 17t-22 17h-34m0 0h39q22 0 22 17t-22 17h-39" fill="none" stroke="#805c32" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m270 63 26-21m-19 34 31-4" stroke="#fff0c1" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="main-media" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#bdc8bd"/><circle cx="310" cy="63" r="36" fill="#e6b968"/>
+    <path d="M0 213h400v67H0Z" fill="#827c6c"/><path d="M44 210h317" stroke="#ddd0ad" stroke-width="5"/>
+    <path d="m76 114 50-37 47 37-45 38Z" fill="#394950"/><path d="m191 114 48-37 46 37-45 38Z" fill="#394950"/><path d="M72 117h215v89H72Z" fill="#303d43"/>
+    <path d="M89 133h48v49H89Zm59 0h48v49h-48Zm59 0h48v49h-48Z" fill="#97b8b2"/><circle cx="293" cy="153" r="36" fill="#333e42"/><circle cx="293" cy="153" r="24" fill="#708d8e"/><circle cx="293" cy="153" r="12" fill="#d4cda9"/>
+    <path d="M104 206h176" stroke="#d3ae66" stroke-width="5"/>
+  </symbol>
+
+  <symbol id="main-radio" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#d5ccb2"/><path d="M0 223h400v57H0Z" fill="#a69b83"/>
+    <path d="m89 94 118-54" stroke="#343d3d" stroke-width="8" stroke-linecap="round"/><circle cx="207" cy="40" r="7" fill="#d95d43"/>
+    <rect x="64" y="94" width="272" height="133" rx="14" fill="#a84132"/><rect x="78" y="108" width="244" height="103" rx="8" fill="#bd5742"/>
+    <circle cx="142" cy="159" r="38" fill="#424847"/><circle cx="142" cy="159" r="26" fill="#d8cbb0"/><circle cx="142" cy="159" r="6" fill="#4e5550"/>
+    <rect x="197" y="127" width="92" height="27" rx="4" fill="#2c3b3e"/><path d="M207 145v-8m12 8v-13m12 13v-10m12 10v-16m12 16v-8m12 8v-12m12 12v-6" stroke="#e9cc87" stroke-width="3"/>
+    <circle cx="215" cy="181" r="9" fill="#e4c47d"/><circle cx="252" cy="181" r="9" fill="#e4c47d"/><circle cx="289" cy="181" r="9" fill="#e4c47d"/>
+  </symbol>
+
+  <symbol id="main-bird" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="url(#sky-green)"/><circle cx="295" cy="68" r="34" fill="#f0c778"/>
+    <path d="M0 233q82-20 153 0t124 0 123 0v47H0Z" fill="#c8d1b3"/><path d="M45 211q71-9 152 0t158 0" fill="none" stroke="#5d5542" stroke-width="12" stroke-linecap="round"/>
+    <path d="M148 167q22-67 95-58 45 5 54 48-36 38-92 32-37-4-57-22Z" fill="#397d50"/>
+    <path d="M191 151q38-35 77 3-32 31-77-3Z" fill="#75a75f"/><circle cx="267" cy="124" r="30" fill="#4e945b"/>
+    <path d="m292 126 35 12-33 10Z" fill="#d99446"/><circle cx="277" cy="120" r="5" fill="#263a38"/><path d="m164 177-12 26m42-10-9 24" stroke="#c57c45" stroke-width="7" stroke-linecap="round"/>
+    <path d="M72 198q20-37 36 0m193 12q14-26 28 0" fill="none" stroke="#60866a" stroke-width="4"/>
+  </symbol>
+
+  <symbol id="main-memory" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#273a40"/><path d="M0 226h400v54H0Z" fill="#1d2c31"/>
+    <path d="M40 77h320v129H40Z" fill="#34565a"/><path d="M58 92h284v97H58Z" fill="#40806b"/>
+    <path d="M91 125h218v68H91Z" fill="#23704f" stroke="#b3c58a" stroke-width="4"/>
+    <rect x="110" y="137" width="62" height="43" rx="4" fill="#273942"/><rect x="184" y="137" width="48" height="43" rx="4" fill="#273942"/><rect x="244" y="137" width="45" height="43" rx="4" fill="#273942"/>
+    <path d="M101 193v22m19-22v22m19-22v22m19-22v22m19-22v22m19-22v22m19-22v22m19-22v22m19-22v22m19-22v22m19-22v22" stroke="#dfb95d" stroke-width="7"/>
+    <path d="M67 103h68m104 0h78" stroke="#94b58d" stroke-width="4" opacity=".7"/>
+  </symbol>
+
+  <symbol id="main-map" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#d5ded2"/><path d="M0 212q80-42 154 0t136 0 110 0v68H0Z" fill="#b7c9b3"/>
+    <path d="m66 49 90-18 89 21 91-16v181l-91 19-89-21-90 17Z" fill="url(#paper)" stroke="#8f927d" stroke-width="4"/>
+    <path d="m156 31v181m89-160v181M66 110l90-17 89 21 91-17" fill="none" stroke="#b5a98e" stroke-width="3"/>
+    <path d="m92 169 44-37 43 20 43-52 31 27 39-41" fill="none" stroke="#638f9a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M286 66c-22 0-38 17-38 38 0 29 38 65 38 65s38-36 38-65c0-21-16-38-38-38Z" fill="#d85e42"/><circle cx="286" cy="103" r="12" fill="#f3e5c7"/>
+  </symbol>
+
+  <symbol id="game-bydgoszcz" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#d0e0d9"/><path d="M0 200h400v80H0Z" fill="#8caaa0"/><path d="M0 232q84-23 157 0t143 0 100 0v48H0Z" fill="#6e9a98"/>
+    <path d="M34 97h79v105H34Z" fill="#c96d4d"/><path d="M45 111h15v19H45zm32 0h15v19H77zm-32 34h15v19H45zm32 0h15v19H77Z" fill="#e9c99c"/><path d="m26 98 50-35 48 35Z" fill="#733f39"/>
+    <path d="M143 123h90v79h-90Z" fill="#ddc89e"/><path d="m135 124 53-38 53 38Z" fill="#8d5144"/><path d="M158 138h20v25h-20zm42 0h20v25h-20Z" fill="#6e9c9b"/>
+    <path d="M266 109h99v93h-99Z" fill="#9fafa1"/><path d="m258 110 56-34 59 34Z" fill="#586f73"/><path d="M283 128h18v23h-18zm39 0h18v23h-18Z" fill="#d7b87d"/>
+    <path d="M0 204h400" stroke="#e5d7b7" stroke-width="7"/><path d="M45 222h304" stroke="#ddd3bc" stroke-width="3" stroke-dasharray="18 12"/>
+  </symbol>
+
+  <symbol id="game-dino" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="url(#sky-warm)"/><circle cx="311" cy="61" r="33" fill="#f2dfa7"/>
+    <path d="M0 190q74-58 145 0t128 0 127 0v90H0Z" fill="#bd8054"/><path d="M0 229q91-26 168 0t232 0v51H0Z" fill="#8e654d"/>
+    <path d="M73 198h254" stroke="#e8c77e" stroke-width="5" stroke-dasharray="29 21"/>
+    <path d="M101 157q6-42 51-43h63q35 0 54 28l29 2q20 2 18 21l-5 18h-27l-5 26h-22l-5-29h-86l-6 28h-21l-3-35-38-1Z" fill="#547b50"/>
+    <path d="M161 117q19 15 33 4m29 0 10-19" fill="none" stroke="#385940" stroke-width="10" stroke-linecap="round"/><circle cx="269" cy="132" r="4" fill="#202e2a"/>
+    <path d="m117 159-30-13m171-7 19-30" stroke="#547b50" stroke-width="14" stroke-linecap="round"/><path d="m123 190-10 21m91-25 7 26" stroke="#385940" stroke-width="9" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="game-horse" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="url(#sky-night)"/><path d="M0 220h400v60H0Z" fill="#39464a"/><path d="M34 213h332" stroke="#c3a676" stroke-width="5"/>
+    <path d="M94 199V91m212 108V91M94 123h212M94 164h212" fill="none" stroke="#d8c39b" stroke-width="6" opacity=".7"/>
+    <path d="M102 154q30-26 76-16l42-24 42 13 31 40-30 12-24-20-45 14-50-2-26 22-18-5 18-38Z" fill="#62463b"/>
+    <path d="m229 118 16-37 24-19 23 14-5 31-23 13m0-47 13 21m-119 54-16 56m45-45-3 45m61-51 8 52m31-52 21 44" fill="none" stroke="#493831" stroke-width="13" stroke-linecap="round"/>
+    <path d="m259 72 12-12 12 10-7 21" fill="#6d5144"/><circle cx="279" cy="91" r="3" fill="#f0d7ae"/><path d="m113 150-39 19" stroke="#372e2c" stroke-width="8" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="game-models" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#d8ded8"/><path d="M0 220h400v60H0Z" fill="#aab7b1"/>
+    <path d="M45 200h310l-24 29H68Z" fill="#53656a"/><path d="M68 229h263" stroke="#e3d3b3" stroke-width="5"/>
+    <g fill="#4a5759"><path d="M80 165h94v20H80Z"/><path d="M210 165h108v20H210Z"/></g>
+    <path d="M90 148h70m-60-8 46-13 56 1m11 18h82m-66-12 57-15 58 2" fill="none" stroke="#273940" stroke-width="8" stroke-linecap="round"/>
+    <path d="M109 138h24v10h-24m100-11h23v10h-23m-115 29h5v-17h-5m233 17h5v-17h-5" fill="none" stroke="#b66d45" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="195" cy="90" r="42" fill="#e8bd70" opacity=".65"/><path d="M68 82h42m177 0h48" stroke="#fff" stroke-width="5" opacity=".7"/>
+  </symbol>
+
+  <symbol id="game-snake" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="url(#water)"/><path d="M0 196q68-33 137 0t129 0 134 0v84H0Z" fill="#297f88"/>
+    <path d="M40 74q50-28 95 0m116 24q48-27 100 0M48 223q44-22 88 0" fill="none" stroke="#c4e7d8" stroke-width="5"/>
+    <path d="M70 181c0-51 51-68 89-41s71 44 108 22 51-59 21-76" fill="none" stroke="#1c6448" stroke-width="37" stroke-linecap="round"/>
+    <path d="M70 181c0-51 51-68 89-41s71 44 108 22 51-59 21-76" fill="none" stroke="#68b968" stroke-width="27" stroke-linecap="round"/>
+    <circle cx="285" cy="85" r="4" fill="#203634"/><path d="m293 100 18 6-17 7" fill="#e9a758"/>
+  </symbol>
+
+  <symbol id="game-water" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#426e78"/><path d="M0 91q52-42 104 0t104 0 104 0 88 0v189H0Z" fill="#2c6571"/>
+    <path d="M0 138q57-41 114 0t114 0 114 0 58 0" fill="none" stroke="#b7d8c9" stroke-width="18" opacity=".85"/>
+    <path d="M0 162q61-35 122 0t122 0 122 0 34 0" fill="none" stroke="#e7d9b7" stroke-width="5"/>
+    <path d="M31 218q53-27 106 0t106 0 106 0" fill="none" stroke="#81b9b3" stroke-width="7"/><path d="M92 68h217" stroke="#dce7d4" stroke-width="4" opacity=".6"/>
+    <circle cx="309" cy="65" r="23" fill="#e7bc72"/>
+  </symbol>
+
+  <symbol id="game-chess" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#ded5c0"/><path d="M0 213h400v67H0Z" fill="#9e927e"/>
+    <path d="M75 203 194 83l128 120Z" fill="#473f38"/><path d="M102 197h168l-23 21H123Z" fill="#322f2c"/>
+    <path d="M123 187h37v-19h-9v-14h-9v-18h7v-14q-1-13 12-18 12 5 11 18v14h7v18h-9v14h-9v19Z" fill="#f0e5c9"/>
+    <path d="M224 189h55l-7-13h-7v-11h-7v-13q0-12-10-17l-15 10-12-4-9 11 8 11 11 2v10h-6Z" fill="#b2794f"/>
+    <path d="M98 205h204" stroke="#d8c39b" stroke-width="4"/><path d="m137 195 12 13m26-21 13 20m28-20 11 20m26-15 9 14" stroke="#766f63" stroke-width="3"/>
+  </symbol>
+
+  <symbol id="model-ak" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#d7d9d2"/><path d="M0 212h400v68H0Z" fill="#a9ada4"/>
+    <path d="M42 201h316l-20 24H62Z" fill="#555d5b"/><path d="M68 225h260" stroke="#d6c7a6" stroke-width="4"/>
+    <path d="m58 126 36-8 36 5 22-12 57 3 22 10 90 1 36 12-7 11h-83l-17-7h-64l-12 27-19 2-7-30-38 1-30 18-31-3 6-16-22-1Z" fill="#4d5550" stroke="#273436" stroke-width="5" stroke-linejoin="round"/>
+    <path d="m75 126 48-2 2 13-38 4-18 7m96-23h62v12h-62m-20 10 18 2-9 35-18 1Z" fill="#a66b42"/>
+    <path d="M246 126v18m18-18v18m18-18v18m-128-7 5 14" stroke="#222d2e" stroke-width="5"/>
+    <circle cx="292" cy="119" r="3" fill="#e3cc99"/>
+  </symbol>
+
+  <symbol id="model-awp" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#d0dce0"/><path d="M0 212h400v68H0Z" fill="#9caeb2"/>
+    <path d="M42 201h316l-20 24H62Z" fill="#53636a"/><path d="M68 225h260" stroke="#d6c7a6" stroke-width="4"/>
+    <path d="M44 122h273l48 7v9H261l-14 8h-46l-10 29h-24l-8-28-43 1-26 16-25-3 7-20H44Z" fill="#34434c" stroke="#1f2c33" stroke-width="5"/>
+    <path d="M85 123h115v11H85m104 4h47m-85 12 17 3-11 30h-19Z" fill="#668b87"/>
+    <path d="M190 116h55v-9h-55Z" fill="#28383c"/><path d="M204 107v10m11-10v10m11-10v10" stroke="#d6c69d" stroke-width="3"/>
+    <path d="M116 132v12m12-12v12m12-12v12" stroke="#a2b9ae" stroke-width="3"/>
+  </symbol>
+
+  <symbol id="model-grenade" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#d8ddd1"/><path d="M0 214h400v66H0Z" fill="#a9b0a1"/>
+    <path d="M73 201h254l-20 24H93Z" fill="#535e58"/><path d="M96 225h210" stroke="#d6c7a6" stroke-width="4"/>
+    <path d="M160 111v-21h80v21l18 20v56q0 28-29 28h-58q-29 0-29-28v-56Z" fill="#64714d" stroke="#364239" stroke-width="6"/>
+    <path d="M161 129h78m-88 17h98m-99 18h100m-93 18h85" stroke="#87906a" stroke-width="8"/>
+    <path d="M176 90V65h51v25m-39-5V53h27v32" fill="none" stroke="#737b69" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M227 61h27v48m-1 1 15 11" fill="none" stroke="#b28a52" stroke-width="7" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="model-rpg" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#d3d9d4"/><path d="M0 214h400v66H0Z" fill="#a4ada8"/>
+    <path d="M48 201h304l-20 24H68Z" fill="#56615f"/><path d="M72 225h255" stroke="#d6c7a6" stroke-width="4"/>
+    <path d="M46 129h250l32 11-32 11H46Z" fill="#4d5b4e" stroke="#293638" stroke-width="5"/>
+    <path d="M59 129h214v22H59m13-27v32m12-32v32m12-32v32m12-32v32" stroke="#80906a" stroke-width="5"/>
+    <path d="M140 151v32h29v-32m29 0v32h26v-32" fill="#394745" stroke="#273433" stroke-width="5"/>
+    <path d="M300 140h21m-285-18v38m-4-30h12m-12 20h12" stroke="#c49d62" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="model-shotgun" viewBox="0 0 400 280">
+    <rect width="400" height="280" fill="#dfd6c6"/><path d="M0 214h400v66H0Z" fill="#a99c88"/>
+    <path d="M48 201h304l-20 24H68Z" fill="#575650"/><path d="M72 225h255" stroke="#d9c8a4" stroke-width="4"/>
+    <path d="M47 125h286l23 8-23 9H47Z" fill="#343d3d" stroke="#202b2c" stroke-width="5"/>
+    <path d="M50 145h156l-12 17h-24l-7 27h-24l-9-28-34 1-24 13H52l6-17H42Z" fill="#80573d" stroke="#392f2a" stroke-width="4"/>
+    <path d="M62 125h250m-203 0v16m13-16v16m13-16v16m13-16v16m13-16v16m13-16v16" stroke="#87918a" stroke-width="4"/>
+    <path d="M218 143v16m12-16v16" stroke="#b7a277" stroke-width="5"/>
+  </symbol>
+</svg>
