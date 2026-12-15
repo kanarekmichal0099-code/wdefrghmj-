@@ -4412,8 +4412,14 @@ function wire(){
 }
 
 /* ---------- start-up ---------- */
+let wired=false,starting=false;
 async function start(){
- wire();
+ if(!wired){wire();wired=true}
+ if(starting||boot==="ready")return;
+ if(window.DimiConsent&&!window.DimiConsent.allows("firebase")){
+  boot="error";bootMsg="MULTIPLAYER OFF · ENABLE FIREBASE IN PRIVACY SETTINGS";refreshStatus();return;
+ }
+ starting=true;
  try{
   const [A,Au,D]=await Promise.all([import(FB_BASE+"firebase-app.js"),import(FB_BASE+"firebase-auth.js"),import(FB_BASE+"firebase-database.js")]);
   const app=A.initializeApp(firebaseConfig),auth=Au.getAuth(app),db=D.getDatabase(app);
@@ -4427,6 +4433,7 @@ async function start(){
   boot="ready";refreshStatus();
   const old=ssGet();if(old){await net.cleanupStale(old);ssSet(null)}
  }catch(e){
+  starting=false;
   console.error("MW3 multiplayer init failed",e);boot="error";
   const c=e&&e.code||"";
   bootMsg=c==="auth/operation-not-allowed"||c==="auth/admin-restricted-operation"?"ENABLE ANONYMOUS SIGN-IN IN FIREBASE CONSOLE":
@@ -4435,9 +4442,18 @@ async function start(){
    "MULTIPLAYER UNAVAILABLE"+(c?" · "+c:"");
   refreshStatus();
  }
+ starting=false;
 }
+window.addEventListener("diminet-consent-change",e=>{
+ if(e.detail&&e.detail.firebase)start();
+ else if(boot==="ready"){
+  const done=()=>location.reload();
+  if(net)net.leave().then(done,done);else done();
+ }
+});
 start();
 </script><script>(function(){try{window.MW3_DEBUG=localStorage.getItem("mw3_debug")==="1"}catch(e){window.MW3_DEBUG=false}
 const bs=["dbgb","mdbg"].map(i=>document.getElementById(i)).filter(Boolean),show=()=>bs.forEach(b=>b.textContent=window.MW3_DEBUG?"ON":"OFF");show();
 bs.forEach(b=>b.addEventListener("click",()=>{window.MW3_DEBUG=!window.MW3_DEBUG;try{localStorage.setItem("mw3_debug",window.MW3_DEBUG?"1":"0")}catch(e){}show();b.blur()}))})();</script><script>document.querySelectorAll("#qm [data-go]").forEach(b=>b.addEventListener("click",()=>{const t=document.querySelector('#tabs [data-t="'+b.dataset.go+'"]');if(t&&!t.classList.contains("on"))t.click();const m=document.getElementById("mt");if(m&&matchMedia("(max-width:780px)").matches)m.scrollIntoView({behavior:"smooth",block:"start"})}))</script>
+<script src="../cookie-consent.js"></script>
 </body></html>

@@ -1,0 +1,27 @@
+{
+  "rules": {
+    "rooms": {
+      "main": {
+        "players": {
+          ".read": "auth != null",
+          "$playerId": {
+            ".write": "auth != null && auth.uid === $playerId",
+            ".validate": "newData.hasChildren(['x', 'y', 'angle', 'inCar', 'skin', 'hair', 'hairStyle', 'shirt', 'pants', 'updatedAt'])",
+            "x": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8192" },
+            "y": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8192" },
+            "angle": { ".validate": "newData.isNumber() && newData.val() >= -6.284 && newData.val() <= 6.284" },
+            "inCar": { ".validate": "newData.isBoolean()" },
+            "skin": { ".validate": "newData.val() === '#f0c9a8' || newData.val() === '#d9a17c' || newData.val() === '#c58b67' || newData.val() === '#a96f4f' || newData.val() === '#80523d' || newData.val() === '#583a2e'" },
+            "hair": { ".validate": "newData.val() === '#171513' || newData.val() === '#30231c' || newData.val() === '#60432f' || newData.val() === '#98704b' || newData.val() === '#b89a70' || newData.val() === '#77736d'" },
+            "hairStyle": { ".validate": "newData.val() === 'short' || newData.val() === 'long' || newData.val() === 'curly' || newData.val() === 'bun'" },
+            "shirt": { ".validate": "newData.val() === '#34465b' || newData.val() === '#46566b' || newData.val() === '#6b5143' || newData.val() === '#58604a' || newData.val() === '#343b45' || newData.val() === '#7a7770' || newData.val() === '#242a32'" },
+            "pants": { ".validate": "newData.val() === '#252a31' || newData.val() === '#343b45' || newData.val() === '#51483f' || newData.val() === '#454d4a' || newData.val() === '#303b4b'" },
+            "updatedAt": { ".validate": "newData.isNumber()" },
+            "c": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

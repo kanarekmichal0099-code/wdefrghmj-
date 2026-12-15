@@ -511,4 +511,5 @@ C=Object.assign(C,LS.g('szachyplus.cfg')||{});if(!C.v){C.v=2;C.lvl=Math.min(5,(C
 resize();const sv=LS.g('szachyplus.save');
 if(sv&&sv.b&&sv.P){S=sv;S.fx=[];cs.th=C.ai&&C.hs===1?Math.PI:0;LM=S.over?[]:legal(S,S.t);refresh();aiGo()}else newGame();menu();
 let last=performance.now();(function loop(t){let dt=Math.min(.05,(t-last)/1000);last=t;const d0=dt;if(hs>0){hs-=dt;dt=0}beatUpdate(d0);const bb=BPV;document.documentElement.style.setProperty('--b',bb.toFixed(2));$('ttl').style.transform='translateX(-50%) scale('+(1+.07*bb)+')';cam.fov+=(45-.7*bb-cam.fov)*Math.min(1,d0*6);cam.updateProjectionMatrix();if(S)[0,1].forEach(c=>{const e=$('cr'+c);if(e&&!(C.ai&&C.hs!==c)){cd[c]+=(S.P[c].cr-cd[c])*Math.min(1,d0*6);e.textContent='💰 '+Math.round(cd[c])}});cs.d+=(cs.td-cs.d)*Math.min(1,dt*2);if(menuOn)cs.th+=dt*.2;else cs.th+=Math.sin(TT*.4)*dt*.05;tick(dt);camUp();CP&&C.bloom?CP.render():R.render(scene,cam);requestAnimationFrame(loop)})(last);
-</script></body></html>
+</script><script src="../../cookie-consent.js"></script>
+</body></html>

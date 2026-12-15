@@ -63,23 +63,24 @@ footer a{color:var(--sun);text-decoration:underline}
 <footer>DimiNet · Coś nie działa? Napisz na Discordzie. · <a href="../updates/index.html">Historia zmian</a></footer>
 <script>
 const SITES=[
- {n:'WKSO6',d:'Gra 3D z autami. Wsiadaj i jedź.',h:'WKSO6/index.html',k:'car'},
- {n:'Mokry Wąż 3',d:'Ten Wąż jest bardzo mokry',h:'../mokry waz/index.html',k:'snake'},
- {n:'Gry',d:'Szachy+, Bydgoszcz, Dino Run i inne.',h:'../games/index.html',k:'arcade'},
- {n:'Antivirus',d:'Pobierz DimiNeter Antivirus.',h:'../antivirus/index.html',k:'shield'},
- {n:'Crypto',d:'Kursy i zabawa z kryptowalutami.',h:'../crypto/index.html',k:'coin'},
- {n:'Media',d:'Zdjęcia, filmy i dźwięki.',h:'../media/index.html',k:'camera'},
- {n:'Radio',d:'Radio DimiNet na żywo.',h:'https://radio.diminet.online',k:'radio'},
- {n:'Ptak',d:'Klikaj i odklikuj. Do skutku.',h:'../ptak/index.html',k:'bird'},
- {n:'Ram Downloader',d:'Sklep z wirtualnym RAM-em.',h:'../ram/index.html',k:'chip'},
- {n:'Srump',d:'Nie pytaj. Po prostu wejdź.',h:'../srump/index.html',k:'mound'}
+ {n:'Great Theft Auto',d:'Wieloosobowa gra 3D z jazdą po mieście.',h:'WKSO6/Great_Theft_Auto_Multiplayer.html',k:'car'},
+ {n:'Mokry Wąż 3',d:'Wieloosobowa walka samolotów nad wodą.',h:'../mokry waz/index.html',k:'snake'},
+ {n:'Gry',d:'Blocks TNT Sandbox, Dino Run 3D, HorseStrike 3D, Snake i kurs CMD/BAT.',h:'../games/index.html',k:'arcade'},
+ {n:'DimiNeter Antivirus',d:'Pobierz DimiNeter Antivirus.',h:'../antivirus/index.html',k:'shield'},
+ {n:'Grand Theft RAM',d:'Gra 3D o kradzieży pamięci RAM.',h:'../crypto/index.html',k:'coin'},
+ {n:'HyperFluid Lab',d:'Interaktywny symulator fizyki cieczy.',h:'../media/index.html',k:'camera'},
+ {n:'Diminet Radio',d:'Radio internetowe na żywo.',h:'https://radio.diminet.online',k:'radio'},
+ {n:'Ptaka Odklikać',d:'Klikaj, rozwijaj grę i odklikuj ptaka.',h:'../ptak/index.html',k:'bird'},
+ {n:'DimiNet RAM & GPU',d:'Sklep z pamięcią RAM i kartami graficznymi.',h:'../ram/index.html',k:'chip'},
+ {n:'Share Map',d:'Mapa do udostępniania lokalizacji i notatek.',h:'../srump/index.html',k:'mound'}
 ];
-const ART={car:'main-car',snake:'main-snake',arcade:'main-games',shield:'main-shield',coin:'main-crypto',camera:'main-media',radio:'main-radio',bird:'main-bird',chip:'main-memory',mound:'main-map'};
+const ART={car:'../media/menu-art/main-car.svg',snake:'../media/menu-art/game-flight.svg',arcade:'../media/menu-art/main-games.svg',shield:'../media/menu-art/main-shield.svg',coin:'../ram/8gb.jpg',camera:'../media/menu-art/main-fluid.svg',radio:'../radio/logo.png',bird:'../media/menu-art/main-bird.svg',chip:'../ram/rtx5090.jpg',mound:'../media/menu-art/main-map.svg'};
 const arch=document.getElementById('arch');
-arch.innerHTML=SITES.map(s=>`<a class="isl" href="${encodeURI(s.h)}"><div class="art"><img class="menu-art" src="../media/menu-art/${ART[s.k]}.svg" alt="${s.n}: ${s.d}"></div><h2>${s.n}</h2><p>${s.d}</p></a>`).join('');
+arch.innerHTML=SITES.map(s=>`<a class="isl" href="${encodeURI(s.h)}"><div class="art"><img class="menu-art" src="${ART[s.k]}" alt="${s.n}: ${s.d}"></div><h2>${s.n}</h2><p>${s.d}</p></a>`).join('');
 const fold=s=>s.toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const search=document.getElementById('site-search'),empty=document.getElementById('search-empty');
 search.addEventListener('input',()=>{const q=fold(search.value.trim());let shown=0;arch.querySelectorAll('.isl').forEach((card,i)=>{const match=fold(SITES[i].n+' '+SITES[i].d).includes(q);card.hidden=!match;if(match)shown++});empty.hidden=shown!==0});
 </script>
+<script src="../cookie-consent.js"></script>
 </body>
 </html>
