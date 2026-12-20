@@ -1,0 +1,272 @@
+/* Shared layout for the two DimiNet directories. Keep the handmade island art
+   as the focus and let the labels do the work. */
+.skip-link {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  padding: 10px 14px;
+  transform: translateY(-160%);
+  border: 2px solid #17324d;
+  background: #fffdf6;
+  color: #17324d;
+  font-weight: 700;
+}
+.skip-link:focus { transform: translateY(0); }
+
+body.home-page {
+  background: #a9d8e6 !important;
+  color: #17324d !important;
+}
+body.home-page::before,
+body.home-page::after { display: none !important; }
+.home-page .top,
+.home-page .finder,
+.home-page .arch { width: min(100%, 1120px); }
+.home-page .top { padding: clamp(44px, 8vh, 84px) 28px 20px !important; }
+.home-page h1 {
+  color: #17324d !important;
+  font-family: "Bowlby One", "Arial Black", Impact, sans-serif !important;
+  font-size: clamp(3.2rem, 11vw, 7rem) !important;
+  letter-spacing: -.045em !important;
+  text-shadow: 3px 4px 0 #fffdf6 !important;
+}
+.home-page .lead {
+  max-width: 34ch;
+  color: #17324d !important;
+  font-size: clamp(1.05rem, 2vw, 1.2rem) !important;
+}
+.home-page .sign {
+  align-self: center;
+  padding: 12px 16px !important;
+  border: 2px solid #17324d !important;
+  background: #fffdf6 !important;
+  color: #17324d !important;
+  box-shadow: 3px 3px 0 #17324d !important;
+}
+.home-page .sign:hover { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #17324d !important; }
+.home-page .finder { padding-inline: 28px; }
+.home-page .finder label {
+  margin: 0 0 6px;
+  color: #17324d !important;
+  font-size: .9rem;
+  font-weight: 700;
+}
+.home-page .finder input {
+  width: min(100%, 470px) !important;
+  min-height: 48px !important;
+  padding: 10px 14px !important;
+  border: 2px solid #17324d !important;
+  border-radius: 4px !important;
+  background: #fffdf6 !important;
+  color: #17324d !important;
+  box-shadow: 3px 3px 0 #17324d !important;
+}
+.home-page .finder input:focus-visible {
+  outline: 3px solid #d85636 !important;
+  outline-offset: 3px !important;
+}
+.home-page .search-count {
+  min-height: 1.4em;
+  margin: 4px 0 0;
+  color: #35566f;
+  font-size: .88rem;
+}
+.home-page .arch {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 24px !important;
+  padding: 12px 28px 64px !important;
+}
+.home-page .isl {
+  overflow: hidden !important;
+  border: 1px solid rgba(23, 50, 77, .22) !important;
+  border-radius: 5px !important;
+  background: #fffdf6 !important;
+  box-shadow: 3px 4px 0 rgba(23, 50, 77, .2) !important;
+  transition: transform .18s ease, box-shadow .18s ease !important;
+}
+.home-page .isl:hover,
+.home-page .isl:focus-visible {
+  transform: translateY(-3px) !important;
+  box-shadow: 5px 7px 0 rgba(23, 50, 77, .22) !important;
+}
+.home-page .isl .art {
+  aspect-ratio: 16 / 10;
+  border-radius: 0 !important;
+  background: #dcecef !important;
+}
+.home-page .isl .menu-art {
+  aspect-ratio: 16 / 10;
+}
+.home-page .isl h2 {
+  margin: 13px 15px 3px !important;
+  color: #17324d !important;
+  font: 700 1.12rem/1.25 Rubik, system-ui, sans-serif !important;
+  text-shadow: none !important;
+}
+.home-page .isl p {
+  max-width: none !important;
+  margin: 0 15px 16px !important;
+  color: #456276 !important;
+  font-size: .92rem !important;
+}
+.home-page .isl:hover h2,
+.home-page .isl:focus-visible h2 { color: #a33a25 !important; }
+.home-page footer {
+  background: #17324d !important;
+  color: #e6f0f3 !important;
+  text-align: center !important;
+}
+.home-page footer a { color: #ffe083 !important; }
+
+.games-page .back {
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.games-page .back:hover { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+.games-page .sub { max-width: 48ch; }
+.games-page label[for="game-search"] { display: inline-block; margin-bottom: 6px; font-weight: 600; }
+.games-page .search {
+  display: block;
+  margin-bottom: 4px;
+  border-radius: 4px;
+}
+.games-page .search-count { min-height: 1.4em; margin: 0 0 22px; color: var(--muted); font-size: .88rem; }
+.games-page .grid {
+  max-width: 1040px !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 20px;
+}
+.games-page .card,
+.games-page .card:nth-child(n) {
+  min-height: 0;
+  transform: none;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(20, 33, 61, .08);
+}
+.games-page .card:hover,
+.games-page .card:focus-visible {
+  transform: translateY(-3px);
+  outline-offset: 3px;
+  box-shadow: 0 8px 18px rgba(20, 33, 61, .14);
+}
+.games-page .art,
+.games-page .card:nth-child(n) .art {
+  height: auto;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  transform: none;
+  border-bottom: 0;
+}
+.games-page .card:hover .art,
+.games-page .card:focus-visible .art { transform: none; }
+.games-page .art img { width: 100%; height: 100%; object-fit: cover; }
+.games-page .info { padding: 14px 16px 16px; }
+.games-page .name { font-size: 1.05rem; line-height: 1.35; }
+
+@media (max-width: 850px) {
+  .home-page .arch,
+  .games-page .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 560px) {
+  .home-page .top { padding-inline: 20px !important; }
+  .home-page .finder { padding-inline: 20px; }
+  .home-page .arch { padding-inline: 20px !important; gap: 16px !important; }
+  .home-page .sign { max-width: 100%; }
+  .games-page .grid { grid-template-columns: 1fr !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-page .isl,
+  .games-page .card,
+  .games-page .back { transition: none !important; }
+}
+
+/* Night panorama for the DimiNet home menu. */
+body.home-page {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff8df 98%, transparent),
+    radial-gradient(1px 1px at 28% 32%, #d7e8ff 98%, transparent),
+    radial-gradient(1.5px 1.5px at 43% 12%, #fff8df 98%, transparent),
+    radial-gradient(1px 1px at 61% 27%, #d7e8ff 98%, transparent),
+    radial-gradient(1.5px 1.5px at 78% 16%, #fff8df 98%, transparent),
+    radial-gradient(1px 1px at 91% 37%, #d7e8ff 98%, transparent),
+    radial-gradient(1px 1px at 7% 54%, #d7e8ff 98%, transparent),
+    linear-gradient(180deg, #101a35 0%, #1a2e50 56%, #35577a 100%) !important;
+  background-color: #101a35 !important;
+  color: #f3ead2 !important;
+}
+body.home-page::before {
+  display: block !important;
+  position: fixed !important;
+  z-index: -1 !important;
+  inset: auto 0 0 !important;
+  width: 100% !important;
+  height: 34vh !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  background:
+    linear-gradient(145deg, transparent 0 44%, #1c3150 44.2% 63%, transparent 63.2%) left bottom / 58% 100% no-repeat,
+    linear-gradient(35deg, transparent 0 47%, #233d5b 47.2% 69%, transparent 69.2%) right bottom / 66% 100% no-repeat,
+    linear-gradient(180deg, transparent 0 48%, #172b49 48.2% 100%) !important;
+  clip-path: polygon(0 60%, 12% 34%, 23% 58%, 38% 18%, 53% 62%, 67% 31%, 81% 57%, 92% 23%, 100% 44%, 100% 100%, 0 100%);
+  animation: none !important;
+}
+body.home-page::after {
+  display: block !important;
+  position: fixed !important;
+  z-index: -1 !important;
+  top: 11vh !important;
+  right: 13vw !important;
+  left: auto !important;
+  width: 68px !important;
+  height: 68px !important;
+  border-radius: 50%;
+  background: #f6e8b8 !important;
+  box-shadow: 0 0 36px rgba(246, 232, 184, .18) !important;
+  animation: none !important;
+}
+.home-page .top,
+.home-page .finder,
+.home-page .arch,
+.home-page footer { z-index: 2; }
+.home-page h1 {
+  color: #fff8df !important;
+  text-shadow: 2px 3px 0 #314d6b !important;
+}
+.home-page .lead,
+.home-page .finder label { color: #e5e9f1 !important; }
+.home-page .sign {
+  border-color: #d7c58e !important;
+  background: #1d2c49 !important;
+  color: #fff8df !important;
+  box-shadow: 3px 3px 0 #0b1428 !important;
+}
+.home-page .sign i { background: #b94b38 !important; }
+.home-page .finder input {
+  border-color: #93a8c1 !important;
+  background: #172541 !important;
+  color: #fff8df !important;
+  box-shadow: 3px 3px 0 #0b1428 !important;
+}
+.home-page .finder input::placeholder { color: #aebdd0 !important; }
+.home-page .search-count { color: #d2dbea; }
+.home-page .isl {
+  border-color: rgba(224, 231, 240, .24) !important;
+  background: #172541 !important;
+  box-shadow: 3px 4px 0 rgba(5, 12, 27, .38) !important;
+}
+.home-page .isl:hover,
+.home-page .isl:focus-visible { box-shadow: 5px 7px 0 rgba(5, 12, 27, .42) !important; }
+.home-page .isl .art { background: #243a58 !important; }
+.home-page .isl h2 { color: #fff8df !important; }
+.home-page .isl p { color: #c1ccdc !important; }
+.home-page .isl:hover h2,
+.home-page .isl:focus-visible h2 { color: #f1c96b !important; }
+.home-page footer { background: #0c1529 !important; color: #d4dfeb !important; }
+
+@media (max-width: 700px) {
+  body.home-page::after { top: 5vh !important; right: 8vw !important; width: 48px !important; height: 48px !important; }
+  body.home-page::before { height: 25vh !important; }
+}

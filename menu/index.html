@@ -48,8 +48,10 @@ footer a{color:var(--sun);text-decoration:underline}
 @media(prefers-reduced-motion:reduce){.isl{animation:none;opacity:1}.isl canvas{transition:none}}
 </style>
 <link rel="stylesheet" href="../diminet-menus.css">
+<link rel="stylesheet" href="../diminet-showcase.css">
 </head>
-<body>
+<body class="home-page">
+<a class="skip-link" href="#arch">Przejdź do stron</a>
 <header class="top">
   <div><h1>DimiNet</h1><p class="lead">Gry, narzędzia i radio. Wybierz wyspę i lecisz.</p></div>
   <a class="sign" href="../updates/index.html"><b>Co nowego?</b>Zobacz update logi<i>v2.0</i></a>
@@ -57,9 +59,10 @@ footer a{color:var(--sun);text-decoration:underline}
 <section class="finder" aria-label="Wyszukiwanie stron">
   <label for="site-search">Znajdź stronę</label>
   <input id="site-search" type="search" placeholder="Np. gry, radio, media…" autocomplete="off" aria-controls="arch">
+  <p class="search-count" id="search-count" role="status" aria-live="polite"></p>
   <p class="empty" id="search-empty" role="status" hidden>Nie znaleziono pasującej strony.</p>
 </section>
-<main class="arch" id="arch"></main>
+<main class="arch" id="arch" tabindex="-1"></main>
 <footer>DimiNet · Coś nie działa? Napisz na Discordzie. · <a href="../updates/index.html">Historia zmian</a></footer>
 <script>
 const SITES=[
@@ -78,8 +81,11 @@ const ART={car:'../media/menu-art/main-car.svg',snake:'../media/menu-art/game-fl
 const arch=document.getElementById('arch');
 arch.innerHTML=SITES.map(s=>`<a class="isl" href="${encodeURI(s.h)}"><div class="art"><img class="menu-art" src="${ART[s.k]}" alt="${s.n}: ${s.d}"></div><h2>${s.n}</h2><p>${s.d}</p></a>`).join('');
 const fold=s=>s.toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const search=document.getElementById('site-search'),empty=document.getElementById('search-empty');
-search.addEventListener('input',()=>{const q=fold(search.value.trim());let shown=0;arch.querySelectorAll('.isl').forEach((card,i)=>{const match=fold(SITES[i].n+' '+SITES[i].d).includes(q);card.hidden=!match;if(match)shown++});empty.hidden=shown!==0});
+const search=document.getElementById('site-search'),empty=document.getElementById('search-empty'),count=document.getElementById('search-count');
+const cards=Array.from(arch.querySelectorAll('.isl'));
+function updateResults(){const q=fold(search.value.trim());let shown=0;cards.forEach((card,i)=>{const match=fold(SITES[i].n+' '+SITES[i].d).includes(q);card.hidden=!match;if(match)shown++});empty.hidden=shown!==0;count.textContent=q?`Wyniki: ${shown} z ${SITES.length}`:`${SITES.length} stron do odkrycia`;}
+search.addEventListener('input',updateResults);
+updateResults();
 </script>
 <script src="../cookie-consent.js"></script>
 </body>

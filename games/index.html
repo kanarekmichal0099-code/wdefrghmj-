@@ -91,15 +91,18 @@
   }
 </style>
 <link rel="stylesheet" href="../diminet-menus.css">
+<link rel="stylesheet" href="../diminet-showcase.css">
 </head>
-<body>
+<body class="games-page">
+<a class="skip-link" href="#game-grid">Przejdź do gier</a>
 <main>
   <a class="back" href="../menu/index.html">← Wróć do DimiNet</a>
   <h1>Wybierz grę</h1>
   <p class="sub">Każda wyspa prowadzi do innej gry.</p>
   <label for="game-search">Szukaj gry</label><br>
   <input class="search" id="game-search" type="search" placeholder="Wpisz nazwę gry…" autocomplete="off" aria-controls="game-grid">
-  <div class="grid" id="game-grid">
+  <p class="search-count" id="game-count" role="status" aria-live="polite"></p>
+  <div class="grid" id="game-grid" tabindex="-1">
     <a class="card" href="Bydgoszcz/index.html"><div class="art"><img class="menu-art" src="../media/menu-art/game-bydgoszcz.svg" alt="Blocks TNT Sandbox: miasto nad wodą"></div><div class="info"><span class="name">Blocks TNT Sandbox</span></div></a>
     <a class="card" href="Diminet%20Scripts%20(Beta)/index.html"><div class="art"><img class="menu-art" src="Diminet%20Scripts%20(Beta)/horse.webp" alt="Końska maskotka kursu DimiNet Scripts"></div><div class="info"><span class="name">DimiNet Scripts — kurs CMD/BAT</span></div></a>
     <a class="card" href="Dino%20Run%20(Beta)/index.html"><div class="art"><img class="menu-art" src="../media/menu-art/game-dino.svg" alt="Dinozaur biegnący przez pustkowie"></div><div class="info"><span class="name">Dino Run 3D</span></div></a>
@@ -115,6 +118,7 @@
 (function () {
   var input = document.getElementById('game-search');
   var empty = document.getElementById('game-empty');
+  var count = document.getElementById('game-count');
   var cards = Array.prototype.slice.call(document.querySelectorAll('#game-grid .card'));
   function fold(value) { return value.toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   input.addEventListener('input', function () {
@@ -126,7 +130,9 @@
       if (match) shown++;
     });
     empty.hidden = shown !== 0;
+    count.textContent = query ? 'Wyniki: ' + shown + ' z ' + cards.length : cards.length + ' gier do wyboru';
   });
+  count.textContent = cards.length + ' gier do wyboru';
 })();
 </script>
 <script src="../cookie-consent.js"></script>
