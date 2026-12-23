@@ -584,6 +584,7 @@ function ytEnsure(){
 function ytDurSync(){try{const d=yt.getDuration();if(d>1&&ytLoaded===chart.yt&&d!==ytDur){ytDur=d;if(chart.yt){dur=d;setBeats();}}}catch(e){}}
 function ytState(s){
   if(s===1||s===5)ytDurSync();
+  if(!chart.yt)return;/* the built-in song is on: whatever the video reports no longer matters */
   /* pausing from the video itself opens the pause menu; playing it again resumes */
   if(s===2&&state==="play"&&!ytGate)setTimeout(()=>{try{if(state==="play"&&yt.getPlayerState()===2)pauseGame();}catch(e){}},250);
   else if(s===1&&(state==="pause"||state==="count")){
@@ -605,7 +606,7 @@ function ytStart(from){
   T.on=true;T.pos=from;ytMono=from;ytLast=from;ytPerf=performance.now();ytGate=true;ytFrom=from;ytWant=true;
   if(location.protocol==="file:")showMsg("Open the game from a web server, YouTube blocks file://");
   ytEnsure();ytRun();
-  clearTimeout(ytStart.t);ytStart.t=setTimeout(()=>{if(T.on&&ytGate&&state!=="pause")showMsg("Press play on the video if it did not start");},3000);
+  clearTimeout(ytStart.t);ytStart.t=setTimeout(()=>{if(chart.yt&&T.on&&ytGate&&state!=="pause")showMsg("Press play on the video if it did not start");},3000);
 }
 function ytRun(){
   if(!ytOk||!ytWant||state==="pause"||state==="count")return;ytWant=false;
@@ -1041,6 +1042,7 @@ function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clear
 function energyAt(t){if(chart&&chart.yt)return .5;const a=M.e,f=t/.5,i=Math.floor(f);return lerp(a[clamp(i,0,a.length-1)]||0,a[clamp(i+1,0,a.length-1)]||0,clamp(f-i,0,1));}
 function calc(){
   en=energyAt(st);
+  bi=Math.min(bi,beats.length-1);/* another song may have far fewer beats than the last one */
   while(bi<beats.length-1&&beats[bi+1]<=st)bi++;
   while(bi>0&&beats[bi]>st)bi--;
   pl=st>=beats[0]?Math.exp(-(st-beats[bi])*7):0;
@@ -1834,6 +1836,8 @@ function updEditor(dt){
 }
 let last=performance.now(),lastPl="";
 function frame(now){
+  requestAnimationFrame(frame);/* booked first, so one bad frame can never stop the game */
+  ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
   const dt=clamp((now-last)/1000,0,1/30);last=now;
   clock+=dt;
   if(mode==="editor")updEditor(dt);else updGame(dt);
@@ -1844,7 +1848,6 @@ function frame(now){
   if(mode==="editor"){drawEditorLayer();drawTL();}else drawHUD();
   drawBackdrop();
   if(view==="menu"){const v=pl.toFixed(1);if(v!==lastPl){lastPl=v;ov.style.setProperty("--pl",v);}}/* the title pulses with the beat */
-  requestAnimationFrame(frame);
 }
 
 /* ================= keyboard ================= */
