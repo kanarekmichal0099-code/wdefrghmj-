@@ -86,6 +86,33 @@ const cards=Array.from(arch.querySelectorAll('.isl'));
 function updateResults(){const q=fold(search.value.trim());let shown=0;cards.forEach((card,i)=>{const match=fold(SITES[i].n+' '+SITES[i].d).includes(q);card.hidden=!match;if(match)shown++});empty.hidden=shown!==0;count.textContent=q?`Wyniki: ${shown} z ${SITES.length}`:`${SITES.length} stron do odkrycia`;}
 search.addEventListener('input',updateResults);
 updateResults();
+const gamesLink=arch.querySelector('a[href="../games/index.html"]');
+if(gamesLink){
+  gamesLink.addEventListener('click',function(event){
+    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    const watchedKey='diminet-games-boot-watched';
+    let alreadyWatched=false;
+    try{alreadyWatched=localStorage.getItem(watchedKey)==='1';}catch(_){/* Continue without saved state if storage is unavailable. */}
+    const video=document.createElement('video');
+    video.src=alreadyWatched?'../bootshort.mp4':'../boot.mp4';
+    video.autoplay=true;
+    video.playsInline=true;
+    video.setAttribute('aria-label','DimiNet intro');
+    Object.assign(video.style,{position:'fixed',inset:'0',width:'100%',height:'100%',objectFit:'contain',background:'#000',zIndex:'99999'});
+    document.body.appendChild(video);
+    let navigated=false;
+    function openGames(markWatched){
+      if(navigated)return;
+      navigated=true;
+      if(markWatched&&!alreadyWatched){try{localStorage.setItem(watchedKey,'1');}catch(_){/* The intro will play again if storage is unavailable. */}}
+      window.location.assign(gamesLink.href);
+    }
+    video.addEventListener('ended',function(){openGames(true);},{once:true});
+    video.addEventListener('error',function(){openGames(false);},{once:true});
+    video.play().catch(function(){openGames(false);});
+  });
+}
 </script>
 <script src="../cookie-consent.js"></script>
 </body>
